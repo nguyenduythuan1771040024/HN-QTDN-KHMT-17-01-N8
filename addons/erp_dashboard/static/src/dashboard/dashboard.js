@@ -3,15 +3,18 @@
 import { Component, proxy, useProps, onMounted } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
+import { useService } from "@web/core/utils/hooks";
 
 export class ExecutiveDashboard extends Component {
     static template = "erp_dashboard.ExecutiveDashboard";
     props = useProps();
 
     setup() {
+        this.action = useService("action");
         this.state = proxy({
             data: null,
             loading: false,
+            lastUpdated: "",
         });
         onMounted(() => this.loadData());
     }
@@ -19,7 +22,14 @@ export class ExecutiveDashboard extends Component {
     async loadData() {
         this.state.loading = true;
         try {
-            this.state.data = await rpc("/erp_dashboard/kpis", {});
+            const res = await rpc("/erp_dashboard/kpis", {});
+            this.state.data = res;
+            const now = new Date();
+            this.state.lastUpdated = now.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+            });
         } finally {
             this.state.loading = false;
         }
@@ -27,6 +37,112 @@ export class ExecutiveDashboard extends Component {
 
     formatMoney(val) {
         return new Intl.NumberFormat("vi-VN").format(Math.round(val || 0)) + " ₫";
+    }
+
+    formatCompactMoney(val) {
+        const n = Number(val || 0);
+        if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.00$/, "") + " Tỷ ₫";
+        if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + " Tr ₫";
+        return new Intl.NumberFormat("vi-VN").format(Math.round(n)) + " ₫";
+    }
+
+    getInitials(name) {
+        if (!name) return "?";
+        const parts = String(name).trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    getOrderStateMeta(st) {
+        const map = {
+            done: { label: "Hoàn thành", cls: "erp-pill-success" },
+            shipping: { label: "Đang giao", cls: "erp-pill-warn" },
+            confirmed: { label: "Đã xác nhận", cls: "erp-pill-info" },
+            draft: { label: "Bản nháp", cls: "erp-pill-muted" },
+            cancel: { label: "Đã hủy", cls: "erp-pill-danger" },
+        };
+        return map[st] || { label: st, cls: "erp-pill-muted" };
+    }
+
+    getTaskStateMeta(st) {
+        const map = {
+            done: { label: "Xong", cls: "erp-pill-success" },
+            in_progress: { label: "Đang làm", cls: "erp-pill-info" },
+            todo: { label: "Cần làm", cls: "erp-pill-warn" },
+            cancel: { label: "Hủy", cls: "erp-pill-danger" },
+        };
+        return map[st] || { label: st, cls: "erp-pill-muted" };
+    }
+
+    getDonutSegments() {
+        const d = this.state.data;
+        if (!d || !d.order_states) return [];
+        const s = d.order_states;
+        const total = Math.max(1, (s.done || 0) + (s.shipping || 0) + (s.confirmed || 0) + (s.draft || 0) + (s.cancel || 0));
+        const C = 2 * Math.PI * 52; // radius 52 -> circumference ~326.73
+        const items = [
+            { key: "done", label: "Hoàn thành", count: s.done || 0, color: "#10b981" },
+            { key: "shipping", label: "Đang giao", count: s.shipping || 0, color: "#f59e0b" },
+            { key: "confirmed", label: "Đã xác nhận", count: s.confirmed || 0, color: "#6366f1" },
+            { key: "draft", label: "Bản nháp", count: s.draft || 0, color: "#94a3b8" },
+            { key: "cancel", label: "Đã hủy", count: s.cancel || 0, color: "#ef4444" },
+        ];
+        let offset = 0;
+        return items.map((it) => {
+            const pct = (it.count / total) * 100;
+            const len = (it.count / total) * C;
+            const seg = {
+                ...it,
+                pct: Math.round(pct),
+                dasharray: `${len.toFixed(2)} ${(C - len).toFixed(2)}`,
+                dashoffset: (-offset).toFixed(2),
+            };
+            offset += len;
+            return seg;
+        });
+    }
+
+    getCollectionPct() {
+        const d = this.state.data;
+        if (!d) return 0;
+        const total = (d.paid_revenue || 0) + (d.unpaid_revenue || 0);
+        if (total <= 0) return 0;
+        return Math.round(((d.paid_revenue || 0) / total) * 100);
+    }
+
+    getTaskPct(count) {
+        const d = this.state.data;
+        if (!d || !d.task_total) return 0;
+        return Math.round(((count || 0) / d.task_total) * 100);
+    }
+
+    openList(model, name, views = [[false, "list"], [false, "form"]]) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name,
+            res_model: model,
+            views,
+            target: "current",
+        });
+    }
+
+    openRecord(model, resId, name) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name,
+            res_model: model,
+            res_id: resId,
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+
+    openClientAction(tag, name) {
+        this.action.doAction({
+            type: "ir.actions.client",
+            tag,
+            name,
+        });
     }
 }
 
