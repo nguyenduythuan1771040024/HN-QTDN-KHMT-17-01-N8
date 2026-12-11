@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from odoo import models, fields, api
 from odoo.exceptions import AccessError, UserError
 
@@ -17,10 +18,12 @@ class AiAuditLog(models.Model):
         ('create', 'Tạo bản ghi'),
         ('write', 'Sửa bản ghi'),
         ('unlink', 'Xóa bản ghi'),
+        ('cache', 'Trả lời từ Cache (0đ)'),
         ('security', 'Cảnh báo bảo mật'),
     ], string='Loại hành động', required=True, readonly=True)
     model_name = fields.Char(string='Model tác động', readonly=True)
     record_ids = fields.Char(string='ID bản ghi', readonly=True)
+    tokens_used = fields.Integer(string='Tokens', default=0, readonly=True)
     summary = fields.Text(string='Chi tiết', readonly=True)
     status = fields.Selection([
         ('ok', 'Thành công'),
@@ -80,14 +83,32 @@ class AiAuditBackup(models.Model):
         return True
 
 
+class AiResponseCache(models.Model):
+    _name = 'ai.response.cache'
+    _description = 'Bộ nhớ đệm câu trả lời AI (Tiết kiệm Request)'
+    _order = 'id desc'
+
+    cache_key = fields.Char(string='Khóa Cache', required=True, index=True)
+    reply = fields.Text(string='Câu trả lời')
+    payload_json = fields.Text(string='Payload JSON')
+
+    @api.model
+    def purge_expired(self, ttl_minutes=10):
+        cutoff = fields.Datetime.now() - timedelta(minutes=ttl_minutes)
+        self.sudo().search([('create_date', '<', cutoff)]).unlink()
+
+
 class AiSecurityPolicy(models.Model):
     _name = 'ai.security.policy'
     _description = 'Chính sách Bảo mật & Kill Switch AI'
 
     name = fields.Char(string='Tên chính sách', default='Chính sách Bảo mật AI Mặc định', required=True)
     ai_enabled = fields.Boolean(string='Bật hệ thống AI (Kill Switch)', default=True)
+    enable_domain_gate = fields.Boolean(string='Chặn câu hỏi ngoài lề ERP (Tốn 0 request)', default=True)
+    enable_response_cache = fields.Boolean(string='Bật Cache câu trả lời lặp lại (10 phút)', default=True)
     mask_pii_for_user = fields.Boolean(string='Che SĐT/Email khi User thường truy vấn', default=True)
     max_requests_per_min = fields.Integer(string='Giới hạn request / phút / user', default=20)
+    daily_quota_user = fields.Integer(string='Hạn mức lượt/ngày (User thường)', default=30)
     max_export_rows_user = fields.Integer(string='Giới hạn dòng Export (User thường)', default=200)
     max_export_rows_admin = fields.Integer(string='Giới hạn dòng Export (Admin)', default=5000)
     max_image_mb = fields.Integer(string='Dung lượng ảnh OCR tối đa (MB)', default=10)

@@ -27,7 +27,7 @@ class ChatbotConversation(models.Model):
         ('active', 'Đang hoạt động'),
         ('closed', 'Đã đóng'),
         ('archived', 'Đã lưu trữ')
-    ], string='Trạng thái', default='active', tracking=True)
+    ], string='Trạng thái', default='active')
     
     start_time = fields.Datetime(string='Bắt đầu', default=fields.Datetime.now, required=True)
     end_time = fields.Datetime(string='Kết thúc')
@@ -159,7 +159,7 @@ class ChatbotMessage(models.Model):
     rating = fields.Selection([
         ('up',   '👍 Tốt'),
         ('down', '👎 Không tốt'),
-    ], string='Đánh giá tin nhắn', tracking=True,
+    ], string='Đánh giá tin nhắn',
        help='KH đánh giá câu trả lời này của bot')
     flagged_for_review = fields.Boolean(
         default=False,

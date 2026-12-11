@@ -4,7 +4,7 @@ from odoo import models, api
 
 class AiToolRegistry(models.AbstractModel):
     _name = 'ai.tool.registry'
-    _description = 'Bộ công cụ truy vấn dữ liệu Odoo cho AI'
+    _description = 'Bộ công cụ truy vấn dữ liệu toàn diện ERP cho AI'
 
     @api.model
     def get_tool_definitions(self):
@@ -13,18 +13,15 @@ class AiToolRegistry(models.AbstractModel):
                 'type': 'function',
                 'function': {
                     'name': 'query_employees',
-                    'description': (
-                        'Tìm kiếm và lọc danh sách nhân viên trong QLNS (model nhan_vien). '
-                        'Tự động tạo file Excel/CSV để người dùng tải về.'
-                    ),
+                    'description': 'Tìm kiếm và lọc danh sách nhân viên trong QLNS (model nhan_vien). Tự động tạo file Excel/CSV.',
                     'parameters': {
                         'type': 'object',
                         'properties': {
-                            'keyword': {'type': 'string', 'description': 'Từ khóa tìm theo tên, mã định danh, email, SĐT'},
-                            'que_quan': {'type': 'string', 'description': 'Lọc theo quê quán (ví dụ: Hà Nội, Đà Nẵng)'},
-                            'tuoi_min': {'type': 'integer', 'description': 'Tuổi tối thiểu'},
-                            'tuoi_max': {'type': 'integer', 'description': 'Tuổi tối đa'},
-                            'limit': {'type': 'integer', 'description': 'Số dòng mẫu trả về cho AI (mặc định 15)'},
+                            'keyword': {'type': 'string'},
+                            'que_quan': {'type': 'string'},
+                            'tuoi_min': {'type': 'integer'},
+                            'tuoi_max': {'type': 'integer'},
+                            'limit': {'type': 'integer'},
                         },
                     },
                 },
@@ -33,18 +30,11 @@ class AiToolRegistry(models.AbstractModel):
                 'type': 'function',
                 'function': {
                     'name': 'get_employee_stats',
-                    'description': (
-                        'Thống kê số lượng nhân viên theo quê quán hoặc nhóm tuổi, '
-                        'đồng thời tạo dữ liệu biểu đồ trực quan.'
-                    ),
+                    'description': 'Thống kê số lượng nhân viên theo quê quán hoặc nhóm tuổi kèm biểu đồ.',
                     'parameters': {
                         'type': 'object',
                         'properties': {
-                            'group_by': {
-                                'type': 'string',
-                                'enum': ['que_quan', 'nhom_tuoi'],
-                                'description': 'Tiêu chí thống kê: que_quan hoặc nhom_tuoi',
-                            },
+                            'group_by': {'type': 'string', 'enum': ['que_quan', 'nhom_tuoi']},
                         },
                         'required': ['group_by'],
                     },
@@ -58,13 +48,9 @@ class AiToolRegistry(models.AbstractModel):
                     'parameters': {
                         'type': 'object',
                         'properties': {
-                            'doc_type': {
-                                'type': 'string',
-                                'enum': ['van_ban_den', 'van_ban_di'],
-                                'description': 'Loại văn bản',
-                            },
-                            'keyword': {'type': 'string', 'description': 'Từ khóa số hiệu, tên văn bản, nơi gửi/nhận'},
-                            'limit': {'type': 'integer', 'description': 'Số dòng mẫu (mặc định 15)'},
+                            'doc_type': {'type': 'string', 'enum': ['van_ban_den', 'van_ban_di']},
+                            'keyword': {'type': 'string'},
+                            'limit': {'type': 'integer'},
                         },
                         'required': ['doc_type'],
                     },
@@ -81,26 +67,43 @@ class AiToolRegistry(models.AbstractModel):
             {
                 'type': 'function',
                 'function': {
-                    'name': 'prepare_ocr_record',
-                    'description': (
-                        'Chuẩn hóa dữ liệu bóc tách từ ảnh OCR (CCCD, CV, Công văn) thành thẻ xem trước '
-                        'để người dùng bấm tạo mới Nhân viên hoặc Văn bản đến trong Odoo.'
-                    ),
+                    'name': 'query_orders_and_revenue',
+                    'description': 'Thống kê đơn hàng, doanh thu, công nợ (hóa đơn đã thu / chưa thu) trong CRM, kèm biểu đồ và xuất Excel.',
                     'parameters': {
                         'type': 'object',
                         'properties': {
-                            'record_type': {
-                                'type': 'string',
-                                'enum': ['nhan_vien', 'van_ban_den'],
-                                'description': 'Loại bản ghi muốn tạo',
-                            },
-                            'data': {
-                                'type': 'object',
-                                'description': (
-                                    'Nếu nhan_vien: ma_dinh_danh, ho_ten_dem, ten, ngay_sinh (YYYY-MM-DD), que_quan, email, so_dien_thoai. '
-                                    'Nếu van_ban_den: so_van_ban_den, ten_van_ban, so_hieu_van_ban, noi_gui_den.'
-                                ),
-                            },
+                            'state': {'type': 'string', 'description': 'Lọc theo trạng thái đơn: draft, confirmed, shipping, done, cancel'},
+                            'limit': {'type': 'integer'},
+                        },
+                    },
+                },
+            },
+            {
+                'type': 'function',
+                'function': {
+                    'name': 'get_low_stock_alerts',
+                    'description': 'Liệt kê các sản phẩm có tồn kho thấp cần nhập hàng ngay, kèm xuất Excel.',
+                    'parameters': {'type': 'object', 'properties': {}},
+                },
+            },
+            {
+                'type': 'function',
+                'function': {
+                    'name': 'get_churn_and_care_insights',
+                    'description': 'Phân tích khách hàng có nguy cơ rời bỏ (Churn Risk) và phản hồi gần đây để gợi ý chăm sóc.',
+                    'parameters': {'type': 'object', 'properties': {}},
+                },
+            },
+            {
+                'type': 'function',
+                'function': {
+                    'name': 'prepare_ocr_record',
+                    'description': 'Chuẩn hóa dữ liệu bóc tách từ ảnh OCR thành thẻ xem trước để tạo mới Nhân viên hoặc Văn bản đến trong Odoo.',
+                    'parameters': {
+                        'type': 'object',
+                        'properties': {
+                            'record_type': {'type': 'string', 'enum': ['nhan_vien', 'van_ban_den']},
+                            'data': {'type': 'object'},
                         },
                         'required': ['record_type', 'data'],
                     },
@@ -112,17 +115,18 @@ class AiToolRegistry(models.AbstractModel):
     def execute_tool(self, name, arguments, side_effects):
         guard = self.env['ai.security.guard']
         guard.log_event('tool', summary=f'Tool {name}: {json.dumps(arguments, ensure_ascii=False)[:200]}')
-        if name == 'query_employees':
-            return self._tool_query_employees(arguments, side_effects)
-        if name == 'get_employee_stats':
-            return self._tool_get_employee_stats(arguments, side_effects)
-        if name == 'query_documents':
-            return self._tool_query_documents(arguments, side_effects)
-        if name == 'get_document_stats':
-            return self._tool_get_document_stats(side_effects)
-        if name == 'prepare_ocr_record':
-            return self._tool_prepare_ocr_record(arguments, side_effects)
-        return {'error': f'Unknown tool: {name}'}
+        handlers = {
+            'query_employees': lambda: self._tool_query_employees(arguments, side_effects),
+            'get_employee_stats': lambda: self._tool_get_employee_stats(arguments, side_effects),
+            'query_documents': lambda: self._tool_query_documents(arguments, side_effects),
+            'get_document_stats': lambda: self._tool_get_document_stats(side_effects),
+            'query_orders_and_revenue': lambda: self._tool_query_orders_and_revenue(arguments, side_effects),
+            'get_low_stock_alerts': lambda: self._tool_get_low_stock_alerts(side_effects),
+            'get_churn_and_care_insights': lambda: self._tool_get_churn_insights(side_effects),
+            'prepare_ocr_record': lambda: self._tool_prepare_ocr_record(arguments, side_effects),
+        }
+        fn = handlers.get(name)
+        return fn() if fn else {'error': f'Unknown tool: {name}'}
 
     def _tool_query_employees(self, args, side_effects):
         guard = self.env['ai.security.guard']
@@ -173,13 +177,11 @@ class AiToolRegistry(models.AbstractModel):
                     rd['ma_dinh_danh'], rd['ho_va_ten'], rd['ngay_sinh'],
                     rd['tuoi'], rd['que_quan'], rd['email'], rd['so_dien_thoai'],
                 ])
-            export_info = self.env['ai.export.cache'].create_export(
+            side_effects['export'] = self.env['ai.export.cache'].create_export(
                 'Danh_sach_nhan_vien',
                 ['Mã định danh', 'Họ và tên', 'Ngày sinh', 'Tuổi', 'Quê quán', 'Email', 'Số điện thoại'],
                 export_rows,
             )
-            side_effects['export'] = export_info
-
         return {'total': total, 'sample': sample}
 
     def _tool_get_employee_stats(self, args, side_effects):
@@ -188,25 +190,17 @@ class AiToolRegistry(models.AbstractModel):
         all_recs = NV.search([])
         counts = {}
         if group_by == 'nhom_tuoi':
-            buckets = ['18-25', '26-35', '36-45', '46-55', 'Trên 55']
-            for b in buckets:
+            for b in ['18-25', '26-35', '36-45', '46-55', 'Trên 55']:
                 counts[b] = 0
             for r in all_recs:
                 t = r.tuoi or 0
-                if t <= 25:
-                    counts['18-25'] += 1
-                elif t <= 35:
-                    counts['26-35'] += 1
-                elif t <= 45:
-                    counts['36-45'] += 1
-                elif t <= 55:
-                    counts['46-55'] += 1
-                else:
-                    counts['Trên 55'] += 1
-            labels = list(counts.keys())
-            values = list(counts.values())
-            title = 'Thống kê nhân viên theo nhóm tuổi'
-            chart_type = 'pie'
+                if t <= 25: counts['18-25'] += 1
+                elif t <= 35: counts['26-35'] += 1
+                elif t <= 45: counts['36-45'] += 1
+                elif t <= 55: counts['46-55'] += 1
+                else: counts['Trên 55'] += 1
+            labels, values = list(counts.keys()), list(counts.values())
+            title, chart_type = 'Thống kê nhân viên theo nhóm tuổi', 'pie'
         else:
             for r in all_recs:
                 k = r.que_quan or 'Chưa rõ'
@@ -214,15 +208,8 @@ class AiToolRegistry(models.AbstractModel):
             sorted_items = sorted(counts.items(), key=lambda x: x[1], reverse=True)
             labels = [k for k, _ in sorted_items]
             values = [v for _, v in sorted_items]
-            title = 'Thống kê nhân viên theo quê quán'
-            chart_type = 'bar'
-
-        side_effects['chart'] = {
-            'type': chart_type,
-            'title': title,
-            'labels': labels,
-            'values': values,
-        }
+            title, chart_type = 'Thống kê nhân viên theo quê quán', 'bar'
+        side_effects['chart'] = {'type': chart_type, 'title': title, 'labels': labels, 'values': values}
         return {'total': len(all_recs), 'breakdown': dict(zip(labels, values))}
 
     def _tool_query_documents(self, args, side_effects):
@@ -235,16 +222,12 @@ class AiToolRegistry(models.AbstractModel):
         domain = []
         if kw:
             extra_field = 'noi_gui_den' if doc_type == 'van_ban_den' else 'noi_nhan'
-            domain = ['|', '|',
-                      ('ten_van_ban', 'ilike', kw),
-                      ('so_hieu_van_ban', 'ilike', kw),
-                      (extra_field, 'ilike', kw)]
+            domain = ['|', '|', ('ten_van_ban', 'ilike', kw), ('so_hieu_van_ban', 'ilike', kw), (extra_field, 'ilike', kw)]
         recs = Model.search(domain)
         total = len(recs)
         limit = min(int(args.get('limit') or 15), 30)
         max_exp = guard.get_export_limit()
-        sample = []
-        export_rows = []
+        sample, export_rows = [], []
         for idx, r in enumerate(recs):
             row = {
                 'so_van_ban': r.so_van_ban_den if doc_type == 'van_ban_den' else r.so_van_ban_di,
@@ -252,16 +235,11 @@ class AiToolRegistry(models.AbstractModel):
                 'so_hieu_van_ban': r.so_hieu_van_ban,
                 'doi_tac': (r.noi_gui_den if doc_type == 'van_ban_den' else r.noi_nhan) or '',
             }
-            if len(sample) < limit:
-                sample.append(row)
-            if idx < max_exp:
-                export_rows.append([row['so_van_ban'], row['ten_van_ban'], row['so_hieu_van_ban'], row['doi_tac']])
-
+            if len(sample) < limit: sample.append(row)
+            if idx < max_exp: export_rows.append([row['so_van_ban'], row['ten_van_ban'], row['so_hieu_van_ban'], row['doi_tac']])
         if total > 0:
             side_effects['export'] = self.env['ai.export.cache'].create_export(
-                f'Danh_sach_{doc_type}',
-                ['Số văn bản', 'Tên văn bản', 'Số hiệu', 'Nơi gửi / nhận'],
-                export_rows,
+                f'Danh_sach_{doc_type}', ['Số văn bản', 'Tên văn bản', 'Số hiệu', 'Nơi gửi / nhận'], export_rows,
             )
         return {'total': total, 'sample': sample}
 
@@ -270,18 +248,77 @@ class AiToolRegistry(models.AbstractModel):
         cnt_di = self.env['van_ban_di'].search_count([]) if 'van_ban_di' in self.env else 0
         cnt_loai = self.env['loai_van_ban'].search_count([]) if 'loai_van_ban' in self.env else 0
         side_effects['chart'] = {
-            'type': 'bar',
-            'title': 'Thống kê Quản lý văn bản',
-            'labels': ['Văn bản đến', 'Văn bản đi', 'Loại văn bản'],
-            'values': [cnt_den, cnt_di, cnt_loai],
+            'type': 'bar', 'title': 'Thống kê Quản lý văn bản',
+            'labels': ['Văn bản đến', 'Văn bản đi', 'Loại văn bản'], 'values': [cnt_den, cnt_di, cnt_loai],
         }
         return {'van_ban_den': cnt_den, 'van_ban_di': cnt_di, 'loai_van_ban': cnt_loai}
+
+    def _tool_query_orders_and_revenue(self, args, side_effects):
+        if 'khach_hang.order' not in self.env:
+            return {'error': 'Module customer_management chưa cài.'}
+        Order = self.env['khach_hang.order']
+        Invoice = self.env['khach_hang.invoice']
+        domain = [('state', '=', args['state'])] if args.get('state') else []
+        orders = Order.search(domain)
+        state_labels = {'draft': 'Nháp', 'confirmed': 'Đã xác nhận', 'shipping': 'Đang giao', 'done': 'Hoàn thành', 'cancel': 'Đã hủy'}
+        by_state = {v: 0 for v in state_labels.values()}
+        total_rev = 0.0
+        export_rows = []
+        for o in orders:
+            lbl = state_labels.get(o.state, o.state)
+            by_state[lbl] = by_state.get(lbl, 0) + 1
+            if o.state != 'cancel':
+                total_rev += o.total_amount or 0.0
+            export_rows.append([o.name, o.customer_id.name or '', o.salesperson_id.ho_va_ten or '', o.total_amount or 0.0, lbl])
+
+        paid_amt = sum(Invoice.search([('state', '=', 'paid')]).mapped('amount_total'))
+        unpaid_amt = sum(Invoice.search([('state', 'in', ('unpaid', 'overdue'))]).mapped('amount_total'))
+
+        side_effects['chart'] = {
+            'type': 'bar',
+            'title': 'Số lượng đơn hàng theo trạng thái',
+            'labels': list(by_state.keys()),
+            'values': list(by_state.values()),
+        }
+        if export_rows:
+            side_effects['export'] = self.env['ai.export.cache'].create_export(
+                'Bao_cao_don_hang', ['Mã đơn', 'Khách hàng', 'Nhân viên phụ trách', 'Tổng tiền', 'Trạng thái'], export_rows[:self.env['ai.security.guard'].get_export_limit()],
+            )
+        return {
+            'total_orders': len(orders),
+            'total_revenue': total_rev,
+            'invoice_paid': paid_amt,
+            'invoice_unpaid': unpaid_amt,
+            'by_state': by_state,
+        }
+
+    def _tool_get_low_stock_alerts(self, side_effects):
+        if 'khach_hang.product' not in self.env:
+            return {'error': 'Module customer_management chưa cài.'}
+        prods = self.env['khach_hang.product'].search([('is_low_stock', '=', True)])
+        items = [{'name': p.name, 'stock': p.stock_quantity, 'threshold': p.stock_alert_threshold, 'price': p.price} for p in prods]
+        if items:
+            side_effects['export'] = self.env['ai.export.cache'].create_export(
+                'Canh_bao_ton_kho_thap', ['Sản phẩm', 'Tồn kho', 'Ngưỡng cảnh báo', 'Giá bán'],
+                [[i['name'], i['stock'], i['threshold'], i['price']] for i in items],
+            )
+        return {'low_stock_count': len(items), 'products': items[:20]}
+
+    def _tool_get_churn_insights(self, side_effects):
+        if 'khach_hang.customer' not in self.env:
+            return {'error': 'Module customer_management chưa cài.'}
+        Cust = self.env['khach_hang.customer']
+        high_risk = Cust.search([('churn_risk_label', 'in', ('high', 'medium'))], limit=15)
+        fb = self.env['khach_hang.feedback'].search([], limit=10)
+        return {
+            'total_customers': Cust.search_count([]),
+            'at_risk_count': len(high_risk),
+            'at_risk_customers': [{'name': c.name, 'risk': c.churn_risk_label} for c in high_risk],
+            'recent_feedbacks': [{'customer': f.customer_id.name, 'rating': f.rating, 'comment': (f.comment or '')[:100]} for f in fb],
+        }
 
     def _tool_prepare_ocr_record(self, args, side_effects):
         rec_type = args.get('record_type')
         data = args.get('data') or {}
-        side_effects['ocr_record'] = {
-            'record_type': rec_type,
-            'data': data,
-        }
+        side_effects['ocr_record'] = {'record_type': rec_type, 'data': data}
         return {'status': 'ready_for_preview', 'record_type': rec_type, 'data': data}

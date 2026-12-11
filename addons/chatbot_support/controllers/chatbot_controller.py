@@ -91,7 +91,7 @@ class ChatbotController(http.Controller):
                 'response': 'Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.'
             }
     
-    @http.route('/chatbot/api/welcome', type='jsonrpc', auth='public', methods=['GET'], csrf=False, cors='*')
+    @http.route('/chatbot/api/welcome', type='jsonrpc', auth='public', methods=['GET', 'POST'], csrf=False, cors='*')
     def get_welcome_message(self, **kwargs):
         """Get welcome message from config"""
         try:
@@ -486,7 +486,15 @@ Câu hỏi của khách hàng: {user_message}
 
         _logger.info(f"Calling Gemini API: model={model}, key={api_key[:10]}...")
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        if not api_key:
+            try:
+                cfg_rec = request.env['chatbot.config'].sudo().get_active_config()
+                unified = cfg_rec.call_unified_llm(prompt)
+                if unified:
+                    return unified
+            except Exception as ue:
+                _logger.warning(f"Unified LLM fallback failed: {ue}")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}" 
 
         payload = {
             "contents": [{

@@ -21,6 +21,12 @@ class Product(models.Model):
     
     stock_quantity = fields.Integer(string='Số Lượng Tồn Kho', default=0, tracking=True)
     stock_alert_threshold = fields.Integer(string='Ngưỡng Cảnh Báo Tồn Kho', default=10)
+    is_low_stock = fields.Boolean(string='Tồn Kho Thấp', compute='_compute_is_low_stock', store=True)
+
+    @api.depends('stock_quantity', 'stock_alert_threshold')
+    def _compute_is_low_stock(self):
+        for p in self:
+            p.is_low_stock = p.stock_quantity <= p.stock_alert_threshold
 
     @api.constrains('stock_quantity')
     def _check_stock_alert(self):

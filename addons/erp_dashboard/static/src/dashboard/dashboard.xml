@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="erp_dashboard.ExecutiveDashboard">
+        <div class="o_erp_dash">
+            <div class="o_erp_dash_header">
+                <div>
+                    <h3 class="mb-1 fw-bold" style="color:#0f172a;">Bảng Điều Hành Tổng Thể ERP</h3>
+                    <div class="text-muted small">Liên thông thời gian thực: QLNS • QLVB • CRM / Kho / Công nợ • AI Governance</div>
+                </div>
+                <button class="btn btn-primary btn-sm" t-on-click="this.loadData">Làm mới số liệu</button>
+            </div>
+
+            <div class="o_erp_dash_grid" t-if="this.state.data">
+                <div class="o_erp_kpi_card emerald">
+                    <div class="o_erp_kpi_label">Tổng Doanh Thu Đơn Hàng</div>
+                    <div class="o_erp_kpi_val" t-esc="this.formatMoney(this.state.data.total_revenue)"/>
+                    <div class="o_erp_kpi_sub">
+                        Đã thu: <b t-esc="this.formatMoney(this.state.data.paid_revenue)"/> • Công nợ: <b t-esc="this.formatMoney(this.state.data.unpaid_revenue)"/>
+                    </div>
+                </div>
+
+                <div class="o_erp_kpi_card">
+                    <div class="o_erp_kpi_label">Khách Hàng &amp; Đơn Hàng</div>
+                    <div class="o_erp_kpi_val"><t t-esc="this.state.data.cust_count"/> KH / <t t-esc="this.state.data.order_count"/> Đơn</div>
+                    <div class="o_erp_kpi_sub">Nguy cơ rời bỏ (Churn Risk): <b class="text-danger" t-esc="this.state.data.churn_high"/></div>
+                </div>
+
+                <div class="o_erp_kpi_card amber">
+                    <div class="o_erp_kpi_label">Cảnh Báo Tồn Kho Thấp</div>
+                    <div class="o_erp_kpi_val" t-esc="this.state.data.low_stock_count"/>
+                    <div class="o_erp_kpi_sub">Sản phẩm dưới ngưỡng cần nhập kho</div>
+                </div>
+
+                <div class="o_erp_kpi_card">
+                    <div class="o_erp_kpi_label">Nhân Sự &amp; Văn Bản</div>
+                    <div class="o_erp_kpi_val"><t t-esc="this.state.data.hr_total"/> NV</div>
+                    <div class="o_erp_kpi_sub">Văn bản đến: <b t-esc="this.state.data.vbd_count"/> • Văn bản đi: <b t-esc="this.state.data.vbdi_count"/></div>
+                </div>
+
+                <div class="o_erp_kpi_card purple">
+                    <div class="o_erp_kpi_label">AI Governance &amp; Bảo Mật</div>
+                    <div class="o_erp_kpi_val"><t t-esc="this.state.data.ai_logs_total"/> Logs</div>
+                    <div class="o_erp_kpi_sub">Chặn: <b class="text-danger" t-esc="this.state.data.ai_blocked"/> • Cache 0đ: <b class="text-success" t-esc="this.state.data.ai_cached"/> • Backup: <b t-esc="this.state.data.ai_backups"/></div>
+                </div>
+            </div>
+
+            <div class="o_erp_dash_row" t-if="this.state.data">
+                <div class="o_erp_panel">
+                    <div class="o_erp_panel_title">Đơn Hàng Gần Đây (Liên thông Nhân sự QLNS)</div>
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th>NV phụ trách</th>
+                                <th class="text-end">Tổng tiền</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="this.state.data.recent_orders" t-as="o" t-key="o.id">
+                                <tr>
+                                    <td class="fw-semibold" t-esc="o.name"/>
+                                    <td t-esc="o.customer"/>
+                                    <td t-esc="o.salesperson"/>
+                                    <td class="text-end" t-esc="this.formatMoney(o.amount)"/>
+                                    <td><span class="badge text-bg-secondary" t-esc="o.state"/></td>
+                                </tr>
+                            </t>
+                            <tr t-if="!this.state.data.recent_orders.length">
+                                <td colspan="5" class="text-center text-muted py-3">Chưa có đơn hàng nào.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="o_erp_panel">
+                    <div class="o_erp_panel_title">Cảnh Báo Tồn Kho Thấp</div>
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th class="text-end">Tồn / Ngưỡng</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="this.state.data.low_stock_list" t-as="p" t-key="p.name">
+                                <tr>
+                                    <td t-esc="p.name"/>
+                                    <td class="text-end text-danger fw-bold"><t t-esc="p.stock"/> / <t t-esc="p.threshold"/></td>
+                                </tr>
+                            </t>
+                            <tr t-if="!this.state.data.low_stock_list.length">
+                                <td colspan="2" class="text-center text-success py-3">Tồn kho ổn định.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

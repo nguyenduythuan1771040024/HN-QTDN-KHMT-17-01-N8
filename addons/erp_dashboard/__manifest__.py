@@ -1,0 +1,21 @@
+{
+    'name': 'Bảng Điều Hành Tổng Thể ERP',
+    'version': '1.0',
+    'author': 'HN-QTDN-KHMT-17-01-N8',
+    'category': 'Productivity',
+    'summary': 'Executive Dashboard tổng hợp KPI xuyên suốt QLNS, QLVB, CRM/Kho/Công nợ & AI Governance',
+    'depends': ['base', 'web', 'nhan_su', 'quan_ly_van_ban', 'customer_management', 'ai_governance'],
+    'data': [
+        'views/erp_dashboard_views.xml',
+    ],
+    'assets': {
+        'web.assets_backend': [
+            'erp_dashboard/static/src/dashboard/dashboard.scss',
+            'erp_dashboard/static/src/dashboard/dashboard.xml',
+            'erp_dashboard/static/src/dashboard/dashboard.js',
+        ],
+    },
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

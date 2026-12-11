@@ -8,10 +8,18 @@ import secrets
 from datetime import datetime, timedelta
 from functools import wraps
 
-# Secret key for JWT - In production, use environment variable
-JWT_SECRET_KEY = 'odoo_customer_management_secret_key_2026'
 JWT_ALGORITHM = 'HS256'
 JWT_EXPIRATION_HOURS = 24
+
+
+def get_jwt_secret():
+    """Read or lazily generate a strong per-database JWT secret in ir.config_parameter."""
+    ICP = request.env['ir.config_parameter'].sudo()
+    secret = ICP.get_str('customer_management.jwt_secret', '')
+    if not secret:
+        secret = secrets.token_hex(32)
+        ICP.set_str('customer_management.jwt_secret', secret)
+    return secret
 
 
 def generate_token(customer_id, username):
@@ -22,13 +30,13 @@ def generate_token(customer_id, username):
         'exp': datetime.utcnow() + timedelta(hours=JWT_EXPIRATION_HOURS),
         'iat': datetime.utcnow()
     }
-    return jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
+    return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
 def verify_token(token):
     """Verify JWT token and return payload"""
     try:
-        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
         return payload
     except jwt.ExpiredSignatureError:
         return None

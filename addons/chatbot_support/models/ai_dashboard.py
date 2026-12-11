@@ -166,6 +166,10 @@ Hãy:
 3. Đề xuất 1-2 hành động cụ thể cho hôm nay"""
 
         try:
+            if not config.gemini_api_key:
+                text = config.call_unified_llm(prompt)
+                if text:
+                    return text
             url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
                    f"gemini-2.0-flash:generateContent?key={config.gemini_api_key}")
             payload = {

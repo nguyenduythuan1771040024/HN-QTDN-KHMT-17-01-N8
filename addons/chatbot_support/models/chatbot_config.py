@@ -15,7 +15,7 @@ class ChatbotConfig(models.Model):
     name = fields.Char(string='Tên cấu hình', default='Chatbot Configuration', required=True)
     
     # Gemini API Settings
-    gemini_api_key = fields.Char(string='Gemini API Key', required=True, 
+    gemini_api_key = fields.Char(string='Gemini API Key', groups='base.group_system', default='', 
                                    help='Lấy tại https://aistudio.google.com/app/apikey')
     gemini_model = fields.Selection([
         ('gemini-2.5-flash', 'Gemini 2.5 Flash (Khuyến nghị)'),
@@ -98,7 +98,7 @@ Quy tắc:
         chat/lưu knowledge base khi thiếu API key hoặc mất mạng).
         """
         self.ensure_one()
-        if not text or not text.strip():
+        if not text or not text.strip() or not self.gemini_api_key:
             return None
 
         model = self.embedding_model or 'models/gemini-embedding-001'
@@ -120,3 +120,16 @@ Quy tắc:
             _logger.error(f"Lỗi khi gọi Gemini Embedding API: {str(e)}")
             return None
 
+
+    def call_unified_llm(self, prompt_text, system_prompt=''):
+        """Route LLM generation through unified ai.llm.service (Vilao AI / OpenAI-compatible)."""
+        if 'ai.llm.service' not in self.env:
+            return None
+        svc = self.env['ai.llm.service'].sudo()
+        cfg = svc.get_config()
+        messages = []
+        if system_prompt:
+            messages.append({'role': 'system', 'content': system_prompt})
+        messages.append({'role': 'user', 'content': prompt_text})
+        res = svc._call_api(cfg, messages, tools=None)
+        return res['choices'][0]['message'].get('content', '')

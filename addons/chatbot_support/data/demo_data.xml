@@ -4,7 +4,7 @@
         <!-- Default Chatbot Configuration -->
         <record id="default_chatbot_config" model="chatbot.config">
             <field name="name">Default Chatbot Configuration</field>
-            <field name="gemini_api_key">AIzaSyC_tibnWK7POqYOzJbjyZof_iEvcTA_JvY</field>
+            <field name="gemini_api_key"></field>
             <field name="gemini_model">gemini-2.5-flash</field>
             <field name="embedding_model">models/gemini-embedding-001</field>
             <field name="top_k_results">3</field>

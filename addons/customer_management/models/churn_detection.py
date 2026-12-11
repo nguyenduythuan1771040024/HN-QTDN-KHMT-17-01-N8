@@ -35,7 +35,7 @@ class ChurnDetection(models.Model):
         ('low',    '🟢 Thấp'),
         ('medium', '🟡 Trung bình'),
         ('high',   '🔴 Cao'),
-    ], string='Mức rủi ro', readonly=True, tracking=True)
+    ], string='Mức rủi ro', readonly=True)
 
     churn_last_computed = fields.Date(
         string='Tính lần cuối',

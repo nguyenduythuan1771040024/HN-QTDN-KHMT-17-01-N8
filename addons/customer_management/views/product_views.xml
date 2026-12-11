@@ -41,7 +41,7 @@
             <search>
                 <field name="name"/>
                 <field name="category_id"/>
-                <filter string="Tồn Kho Thấp" name="low_stock" domain="[('stock_quantity', '&lt;', 'stock_alert_threshold')]"/>
+                <filter string="Tồn Kho Thấp" name="low_stock" domain="[('is_low_stock', '=', True)]"/>
                 <group>
                     <filter string="Danh Mục" name="group_by_category" context="{'group_by': 'category_id'}"/>
                 </group>

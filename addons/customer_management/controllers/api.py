@@ -30,6 +30,18 @@ def serialize_record(record, fields_list):
 
 
 class CustomerManagementAPI(http.Controller):
+
+    def _check_api_auth(self):
+        """Require either an authenticated Odoo session or a valid Bearer JWT token."""
+        if request.session and request.session.uid:
+            return {'uid': request.session.uid}
+        auth_header = request.httprequest.headers.get('Authorization', '')
+        if auth_header.startswith('Bearer '):
+            from .auth import verify_token
+            payload = verify_token(auth_header[7:].strip())
+            if payload:
+                return payload
+        return None
     """Public API for Customer Management module"""
 
     # ==================== CUSTOMER API ====================
@@ -37,6 +49,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/customers', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     def get_customers(self, **kwargs):
         """Get all customers"""
+        if not self._check_api_auth():
+            return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}, status=401)
         try:
             customers = request.env['khach_hang.customer'].sudo().search([])
             fields = ['name', 'email', 'phone', 'address', 'order_count']
@@ -48,6 +62,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/customers/<int:customer_id>', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     def get_customer(self, customer_id, **kwargs):
         """Get a specific customer by ID"""
+        if not self._check_api_auth():
+            return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}, status=401)
         try:
             customer = request.env['khach_hang.customer'].sudo().browse(customer_id)
             if not customer.exists():
@@ -72,6 +88,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/customers', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def create_customer(self, **kwargs):
         """Create a new customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             data = request.jsonrequest
             required_fields = ['name']
@@ -93,6 +111,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/customers/<int:customer_id>', type='jsonrpc', auth='none', methods=['PUT'], csrf=False, cors='*')
     def update_customer(self, customer_id, **kwargs):
         """Update a customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             customer = request.env['khach_hang.customer'].sudo().browse(customer_id)
             if not customer.exists():
@@ -112,6 +132,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/customers/<int:customer_id>', type='jsonrpc', auth='none', methods=['DELETE'], csrf=False, cors='*')
     def delete_customer(self, customer_id, **kwargs):
         """Delete a customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             customer = request.env['khach_hang.customer'].sudo().browse(customer_id)
             if not customer.exists():
@@ -152,6 +174,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/products', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def create_product(self, **kwargs):
         """Create a new product"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             data = request.jsonrequest
             required_fields = ['name', 'price']
@@ -175,6 +199,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/products/<int:product_id>', type='jsonrpc', auth='none', methods=['PUT'], csrf=False, cors='*')
     def update_product(self, product_id, **kwargs):
         """Update a product"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             product = request.env['khach_hang.product'].sudo().browse(product_id)
             if not product.exists():
@@ -194,6 +220,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/products/<int:product_id>', type='jsonrpc', auth='none', methods=['DELETE'], csrf=False, cors='*')
     def delete_product(self, product_id, **kwargs):
         """Delete a product"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             product = request.env['khach_hang.product'].sudo().browse(product_id)
             if not product.exists():
@@ -220,6 +248,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/product-categories', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def create_product_category(self, **kwargs):
         """Create a new product category"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             data = request.jsonrequest
             if 'name' not in data:
@@ -239,6 +269,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     def get_orders(self, **kwargs):
         """Get all orders"""
+        if not self._check_api_auth():
+            return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}, status=401)
         try:
             orders = request.env['khach_hang.order'].sudo().search([])
             data = []
@@ -262,6 +294,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders/<int:order_id>', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     def get_order(self, order_id, **kwargs):
         """Get a specific order by ID"""
+        if not self._check_api_auth():
+            return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}, status=401)
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
@@ -285,6 +319,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def create_order(self, **kwargs):
         """Create a new order"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             data = request.jsonrequest
             required_fields = ['name', 'customer_id']
@@ -313,6 +349,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders/<int:order_id>', type='jsonrpc', auth='none', methods=['PUT'], csrf=False, cors='*')
     def update_order(self, order_id, **kwargs):
         """Update an order"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
@@ -336,6 +374,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders/<int:order_id>', type='jsonrpc', auth='none', methods=['DELETE'], csrf=False, cors='*')
     def delete_order(self, order_id, **kwargs):
         """Delete an order"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
@@ -349,6 +389,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders/<int:order_id>/confirm', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def confirm_order(self, order_id, **kwargs):
         """Confirm an order"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
@@ -362,6 +404,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders/<int:order_id>/ship', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def ship_order(self, order_id, **kwargs):
         """Set order to shipping"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
@@ -388,6 +432,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/orders/<int:order_id>/cancel', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def cancel_order(self, order_id, **kwargs):
         """Cancel an order"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
@@ -462,6 +508,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/feedbacks/<int:feedback_id>', type='jsonrpc', auth='none', methods=['PUT'], csrf=False, cors='*')
     def update_feedback(self, feedback_id, **kwargs):
         """Update a feedback (typically to add answer)"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             feedback = request.env['khach_hang.feedback'].sudo().browse(feedback_id)
             if not feedback.exists():
@@ -485,6 +533,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/feedbacks/<int:feedback_id>', type='jsonrpc', auth='none', methods=['DELETE'], csrf=False, cors='*')
     def delete_feedback(self, feedback_id, **kwargs):
         """Delete a feedback"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             feedback = request.env['khach_hang.feedback'].sudo().browse(feedback_id)
             if not feedback.exists():
@@ -500,6 +550,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/care-activities', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     def get_care_activities(self, **kwargs):
         """Get all care activities"""
+        if not self._check_api_auth():
+            return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}, status=401)
         try:
             activities = request.env['khach_hang.care_activity'].sudo().search([])
             data = []
@@ -540,6 +592,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/care-activities', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def create_care_activity(self, **kwargs):
         """Create a new care activity"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             data = request.jsonrequest
             required_fields = ['customer_id', 'care_date', 'contact_method']
@@ -562,6 +616,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/care-activities/<int:activity_id>', type='jsonrpc', auth='none', methods=['PUT'], csrf=False, cors='*')
     def update_care_activity(self, activity_id, **kwargs):
         """Update a care activity"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             activity = request.env['khach_hang.care_activity'].sudo().browse(activity_id)
             if not activity.exists():
@@ -585,6 +641,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/care-activities/<int:activity_id>', type='jsonrpc', auth='none', methods=['DELETE'], csrf=False, cors='*')
     def delete_care_activity(self, activity_id, **kwargs):
         """Delete a care activity"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             activity = request.env['khach_hang.care_activity'].sudo().browse(activity_id)
             if not activity.exists():
@@ -600,6 +658,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/potential-customers', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     def get_potential_customers(self, **kwargs):
         """Get all potential customers"""
+        if not self._check_api_auth():
+            return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}, status=401)
         try:
             customers = request.env['khach_hang.potential_customer'].sudo().search([])
             fields = ['name', 'product_type', 'contact_info', 'source', 'interest_level', 'contact_date', 'notes', 'potential_value']
@@ -625,6 +685,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/potential-customers', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def create_potential_customer(self, **kwargs):
         """Create a new potential customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             data = request.jsonrequest
             if 'name' not in data:
@@ -648,6 +710,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/potential-customers/<int:customer_id>', type='jsonrpc', auth='none', methods=['PUT'], csrf=False, cors='*')
     def update_potential_customer(self, customer_id, **kwargs):
         """Update a potential customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             customer = request.env['khach_hang.potential_customer'].sudo().browse(customer_id)
             if not customer.exists():
@@ -668,6 +732,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/potential-customers/<int:customer_id>', type='jsonrpc', auth='none', methods=['DELETE'], csrf=False, cors='*')
     def delete_potential_customer(self, customer_id, **kwargs):
         """Delete a potential customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             customer = request.env['khach_hang.potential_customer'].sudo().browse(customer_id)
             if not customer.exists():
@@ -681,6 +747,8 @@ class CustomerManagementAPI(http.Controller):
     @http.route('/api/potential-customers/<int:customer_id>/convert', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
     def convert_potential_customer(self, customer_id, **kwargs):
         """Convert a potential customer to a regular customer"""
+        if not self._check_api_auth():
+            return {'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập hoặc JWT token'}
         try:
             potential_customer = request.env['khach_hang.potential_customer'].sudo().browse(customer_id)
             if not potential_customer.exists():

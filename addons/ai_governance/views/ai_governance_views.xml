@@ -9,7 +9,7 @@
                 <field name="user_id"/>
                 <field name="action_type"/>
                 <field name="model_name"/>
-                <field name="record_ids"/>
+                <field name="tokens_used" sum="Tổng Tokens"/>
                 <field name="status" widget="badge"/>
                 <field name="summary"/>
             </list>
@@ -38,14 +38,17 @@
         <field name="arch" type="xml">
             <form string="Chính sách Bảo mật AI">
                 <sheet>
-                    <group string="Kill Switch &amp; Kiểm soát truy cập">
+                    <group string="Kill Switch &amp; Chống lãng phí Request">
                         <field name="name"/>
                         <field name="ai_enabled"/>
+                        <field name="enable_domain_gate"/>
+                        <field name="enable_response_cache"/>
                         <field name="mask_pii_for_user"/>
                         <field name="require_admin_password_on_write"/>
                     </group>
-                    <group string="Giới hạn chống rò rỉ (DLP)">
+                    <group string="Giới hạn chống rò rỉ (DLP) &amp; Quota">
                         <field name="max_requests_per_min"/>
+                        <field name="daily_quota_user"/>
                         <field name="max_export_rows_user"/>
                         <field name="max_export_rows_admin"/>
                         <field name="max_image_mb"/>
@@ -62,8 +65,9 @@
             <list string="Chính sách Bảo mật AI">
                 <field name="name"/>
                 <field name="ai_enabled"/>
-                <field name="mask_pii_for_user"/>
-                <field name="require_admin_password_on_write"/>
+                <field name="enable_domain_gate"/>
+                <field name="enable_response_cache"/>
+                <field name="daily_quota_user"/>
             </list>
         </field>
     </record>

@@ -1,48 +1,63 @@
 <odoo>
-    <!-- Tree View -->
     <record id="view_order_tree" model="ir.ui.view">
         <field name="name">khach_hang.order.list</field>
         <field name="model">khach_hang.order</field>
         <field name="arch" type="xml">
-            <list delete="false" decoration-muted="state == 'cancel'">
+            <list delete="false" decoration-muted="state == 'cancel'" decoration-success="state == 'done'">
                 <field name="name"/>
                 <field name="customer_id"/>
+                <field name="salesperson_id"/>
                 <field name="date_order"/>
-                <field name="total_amount"/>
-                <field name="state"/>
-                <field name="delivery_date"/>
+                <field name="total_amount" sum="Tổng Doanh Thu"/>
+                <field name="stock_deducted"/>
+                <field name="invoice_id"/>
+                <field name="van_ban_di_id"/>
+                <field name="state" widget="badge"/>
             </list>
         </field>
     </record>
 
-    <!-- Form View -->
     <record id="view_order_form" model="ir.ui.view">
         <field name="name">khach_hang.order.form</field>
         <field name="model">khach_hang.order</field>
         <field name="arch" type="xml">
             <form delete="false">
                 <header>
-                    <button name="action_confirm" string="Xác Nhận" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_confirm" string="Xác Nhận &amp; Trừ Kho" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_ship" string="Giao Hàng" type="object" class="btn-primary" invisible="state != 'confirmed'"/>
                     <button name="action_done" string="Hoàn Thành" type="object" class="btn-primary" invisible="state != 'shipping'"/>
-                    <button name="action_cancel" string="Hủy Đơn" type="object" class="btn-secondary" invisible="state in ('done', 'cancel')"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,shipping,done,"/>
+                    <button name="action_cancel" string="Hủy Đơn &amp; Hoàn Kho" type="object" class="btn-secondary" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,shipping,done"/>
                 </header>
                 <sheet>
                     <group>
                         <group>
                             <field name="name"/>
                             <field name="customer_id"/>
+                            <field name="salesperson_id"/>
                             <field name="date_order"/>
                         </group>
                         <group>
                             <field name="delivery_date"/>
                             <field name="delivery_days"/>
                             <field name="total_amount"/>
+                            <field name="stock_deducted"/>
+                            <field name="invoice_id"/>
+                            <field name="van_ban_di_id"/>
                         </group>
                     </group>
                     <notebook>
-                        <page string="Sản phẩm">
+                        <page string="Chi Tiết Đơn Hàng (Số Lượng)">
+                            <field name="order_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_price"/>
+                                    <field name="subtotal" sum="Tổng"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Sản Phẩm (Chọn Nhanh)">
                             <field name="product_ids" widget="many2many_tags"/>
                         </page>
                     </notebook>
@@ -51,7 +66,6 @@
         </field>
     </record>
 
-    <!-- Action and Menu -->
     <record id="action_order_list" model="ir.actions.act_window">
         <field name="name">Đơn Hàng</field>
         <field name="res_model">khach_hang.order</field>
