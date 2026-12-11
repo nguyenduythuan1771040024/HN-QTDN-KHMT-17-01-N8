@@ -97,6 +97,14 @@ class AiToolRegistry(models.AbstractModel):
             {
                 'type': 'function',
                 'function': {
+                    'name': 'query_tasks_and_kpi',
+                    'description': 'Thống kê công việc (Task Management), công việc quá hạn và KPI nhân viên, kèm biểu đồ & xuất Excel.',
+                    'parameters': {'type': 'object', 'properties': {}},
+                },
+            },
+            {
+                'type': 'function',
+                'function': {
                     'name': 'prepare_ocr_record',
                     'description': 'Chuẩn hóa dữ liệu bóc tách từ ảnh OCR thành thẻ xem trước để tạo mới Nhân viên hoặc Văn bản đến trong Odoo.',
                     'parameters': {
@@ -123,6 +131,7 @@ class AiToolRegistry(models.AbstractModel):
             'query_orders_and_revenue': lambda: self._tool_query_orders_and_revenue(arguments, side_effects),
             'get_low_stock_alerts': lambda: self._tool_get_low_stock_alerts(side_effects),
             'get_churn_and_care_insights': lambda: self._tool_get_churn_insights(side_effects),
+            'query_tasks_and_kpi': lambda: self._tool_query_tasks_and_kpi(side_effects),
             'prepare_ocr_record': lambda: self._tool_prepare_ocr_record(arguments, side_effects),
         }
         fn = handlers.get(name)
@@ -322,3 +331,36 @@ class AiToolRegistry(models.AbstractModel):
         data = args.get('data') or {}
         side_effects['ocr_record'] = {'record_type': rec_type, 'data': data}
         return {'status': 'ready_for_preview', 'record_type': rec_type, 'data': data}
+
+    def _tool_query_tasks_and_kpi(self, side_effects):
+        if 'task.management.task' not in self.env:
+            return {'error': 'Module task_management chưa cài.'}
+        Task = self.env['task.management.task']
+        tasks = Task.search([])
+        labels = {'todo': 'Cần làm', 'in_progress': 'Đang làm', 'done': 'Hoàn thành', 'cancel': 'Đã hủy'}
+        by_state = {v: 0 for v in labels.values()}
+        overdue = 0
+        export_rows = []
+        for t in tasks:
+            lbl = labels.get(t.state, t.state)
+            by_state[lbl] = by_state.get(lbl, 0) + 1
+            if t.is_overdue:
+                overdue += 1
+            export_rows.append([
+                t.name, t.nhan_vien_id.ho_va_ten or 'Chưa giao',
+                t.partner_id.name or '', str(t.deadline or ''),
+                f'{t.progress}%', 'Quá hạn' if t.is_overdue else lbl,
+            ])
+        side_effects['chart'] = {
+            'type': 'pie',
+            'title': 'Phân bố trạng thái Công việc (Task)',
+            'labels': list(by_state.keys()),
+            'values': list(by_state.values()),
+        }
+        if export_rows:
+            side_effects['export'] = self.env['ai.export.cache'].create_export(
+                'Bao_cao_cong_viec_KPI',
+                ['Tên công việc', 'Nhân viên', 'Khách hàng', 'Deadline', 'Tiến độ', 'Trạng thái'],
+                export_rows[:self.env['ai.security.guard'].get_export_limit()],
+            )
+        return {'total_tasks': len(tasks), 'overdue_tasks': overdue, 'by_state': by_state}

@@ -17,7 +17,7 @@ ERP_KEYWORDS = (
     'thống kê', 'thong ke', 'báo cáo', 'bao cao', 'lọc', 'loc', 'tìm', 'tim',
     'đếm', 'dem', 'bao nhiêu', 'bao nhieu', 'danh sách', 'danh sach',
     'excel', 'csv', 'ocr', 'biểu đồ', 'bieu do', 'nv', 'hd', 'inv',
-    'erp', 'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
+    'công việc', 'cong viec', 'task', 'deadline', 'quá hạn', 'qua han', 'kpi', 'tiến độ', 'tien do', 'erp', 'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
 )
 
 

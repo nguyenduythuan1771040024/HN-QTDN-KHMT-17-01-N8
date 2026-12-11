@@ -24,6 +24,9 @@ class ErpDashboardController(http.Controller):
         ai_blocked = env['ai.audit.log'].sudo().search_count([('status', '=', 'blocked')])
         ai_cached = env['ai.audit.log'].sudo().search_count([('action_type', '=', 'cache')])
         ai_backups = env['ai.audit.backup'].sudo().search_count([])
+        task_total = env['task.management.task'].search_count([]) if 'task.management.task' in env else 0
+        task_overdue = env['task.management.task'].search_count([('is_overdue', '=', True)]) if 'task.management.task' in env else 0
+        task_done = env['task.management.task'].search_count([('state', '=', 'done')]) if 'task.management.task' in env else 0
 
         recent_orders = [{
             'id': o.id,
@@ -51,4 +54,7 @@ class ErpDashboardController(http.Controller):
             'ai_blocked': ai_blocked,
             'ai_cached': ai_cached,
             'ai_backups': ai_backups,
+            'task_total': task_total,
+            'task_overdue': task_overdue,
+            'task_done': task_done,
         }

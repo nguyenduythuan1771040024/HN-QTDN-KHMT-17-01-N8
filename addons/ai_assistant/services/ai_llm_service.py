@@ -150,6 +150,13 @@ class AiLlmService(models.AbstractModel):
         reg = self.env['ai.tool.registry']
         side_effects = {}
 
+        if any(k in txt for k in ('công việc', 'cong viec', 'task', 'deadline', 'quá hạn', 'kpi')):
+            data = reg.execute_tool('query_tasks_and_kpi', {}, side_effects)
+            return {
+                'reply': f"### 📋 Thống kê Công việc & KPI\n\n- **Tổng công việc:** {data.get('total_tasks', 0)}\n- **Quá hạn:** {data.get('overdue_tasks', 0)}",
+                'payload': side_effects,
+            }
+
         if any(k in txt for k in ('doanh thu', 'đơn hàng', 'don hang', 'hóa đơn', 'hoa don', 'công nợ')):
             data = reg.execute_tool('query_orders_and_revenue', {}, side_effects)
             reply = (

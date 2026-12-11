@@ -6,6 +6,9 @@
             <field name="model">nhan_vien</field>
             <field name="arch" type="xml">
                 <form>
+                    <header>
+                        <button name="action_create_user_account" string="Tạo tài khoản Odoo" type="object" class="btn-primary" invisible="user_id"/>
+                    </header>
                     <sheet>
                         <div class="d-flex align-items-start justify-content-between gap-3">
                             <div class="oe_title">
@@ -27,6 +30,8 @@
                                 <field name="email" widget="email"/>
                                 <field name="so_dien_thoai" widget="phone"/>
                                 <field name="so_nguoi_bang_tuoi"/>
+                                <field name="user_id"/>
+                                <field name="trang_thai_lam_viec"/>
                             </group>
                         </group>
                         <notebook>

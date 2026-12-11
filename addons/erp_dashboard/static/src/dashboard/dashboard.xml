@@ -37,6 +37,12 @@
                     <div class="o_erp_kpi_sub">Văn bản đến: <b t-esc="this.state.data.vbd_count"/> • Văn bản đi: <b t-esc="this.state.data.vbdi_count"/></div>
                 </div>
 
+                <div class="o_erp_kpi_card amber">
+                    <div class="o_erp_kpi_label">Công Việc &amp; KPI</div>
+                    <div class="o_erp_kpi_val"><t t-esc="this.state.data.task_total"/> Tasks</div>
+                    <div class="o_erp_kpi_sub">Hoàn thành: <b class="text-success" t-esc="this.state.data.task_done"/> • Quá hạn: <b class="text-danger" t-esc="this.state.data.task_overdue"/></div>
+                </div>
+
                 <div class="o_erp_kpi_card purple">
                     <div class="o_erp_kpi_label">AI Governance &amp; Bảo Mật</div>
                     <div class="o_erp_kpi_val"><t t-esc="this.state.data.ai_logs_total"/> Logs</div>

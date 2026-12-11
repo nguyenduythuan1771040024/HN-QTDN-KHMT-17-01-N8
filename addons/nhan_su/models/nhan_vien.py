@@ -32,6 +32,11 @@ class NhanVien(models.Model):
     so_nguoi_bang_tuoi = fields.Integer(
         "Số người bằng tuổi", compute="_compute_so_nguoi_bang_tuoi"
     )
+    user_id = fields.Many2one('res.users', string='Tài khoản Odoo', copy=False)
+    trang_thai_lam_viec = fields.Selection([
+        ('dang_lam', 'Đang làm việc'),
+        ('nghi_viec', 'Đã nghỉ việc'),
+    ], string='Trạng thái làm việc', default='dang_lam')
 
     _ma_dinh_danh_unique = models.Constraint(
         'UNIQUE(ma_dinh_danh)', 'Mã định danh phải là duy nhất'
@@ -70,3 +75,24 @@ class NhanVien(models.Model):
         for record in self:
             if record.tuoi < 18:
                 raise ValidationError("Tuổi không được bé hơn 18")
+
+    def action_create_user_account(self):
+        Users = self.env['res.users'].sudo()
+        group_user = self.env.ref('base.group_user')
+        for rec in self:
+            if rec.user_id:
+                continue
+            login = (rec.ma_dinh_danh or f'nv{rec.id}').strip().lower()
+            existing = Users.search([('login', '=', login)], limit=1)
+            if existing:
+                rec.user_id = existing.id
+            else:
+                new_user = Users.create({
+                    'name': rec.ho_va_ten or login,
+                    'login': login,
+                    'password': '123456',
+                    'email': rec.email or f'{login}@example.com',
+                    'group_ids': [(6, 0, [group_user.id])],
+                })
+                rec.user_id = new_user.id
+        return True
