@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_ai_audit_log_user,ai.audit.log.user,ai.audit.log,base.group_user,cr,
+access_ai_audit_backup_system,ai.audit.backup.system,ai.audit.backup,base.group_system,cr,
+access_ai_security_policy_system,ai.security.policy.system,ai.security.policy,base.group_system,crud,

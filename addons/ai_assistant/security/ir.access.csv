@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_ai_chat_session,ai.chat.session,ai.chat.session,base.group_user,crud,
+access_ai_chat_message,ai.chat.message,ai.chat.message,base.group_user,crud,
+access_ai_export_cache,ai.export.cache,ai.export.cache,base.group_user,crud,

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ai_audit_log_list" model="ir.ui.view">
+        <field name="name">ai.audit.log.list</field>
+        <field name="model">ai.audit.log</field>
+        <field name="arch" type="xml">
+            <list string="Nhật ký kiểm toán AI" create="0" edit="0" delete="0">
+                <field name="create_date" string="Thời gian"/>
+                <field name="user_id"/>
+                <field name="action_type"/>
+                <field name="model_name"/>
+                <field name="record_ids"/>
+                <field name="status" widget="badge"/>
+                <field name="summary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ai_audit_backup_list" model="ir.ui.view">
+        <field name="name">ai.audit.backup.list</field>
+        <field name="model">ai.audit.backup</field>
+        <field name="arch" type="xml">
+            <list string="Bản sao lưu dữ liệu AI" create="0" edit="0" delete="0">
+                <field name="create_date" string="Thời gian"/>
+                <field name="user_id"/>
+                <field name="operation"/>
+                <field name="model_name"/>
+                <field name="reason"/>
+                <field name="restored"/>
+                <button name="action_restore" string="Khôi phục" type="object" class="btn-warning" invisible="restored"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ai_security_policy_form" model="ir.ui.view">
+        <field name="name">ai.security.policy.form</field>
+        <field name="model">ai.security.policy</field>
+        <field name="arch" type="xml">
+            <form string="Chính sách Bảo mật AI">
+                <sheet>
+                    <group string="Kill Switch &amp; Kiểm soát truy cập">
+                        <field name="name"/>
+                        <field name="ai_enabled"/>
+                        <field name="mask_pii_for_user"/>
+                        <field name="require_admin_password_on_write"/>
+                    </group>
+                    <group string="Giới hạn chống rò rỉ (DLP)">
+                        <field name="max_requests_per_min"/>
+                        <field name="max_export_rows_user"/>
+                        <field name="max_export_rows_admin"/>
+                        <field name="max_image_mb"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ai_security_policy_list" model="ir.ui.view">
+        <field name="name">ai.security.policy.list</field>
+        <field name="model">ai.security.policy</field>
+        <field name="arch" type="xml">
+            <list string="Chính sách Bảo mật AI">
+                <field name="name"/>
+                <field name="ai_enabled"/>
+                <field name="mask_pii_for_user"/>
+                <field name="require_admin_password_on_write"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ai_audit_log" model="ir.actions.act_window">
+        <field name="name">Nhật ký kiểm toán AI</field>
+        <field name="res_model">ai.audit.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_ai_audit_backup" model="ir.actions.act_window">
+        <field name="name">Bản sao lưu &amp; Khôi phục</field>
+        <field name="res_model">ai.audit.backup</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_ai_security_policy" model="ir.actions.act_window">
+        <field name="name">Chính sách Bảo mật &amp; Kill Switch</field>
+        <field name="res_model">ai.security.policy</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_ai_governance_root" name="Kiểm soát AI" sequence="51" groups="base.group_system" web_icon="base,static/description/icon.png"/>
+    <menuitem id="menu_ai_audit_log" name="Nhật ký kiểm toán" parent="menu_ai_governance_root" action="action_ai_audit_log" sequence="1"/>
+    <menuitem id="menu_ai_audit_backup" name="Bản sao lưu &amp; Khôi phục" parent="menu_ai_governance_root" action="action_ai_audit_backup" sequence="2"/>
+    <menuitem id="menu_ai_security_policy" name="Chính sách &amp; Kill Switch" parent="menu_ai_governance_root" action="action_ai_security_policy" sequence="3"/>
+</odoo>

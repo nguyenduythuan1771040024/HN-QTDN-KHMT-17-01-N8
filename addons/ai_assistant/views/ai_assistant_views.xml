@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_ai_chatbot_client" model="ir.actions.client">
+        <field name="name">Trợ lý AI &amp; OCR</field>
+        <field name="tag">ai_assistant.chatbot_page</field>
+    </record>
+
+    <menuitem id="menu_ai_assistant_root" name="Trợ lý AI" sequence="50" web_icon="base,static/description/icon.png"/>
+    <menuitem id="menu_ai_assistant_main" name="Chatbot AI &amp; OCR" parent="menu_ai_assistant_root" action="action_ai_chatbot_client" sequence="1"/>
+</odoo>

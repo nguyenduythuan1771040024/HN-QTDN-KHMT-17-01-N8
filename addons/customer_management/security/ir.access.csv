@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_customer,khach_hang.customer,khach_hang.customer,base.group_user,crud,
+access_product,khach_hang.product,khach_hang.product,base.group_user,crud,
+access_order,khach_hang.order,khach_hang.order,base.group_user,crud,
+access_feedback,khach_hang.feedback,khach_hang.feedback,base.group_user,crud,
+access_potential_customer,khach_hang.potential_customer,khach_hang.potential_customer,base.group_user,crud,
+access_care_activity,khach_hang.care_activity,khach_hang.care_activity,base.group_user,crud,
+access_product_category,khach_hang.product.category,khach_hang.product.category,base.group_user,crud,

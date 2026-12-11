@@ -1,0 +1,101 @@
+import json
+from odoo import models, fields, api
+from odoo.exceptions import AccessError, UserError
+
+
+class AiAuditLog(models.Model):
+    _name = 'ai.audit.log'
+    _description = 'Nhật ký kiểm toán AI (Bất biến)'
+    _order = 'id desc'
+
+    user_id = fields.Many2one('res.users', string='Người dùng', default=lambda self: self.env.user, required=True, readonly=True)
+    action_type = fields.Selection([
+        ('chat', 'Hỏi đáp AI'),
+        ('tool', 'Truy vấn Tool'),
+        ('ocr', 'OCR Tài liệu'),
+        ('export', 'Xuất Excel/CSV'),
+        ('create', 'Tạo bản ghi'),
+        ('write', 'Sửa bản ghi'),
+        ('unlink', 'Xóa bản ghi'),
+        ('security', 'Cảnh báo bảo mật'),
+    ], string='Loại hành động', required=True, readonly=True)
+    model_name = fields.Char(string='Model tác động', readonly=True)
+    record_ids = fields.Char(string='ID bản ghi', readonly=True)
+    summary = fields.Text(string='Chi tiết', readonly=True)
+    status = fields.Selection([
+        ('ok', 'Thành công'),
+        ('blocked', 'Bị chặn'),
+        ('error', 'Lỗi'),
+    ], string='Trạng thái', default='ok', readonly=True)
+
+    def write(self, vals):
+        raise AccessError('Nhật ký kiểm toán AI là bất biến (Append-Only), không được phép sửa!')
+
+    def unlink(self):
+        raise AccessError('Nhật ký kiểm toán AI là bất biến (Append-Only), không được phép xóa!')
+
+
+class AiAuditBackup(models.Model):
+    _name = 'ai.audit.backup'
+    _description = 'Bản sao lưu dữ liệu trước khi AI sửa/xóa'
+    _order = 'id desc'
+
+    user_id = fields.Many2one('res.users', string='Admin thực hiện', required=True, readonly=True)
+    operation = fields.Selection([
+        ('write', 'Trước khi Sửa'),
+        ('unlink', 'Trước khi Xóa'),
+    ], string='Thao tác', required=True, readonly=True)
+    model_name = fields.Char(string='Model', required=True, readonly=True)
+    record_ids_json = fields.Text(string='Danh sách ID', required=True, readonly=True)
+    snapshot_json = fields.Text(string='Dữ liệu Snapshot (JSON)', required=True, readonly=True)
+    reason = fields.Char(string='Lý do thay đổi', readonly=True)
+    restored = fields.Boolean(string='Đã khôi phục', default=False, readonly=True)
+
+    def action_restore(self):
+        self.ensure_one()
+        if not self.env.user.has_group('base.group_system'):
+            raise AccessError('Chỉ Admin mới có quyền khôi phục bản sao lưu.')
+        if self.model_name not in self.env:
+            raise UserError(f'Model {self.model_name} không tồn tại.')
+        Target = self.env[self.model_name]
+        rows = json.loads(self.snapshot_json or '[]')
+        restored_count = 0
+        for row in rows:
+            rec_id = row.pop('id', None)
+            existing = Target.browse(rec_id) if rec_id else Target.browse()
+            if existing.exists():
+                existing.write(row)
+            else:
+                Target.create(row)
+            restored_count += 1
+        super(AiAuditBackup, self).write({'restored': True})
+        self.env['ai.audit.log'].sudo().create({
+            'user_id': self.env.user.id,
+            'action_type': 'security',
+            'model_name': self.model_name,
+            'record_ids': self.record_ids_json,
+            'summary': f'Admin khôi phục {restored_count} bản ghi từ Backup #{self.id}',
+            'status': 'ok',
+        })
+        return True
+
+
+class AiSecurityPolicy(models.Model):
+    _name = 'ai.security.policy'
+    _description = 'Chính sách Bảo mật & Kill Switch AI'
+
+    name = fields.Char(string='Tên chính sách', default='Chính sách Bảo mật AI Mặc định', required=True)
+    ai_enabled = fields.Boolean(string='Bật hệ thống AI (Kill Switch)', default=True)
+    mask_pii_for_user = fields.Boolean(string='Che SĐT/Email khi User thường truy vấn', default=True)
+    max_requests_per_min = fields.Integer(string='Giới hạn request / phút / user', default=20)
+    max_export_rows_user = fields.Integer(string='Giới hạn dòng Export (User thường)', default=200)
+    max_export_rows_admin = fields.Integer(string='Giới hạn dòng Export (Admin)', default=5000)
+    max_image_mb = fields.Integer(string='Dung lượng ảnh OCR tối đa (MB)', default=10)
+    require_admin_password_on_write = fields.Boolean(string='Bắt buộc mật khẩu Admin khi sửa/xóa', default=True)
+
+    @api.model
+    def get_active_policy(self):
+        rec = self.sudo().search([], limit=1)
+        if not rec:
+            rec = self.sudo().create({'name': 'Chính sách Bảo mật AI Mặc định'})
+        return rec

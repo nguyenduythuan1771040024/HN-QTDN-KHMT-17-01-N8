@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_assistant.ChartCanvas">
+        <div class="o_ai_chart_wrap">
+            <canvas t-ref="this.canvasRef"/>
+        </div>
+    </t>
+
+    <t t-name="ai_assistant.OcrPreviewCard">
+        <div class="o_ai_card">
+            <div class="fw-bold mb-2 text-primary">
+                <t t-if="this.props.record.record_type === 'nhan_vien'">Dữ liệu Nhân viên (OCR)</t>
+                <t t-else="">Dữ liệu Văn bản đến (OCR)</t>
+            </div>
+            <div class="row g-2 mb-2" t-if="this.props.record.record_type === 'nhan_vien'">
+                <div class="col-6">
+                    <label class="form-label small mb-0">Mã định danh</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.ma_dinh_danh" t-on-input="(ev) => (this.state.data.ma_dinh_danh = ev.target.value)"/>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-0">Ngày sinh (YYYY-MM-DD)</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.ngay_sinh" t-on-input="(ev) => (this.state.data.ngay_sinh = ev.target.value)"/>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-0">Họ tên đệm</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.ho_ten_dem" t-on-input="(ev) => (this.state.data.ho_ten_dem = ev.target.value)"/>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-0">Tên</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.ten" t-on-input="(ev) => (this.state.data.ten = ev.target.value)"/>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-0">Quê quán</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.que_quan" t-on-input="(ev) => (this.state.data.que_quan = ev.target.value)"/>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-0">SĐT / Email</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.so_dien_thoai" t-on-input="(ev) => (this.state.data.so_dien_thoai = ev.target.value)"/>
+                </div>
+            </div>
+            <div class="row g-2 mb-2" t-else="">
+                <div class="col-6">
+                    <label class="form-label small mb-0">Số đến</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.so_van_ban_den" t-on-input="(ev) => (this.state.data.so_van_ban_den = ev.target.value)"/>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-0">Số hiệu văn bản</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.so_hieu_van_ban" t-on-input="(ev) => (this.state.data.so_hieu_van_ban = ev.target.value)"/>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small mb-0">Tên văn bản</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.ten_van_ban" t-on-input="(ev) => (this.state.data.ten_van_ban = ev.target.value)"/>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small mb-0">Nơi gửi đến</label>
+                    <input class="form-control form-control-sm" t-att-value="this.state.data.noi_gui_den" t-on-input="(ev) => (this.state.data.noi_gui_den = ev.target.value)"/>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-success" t-on-click="this.createRecord" t-att-disabled="this.state.creating || this.state.created">
+                    <t t-if="this.state.created">Đã lưu vào Odoo</t>
+                    <t t-elif="this.state.creating">Đang lưu...</t>
+                    <t t-elif="this.props.record.record_type === 'nhan_vien'">+ Tạo Nhân viên</t>
+                    <t t-else="">+ Tạo Văn bản đến</t>
+                </button>
+                <span t-if="this.state.statusMsg" t-attf-class="small {{ this.state.created ? 'text-success' : 'text-danger' }}" t-esc="this.state.statusMsg"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="ai_assistant.ChatbotCore">
+        <div class="o_ai_main">
+            <div class="o_ai_header">
+                <div class="o_ai_header_brand">
+                    <div class="o_ai_avatar_badge">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="fw-bold" style="font-size:14px;color:#0f172a;" t-esc="this.props.title || 'Trợ lý AI &amp; OCR'"/>
+                        <div style="font-size:11px;color:#64748b;">QLNS • QLVB • Vision OCR</div>
+                    </div>
+                </div>
+                <button t-if="this.props.onClose" class="o_ai_close_btn" t-on-click="this.props.onClose" title="Đóng">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="o_ai_messages" t-ref="this.messagesRef">
+                <div t-if="!this.state.messages.length" class="text-center text-muted my-auto py-4">
+                    <div class="fw-semibold mb-1" style="color:#334155;">Xin chào! Tôi là Trợ lý AI Odoo</div>
+                    <div class="small">Hãy hỏi bất kỳ thông tin nào về <b>QLNS</b>, <b>QLVB</b> hoặc bấm nút kẹp ghim để <b>OCR ảnh</b>.</div>
+                </div>
+
+                <t t-foreach="this.state.messages" t-as="msg" t-key="msg.id">
+                    <div t-attf-class="o_ai_msg_row {{ msg.role }}">
+                        <img t-if="msg.image_url" t-att-src="msg.image_url" class="o_ai_img_preview"/>
+                        <div class="o_ai_bubble" t-out="this.formatMarkdown(msg.content)"/>
+
+                        <t t-if="msg.payload and msg.payload.chart">
+                            <ChartCanvas chart="msg.payload.chart"/>
+                        </t>
+
+                        <div t-if="msg.payload and msg.payload.export" class="mt-2 d-flex gap-2">
+                            <a class="btn btn-sm btn-outline-success" target="_blank"
+                               t-attf-href="/ai_assistant/export/{{ msg.payload.export.token }}?fmt=xlsx">
+                                Tải Excel (<t t-esc="msg.payload.export.row_count"/> dòng)
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary" target="_blank"
+                               t-attf-href="/ai_assistant/export/{{ msg.payload.export.token }}?fmt=csv">
+                                CSV
+                            </a>
+                        </div>
+
+                        <t t-if="msg.payload and msg.payload.ocr_record">
+                            <OcrPreviewCard record="msg.payload.ocr_record"/>
+                        </t>
+                    </div>
+                </t>
+
+                <div t-if="this.state.loading" class="o_ai_msg_row assistant">
+                    <div class="o_ai_bubble text-muted">Đang phân tích &amp; truy vấn dữ liệu...</div>
+                </div>
+            </div>
+
+            <div class="o_ai_quick_prompts" t-if="this.quickPrompts.length">
+                <t t-foreach="this.quickPrompts" t-as="qp" t-key="qp">
+                    <button class="o_ai_quick_btn" t-on-click="() => this.useQuickPrompt(qp)" t-esc="qp"/>
+                </t>
+            </div>
+
+            <div class="o_ai_composer">
+                <div t-if="this.state.pendingImageUrl" class="d-flex align-items-center gap-2 mb-2">
+                    <img t-att-src="this.state.pendingImageUrl" style="height:48px;border-radius:6px;border:1px solid #cbd5e1;"/>
+                    <span class="small text-muted" t-esc="this.state.pendingFilename"/>
+                    <button class="btn btn-sm btn-link text-danger p-0" t-on-click="this.clearAttachment">Xóa</button>
+                </div>
+                <div class="o_ai_composer_box">
+                    <input type="file" accept="image/*" class="d-none" t-ref="this.fileInputRef" t-on-change="this.onFileSelected"/>
+                    <button class="o_ai_icon_btn" title="Tải ảnh OCR" t-on-click="this.triggerFile">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                        </svg>
+                    </button>
+                    <textarea rows="1" t-att-value="this.state.inputText" t-on-input="(ev) => (this.state.inputText = ev.target.value)" t-on-keydown="this.onKeyDown"
+                              placeholder="Nhập câu hỏi hoặc tải ảnh lên để OCR (Enter để gửi)..."/>
+                    <button class="o_ai_send_btn" t-on-click="this.send" t-att-disabled="this.state.loading" title="Gửi">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="ai_assistant.ChatbotPage">
+        <div class="o_ai_chatbot_page">
+            <div class="o_ai_sidebar">
+                <div class="o_ai_sidebar_header">
+                    <button class="o_ai_new_btn" t-on-click="this.newSession">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14"/><path d="M12 5v14"/>
+                        </svg>
+                        <span>Cuộc trò chuyện mới</span>
+                    </button>
+                </div>
+                <div class="o_ai_session_list">
+                    <t t-foreach="this.state.sessions" t-as="sess" t-key="sess.id">
+                        <div t-attf-class="o_ai_session_item {{ sess.id === this.state.activeSessionId ? 'active' : '' }}"
+                             t-on-click="() => this.selectSession(sess.id)">
+                            <span class="o_ai_session_title" t-esc="sess.name"/>
+                            <button class="o_ai_del_btn" t-on-click.stop="() => this.deleteSession(sess.id)" title="Xóa">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </t>
+                </div>
+            </div>
+            <ChatbotCore
+                sessionId="this.state.activeSessionId"
+                messages="this.state.messages"
+                title="'Trợ lý Chatbot AI &amp; OCR'"
+                onSessionUpdated="this.onSessionUpdated.bind(this)"/>
+        </div>
+    </t>
+
+    <t t-name="ai_assistant.FloatingChatbot">
+        <div class="o_ai_floating_root" t-if="!this.isOnChatbotPage">
+            <div t-if="this.state.open" class="o_ai_floating_panel">
+                <ChatbotCore
+                    sessionId="this.state.sessionId"
+                    messages="this.state.messages"
+                    title="'Chatbot AI &amp; OCR'"
+                    screenContext="this.currentScreenContext"
+                    onSessionUpdated="this.onSessionUpdated.bind(this)"
+                    onClose="this.toggleOpen.bind(this)"/>
+            </div>
+            <button class="o_ai_floating_btn" t-on-click="this.toggleOpen" title="Mở Trợ lý AI &amp; OCR">
+                <svg t-if="!this.state.open" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <svg t-else="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+            </button>
+        </div>
+    </t>
+
+</templates>
