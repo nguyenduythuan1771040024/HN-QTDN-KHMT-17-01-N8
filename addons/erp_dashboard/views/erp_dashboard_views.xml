@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_erp_executive_dashboard" model="ir.actions.client">
+        <field name="name">Tổng quan ERP</field>
+        <field name="tag">erp_dashboard.executive</field>
+    </record>
+
+    <menuitem id="menu_erp_dashboard_root" name="Tổng quan ERP" sequence="1" action="action_erp_executive_dashboard" web_icon="base,static/description/icon.png"/>
+</odoo>

@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_chatbot.knowledge.base_user,chatbot.knowledge.base.user,chatbot.knowledge.base,base.group_user,crud,
+access_chatbot_conversation_user,chatbot.conversation.user,chatbot.conversation,base.group_user,cru,
+access_chatbot_message_user,chatbot.message.user,chatbot.message,base.group_user,cru,
+access_chatbot_config_user,chatbot.config.user,chatbot.config,base.group_user,r,
+access_chatbot_config_admin,chatbot.config.admin,chatbot.config,base.group_system,crud,
+access_chatbot.knowledge.base_public,chatbot.knowledge.base.public,chatbot.knowledge.base,base.group_public,r,
+access_chatbot_conversation_public,chatbot.conversation.public,chatbot.conversation,base.group_public,cr,
+access_chatbot_message_public,chatbot.message.public,chatbot.message,base.group_public,cr,
+access_chatbot.ai.summary_user,chatbot.ai.summary.user,chatbot.ai.summary,base.group_user,r,
+access_chatbot.ai.summary_admin,chatbot.ai.summary.admin,chatbot.ai.summary,base.group_system,crud,

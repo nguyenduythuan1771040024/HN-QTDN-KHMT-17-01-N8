@@ -1,0 +1,247 @@
+import base64
+import hashlib
+import json
+from datetime import timedelta
+from odoo import models, fields, api
+from odoo.exceptions import AccessError, AccessDenied, UserError
+
+
+SECRET_KEYS = ('password', 'password_crypt', 'totp_secret', 'api_key', 'token', 'secret')
+
+ERP_KEYWORDS = (
+    'nhân viên', 'nhan vien', 'nhân sự', 'nhan su', 'qlns', 'tuổi', 'tuoi', 'quê', 'que',
+    'văn bản', 'van ban', 'qlvb', 'công văn', 'cong van', 'hợp đồng', 'hop dong',
+    'khách hàng', 'khach hang', 'crm', 'đơn hàng', 'don hang', 'sản phẩm', 'san pham',
+    'tồn kho', 'ton kho', 'doanh thu', 'hóa đơn', 'hoa don', 'công nợ', 'cong no',
+    'churn', 'rời bỏ', 'roi bo', 'phản hồi', 'phan hoi', 'chăm sóc', 'cham soc',
+    'thống kê', 'thong ke', 'báo cáo', 'bao cao', 'lọc', 'loc', 'tìm', 'tim',
+    'đếm', 'dem', 'bao nhiêu', 'bao nhieu', 'danh sách', 'danh sach',
+    'excel', 'csv', 'ocr', 'biểu đồ', 'bieu do', 'nv', 'hd', 'inv',
+    'công việc', 'cong viec', 'task', 'deadline', 'quá hạn', 'qua han', 'kpi', 'tiến độ', 'tien do', 'erp', 'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
+)
+
+
+class AiSecurityGuard(models.AbstractModel):
+    _name = 'ai.security.guard'
+    _description = 'Bộ kiểm soát bảo mật DLP, Zero-Trust & Tiết kiệm Request cho AI'
+
+    @api.model
+    def log_event(self, action_type, model_name=None, record_ids=None, summary='', status='ok', tokens_used=0):
+        self.env['ai.audit.log'].sudo().create({
+            'user_id': self.env.user.id,
+            'action_type': action_type,
+            'model_name': model_name or '',
+            'record_ids': str(record_ids or ''),
+            'summary': summary,
+            'status': status,
+            'tokens_used': int(tokens_used or 0),
+        })
+
+    @api.model
+    def check_kill_switch_and_rate_limit(self):
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if not policy.ai_enabled:
+            self.log_event('security', summary='Yêu cầu bị chặn do Kill Switch đang tắt AI', status='blocked')
+            raise UserError('Hệ thống AI đang tạm khóa theo chính sách bảo mật (Kill Switch).')
+
+        cutoff = fields.Datetime.now() - timedelta(minutes=1)
+        recent_count = self.env['ai.audit.log'].sudo().search_count([
+            ('user_id', '=', self.env.user.id),
+            ('create_date', '>=', cutoff),
+            ('action_type', 'in', ('chat', 'ocr')),
+        ])
+        if recent_count >= (policy.max_requests_per_min or 20):
+            self.log_event('security', summary=f'Vượt giới hạn tần suất ({recent_count} req/phút)', status='blocked')
+            raise UserError('Bạn thao tác quá nhanh. Vui lòng đợi 1 phút rồi thử lại.')
+
+        # Hạn mức theo ngày cho User thường
+        if not self.env.user.has_group('base.group_system') and policy.daily_quota_user > 0:
+            day_start = fields.Datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            today_count = self.env['ai.audit.log'].sudo().search_count([
+                ('user_id', '=', self.env.user.id),
+                ('create_date', '>=', day_start),
+                ('action_type', 'in', ('chat', 'ocr')),
+                ('status', '=', 'ok'),
+            ])
+            if today_count >= policy.daily_quota_user:
+                self.log_event('security', summary=f'Hết hạn mức ngày ({today_count}/{policy.daily_quota_user})', status='blocked')
+                raise UserError(f'Bạn đã dùng hết hạn mức {policy.daily_quota_user} lượt hỏi AI trong ngày hôm nay.')
+
+    @api.model
+    def check_erp_domain_gate(self, prompt_text, has_image=False):
+        """Lớp 1 (Tốn 0 request API): Chặn câu hỏi ngoài phạm vi nghiệp vụ ERP."""
+        if has_image:
+            return None
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if not policy.enable_domain_gate:
+            return None
+        txt = (prompt_text or '').strip().lower()
+        if len(txt) < 3 or not any(kw in txt for kw in ERP_KEYWORDS):
+            self.log_event('security', summary=f'Domain Gate chặn câu hỏi ngoài lề (0đ): {txt[:80]}', status='blocked')
+            return (
+                '🛡️ **Trợ lý AI ERP** chỉ hỗ trợ các câu hỏi nghiệp vụ trong hệ thống '
+                '(**QLNS, QLVB, Khách hàng/Đơn hàng, Doanh thu, Tồn kho, Churn Risk**) hoặc **OCR hình ảnh tài liệu**.\n\n'
+                '*(Câu hỏi này đã được chặn tại chỗ — không tiêu tốn request API).* '
+                'Ví dụ: *"Thống kê doanh thu và đơn hàng"*, *"Cảnh báo tồn kho thấp"*, *"Thống kê nhân viên theo quê quán"*.'
+            )
+        return None
+
+    @api.model
+    def _build_cache_key(self, prompt_text):
+        norm = ' '.join((prompt_text or '').strip().lower().split())
+        role = 'admin' if self.env.user.has_group('base.group_system') else 'user'
+        return hashlib.sha256(f'{role}:{norm}'.encode('utf-8')).hexdigest()
+
+    @api.model
+    def get_cached_response(self, prompt_text):
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if not policy.enable_response_cache or not prompt_text:
+            return None
+        Cache = self.env['ai.response.cache'].sudo()
+        Cache.purge_expired(ttl_minutes=10)
+        key = self._build_cache_key(prompt_text)
+        rec = Cache.search([('cache_key', '=', key)], limit=1)
+        if not rec:
+            return None
+        self.log_event('cache', summary=f'Trả lời từ Cache (0đ): {prompt_text[:80]}', status='ok')
+        return {
+            'reply': rec.reply or '',
+            'payload': json.loads(rec.payload_json or '{}'),
+            'from_cache': True,
+        }
+
+    @api.model
+    def save_cached_response(self, prompt_text, reply, payload):
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if not policy.enable_response_cache or not prompt_text or not reply:
+            return
+        # Không cache các kết quả có export token (vì export token gắn với create_uid riêng từng user)
+        if payload and payload.get('export'):
+            return
+        key = self._build_cache_key(prompt_text)
+        self.env['ai.response.cache'].sudo().create({
+            'cache_key': key,
+            'reply': reply,
+            'payload_json': json.dumps(payload or {}, ensure_ascii=False),
+        })
+
+    @api.model
+    def validate_image_magic_bytes(self, image_b64, filename=''):
+        if not image_b64:
+            return None
+        policy = self.env['ai.security.policy'].get_active_policy()
+        max_bytes = (policy.max_image_mb or 10) * 1024 * 1024
+        try:
+            raw = base64.b64decode(image_b64, validate=True)
+        except Exception:
+            self.log_event('security', summary=f'File OCR không hợp lệ: {filename}', status='blocked')
+            raise UserError('Dữ liệu ảnh OCR không hợp lệ.')
+        if len(raw) > max_bytes:
+            self.log_event('security', summary=f'Ảnh OCR vượt quá {policy.max_image_mb}MB', status='blocked')
+            raise UserError(f'Ảnh OCR vượt quá dung lượng tối đa {policy.max_image_mb} MB.')
+        if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+            return 'png'
+        if raw.startswith(b'\xff\xd8\xff'):
+            return 'jpeg'
+        if raw.startswith(b'RIFF') and raw[8:12] == b'WEBP':
+            return 'webp'
+        self.log_event('security', summary=f'Chặn file không đúng định dạng ảnh an toàn: {filename}', status='blocked')
+        raise UserError('Chỉ chấp nhận ảnh PNG, JPEG hoặc WebP hợp lệ (cấm SVG hoặc file giả mạo).')
+
+    @api.model
+    def mask_phone(self, phone):
+        p = (phone or '').strip()
+        if len(p) <= 6:
+            return '***' if p else ''
+        return p[:3] + '****' + p[-3:]
+
+    @api.model
+    def mask_email(self, email):
+        e = (email or '').strip()
+        if '@' not in e:
+            return ''
+        local, domain = e.split('@', 1)
+        masked_local = (local[:2] + '***') if len(local) > 2 else '***'
+        return f'{masked_local}@{domain}'
+
+    @api.model
+    def redact_record_dict(self, data_dict):
+        policy = self.env['ai.security.policy'].get_active_policy()
+        is_admin = self.env.user.has_group('base.group_system')
+        clean = {}
+        for k, v in (data_dict or {}).items():
+            if any(sk in k.lower() for sk in SECRET_KEYS):
+                continue
+            if not is_admin and policy.mask_pii_for_user:
+                if k == 'so_dien_thoai' and v:
+                    v = self.mask_phone(str(v))
+                elif k == 'email' and v:
+                    v = self.mask_email(str(v))
+            clean[k] = v
+        return clean
+
+    @api.model
+    def get_export_limit(self):
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if self.env.user.has_group('base.group_system'):
+            return policy.max_export_rows_admin or 5000
+        return policy.max_export_rows_user or 200
+
+    @api.model
+    def verify_admin_and_backup(self, operation, model_name, records, password, reason=''):
+        if operation not in ('write', 'unlink'):
+            raise UserError('Thao tác không hợp lệ.')
+        if not self.env.user.has_group('base.group_system'):
+            self.log_event(operation, model_name=model_name, record_ids=records.ids, summary='User thường cố sửa/xóa qua AI', status='blocked')
+            raise AccessError('TỪ CHỐI: Người dùng thường không được phép sửa hoặc xóa dữ liệu qua AI!')
+
+        ICP = self.env['ir.config_parameter'].sudo()
+        uid = self.env.user.id
+        lock_key = f'ai_governance.lock_until_{uid}'
+        fail_key = f'ai_governance.fail_count_{uid}'
+
+        lock_until_str = ICP.get_str(lock_key, '')
+        if lock_until_str:
+            lock_until = fields.Datetime.from_string(lock_until_str)
+            if lock_until and fields.Datetime.now() < lock_until:
+                raise AccessError('Tài khoản Admin bị tạm khóa quyền ghi AI 15 phút do nhập sai mật khẩu quá 3 lần.')
+
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if policy.require_admin_password_on_write:
+            if not password:
+                raise AccessError('Bắt buộc nhập mật khẩu Admin để xác nhận sửa/xóa dữ liệu.')
+            try:
+                self.env.user._check_credentials({'type': 'password', 'password': password}, {'interactive': True})
+                ICP.set_str(fail_key, '0')
+            except AccessDenied:
+                fails = int(ICP.get_str(fail_key, '0') or '0') + 1
+                ICP.set_str(fail_key, str(fails))
+                if fails >= 3:
+                    until = fields.Datetime.to_string(fields.Datetime.now() + timedelta(minutes=15))
+                    ICP.set_str(lock_key, until)
+                    ICP.set_str(fail_key, '0')
+                self.log_event('security', model_name=model_name, record_ids=records.ids, summary=f'Admin sai mật khẩu ({fails}/3)', status='blocked')
+                raise AccessError(f'Mật khẩu Admin không chính xác ({fails}/3 lần).')
+
+        export_fields = [
+            f_name for f_name, f_obj in records._fields.items()
+            if f_obj.store and f_obj.type not in ('binary', 'one2many', 'many2many') and not any(sk in f_name.lower() for sk in SECRET_KEYS)
+        ]
+        snapshot = records.read(export_fields)
+        for row in snapshot:
+            for k, v in list(row.items()):
+                if hasattr(v, 'isoformat'):
+                    row[k] = v.isoformat()
+                elif isinstance(v, tuple) and len(v) == 2 and isinstance(v[0], int):
+                    row[k] = v[0]
+
+        backup = self.env['ai.audit.backup'].sudo().create({
+            'user_id': uid,
+            'operation': operation,
+            'model_name': model_name,
+            'record_ids_json': json.dumps(records.ids),
+            'snapshot_json': json.dumps(snapshot, ensure_ascii=False),
+            'reason': reason or f'AI {operation} bởi Admin',
+        })
+        self.log_event(operation, model_name=model_name, record_ids=records.ids, summary=f'Admin xác thực mật khẩu & tạo Backup #{backup.id}', status='ok')
+        return backup
