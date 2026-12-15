@@ -4,13 +4,16 @@
         <field name="name">khach_hang.potential_customer.list</field>
         <field name="model">khach_hang.potential_customer</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-success="interest_level == 'high'" decoration-warning="interest_level == 'medium'">
                 <field name="name"/>
                 <field name="product_type"/>
                 <field name="source"/>
-                <field name="interest_level"/>
+                <field name="interest_level" widget="badge"
+                       decoration-success="interest_level == 'high'"
+                       decoration-warning="interest_level == 'medium'"
+                       decoration-muted="interest_level == 'low'"/>
                 <field name="contact_date"/>
-                <field name="potential_value"/>
+                <field name="potential_value" sum="Tổng Giá Trị Tiềm Năng"/>
             </list>
         </field>
     </record>
@@ -25,15 +28,24 @@
                     <button name="action_convert_to_customer" string="Chuyển Thành Khách Hàng" type="object" class="btn-primary"/>
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Khách hàng tiềm năng"/>
+                        <h1><field name="name"/></h1>
+                    </div>
                     <group>
-                        <field name="name"/>
-                        <field name="product_type"/>
-                        <field name="source"/>
-                        <field name="interest_level"/>
-                        <field name="contact_date"/>
-                        <field name="contact_info"/>
-                        <field name="potential_value"/>
-                        <field name="notes" widget="text"/>
+                        <group string="Thông tin tiếp cận">
+                            <field name="product_type"/>
+                            <field name="source"/>
+                            <field name="interest_level"/>
+                            <field name="contact_date"/>
+                        </group>
+                        <group string="Liên hệ &amp; Giá trị dự kiến">
+                            <field name="contact_info"/>
+                            <field name="potential_value"/>
+                        </group>
+                    </group>
+                    <group string="Ghi chú tư vấn">
+                        <field name="notes" nolabel="1" widget="text" placeholder="Ghi chú nhu cầu, ngân sách và tiến độ chăm sóc..."/>
                     </group>
                 </sheet>
             </form>

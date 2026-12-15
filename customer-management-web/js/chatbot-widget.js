@@ -1,12 +1,20 @@
 /**
- * AI Chatbot Widget
- * Integrates with Odoo Chatbot Support Module
+ * DaiNam Tech AI Customer Support Chatbot Widget
+ * Connects to Odoo 20 Chatbot Support Zero-Trust API (/chatbot/api/chat/v2)
  */
+
+const CHAT_SVG = {
+    bot: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>',
+    user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    chat: '<svg class="chat-icon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    close: '<svg class="close-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    send: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
+};
 
 class ChatbotWidget {
     constructor(config = {}) {
         this.config = {
-            apiUrl: config.apiUrl || 'http://localhost:8069',
+            apiUrl: config.apiUrl || '',
             sessionId: this.generateSessionId(),
             partnerId: config.partnerId || null,
             autoOpen: config.autoOpen || false,
@@ -21,7 +29,7 @@ class ChatbotWidget {
     }
 
     generateSessionId() {
-        return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        return 'session_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
     }
 
     init() {
@@ -37,45 +45,33 @@ class ChatbotWidget {
     createWidget() {
         const widgetHTML = `
             <div class="chatbot-widget">
-                <button class="chatbot-button" id="chatbot-toggle">
-                    <svg class="chat-icon" viewBox="0 0 24 24">
-                        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
-                    </svg>
-                    <svg class="close-icon" viewBox="0 0 24 24">
-                        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-                    </svg>
+                <button class="chatbot-button" id="chatbot-toggle" aria-label="Mở trợ lý hỗ trợ">
+                    ${CHAT_SVG.chat}
+                    ${CHAT_SVG.close}
                 </button>
-                
                 <div class="chatbot-window" id="chatbot-window">
                     <div class="chatbot-header">
-                        <div class="chatbot-avatar">🤖</div>
+                        <div class="chatbot-avatar">${CHAT_SVG.bot}</div>
                         <div class="chatbot-header-text">
-                            <h3>Trợ lý AI</h3>
-                            <p>Luôn sẵn sàng hỗ trợ bạn</p>
+                            <h3>Trợ lý DaiNam Tech</h3>
+                            <p><span class="chatbot-online-dot"></span>Sẵn sàng hỗ trợ 24/7</p>
                         </div>
                     </div>
-                    
-                    <div class="chatbot-messages" id="chatbot-messages">
-                        <!-- Messages will be inserted here -->
-                    </div>
-                    
+                    <div class="chatbot-messages" id="chatbot-messages"></div>
                     <div class="chatbot-input">
-                        <input 
-                            type="text" 
-                            id="chatbot-input" 
-                            placeholder="Nhập tin nhắn..."
+                        <input
+                            type="text"
+                            id="chatbot-input"
+                            placeholder="Nhập câu hỏi về sản phẩm, đơn hàng..."
                             autocomplete="off"
                         />
-                        <button class="chatbot-send-btn" id="chatbot-send">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-                            </svg>
+                        <button class="chatbot-send-btn" id="chatbot-send" aria-label="Gửi tin nhắn">
+                            ${CHAT_SVG.send}
                         </button>
                     </div>
                 </div>
             </div>
         `;
-
         document.body.insertAdjacentHTML('beforeend', widgetHTML);
     }
 
@@ -93,15 +89,15 @@ class ChatbotWidget {
 
     toggleChat() {
         this.isOpen = !this.isOpen;
-        const window = document.getElementById('chatbot-window');
+        const win = document.getElementById('chatbot-window');
         const button = document.getElementById('chatbot-toggle');
 
         if (this.isOpen) {
-            window.classList.add('active');
+            win.classList.add('active');
             button.classList.add('active');
             document.getElementById('chatbot-input').focus();
         } else {
-            window.classList.remove('active');
+            win.classList.remove('active');
             button.classList.remove('active');
         }
     }
@@ -109,13 +105,14 @@ class ChatbotWidget {
     async loadWelcomeMessage() {
         try {
             const response = await this.apiCall('/chatbot/api/welcome', {});
-            if (response.success) {
+            if (response && response.success) {
                 this.addMessage(response.message, 'bot');
+                return;
             }
         } catch (error) {
             console.error('Failed to load welcome message:', error);
-            this.addMessage('Xin chào! Tôi có thể giúp gì cho bạn? 😊', 'bot');
         }
+        this.addMessage('Xin chào! Tôi là trợ lý hỗ trợ khách hàng DaiNam Tech. Tôi có thể tư vấn sản phẩm, báo giá hoặc tra cứu đơn hàng của bạn.', 'bot');
     }
 
     async sendMessage() {
@@ -124,15 +121,12 @@ class ChatbotWidget {
 
         if (!message || this.isTyping) return;
 
-        // Add user message to UI
         this.addMessage(message, 'user');
         input.value = '';
-
-        // Show typing indicator
         this.showTyping();
 
         try {
-            const response = await this.apiCall('/chatbot/api/chat', {
+            const response = await this.apiCall('/chatbot/api/chat/v2', {
                 message: message,
                 session_id: this.config.sessionId,
                 partner_id: this.config.partnerId
@@ -140,7 +134,7 @@ class ChatbotWidget {
 
             this.hideTyping();
 
-            if (response.success) {
+            if (response && response.success) {
                 this.conversationId = response.conversation_id;
                 this.addMessage(response.response, 'bot');
             } else {
@@ -149,7 +143,7 @@ class ChatbotWidget {
         } catch (error) {
             this.hideTyping();
             console.error('Chat error:', error);
-            this.addMessage('Không thể kết nối đến server. Vui lòng thử lại sau.', 'bot');
+            this.addMessage('Không thể kết nối đến máy chủ. Vui lòng thử lại sau.', 'bot');
         }
     }
 
@@ -162,7 +156,7 @@ class ChatbotWidget {
 
         const messageHTML = `
             <div class="chatbot-message ${type === 'user' ? 'user' : 'bot'}">
-                <div class="message-avatar">${type === 'bot' ? '🤖' : '👤'}</div>
+                <div class="message-avatar">${type === 'bot' ? CHAT_SVG.bot : CHAT_SVG.user}</div>
                 <div class="message-content">
                     ${safeText}
                     <div class="message-time">${time}</div>
@@ -177,10 +171,9 @@ class ChatbotWidget {
     showTyping() {
         this.isTyping = true;
         const messagesContainer = document.getElementById('chatbot-messages');
-
         const typingHTML = `
             <div class="chatbot-message bot" id="typing-indicator">
-                <div class="message-avatar">🤖</div>
+                <div class="message-avatar">${CHAT_SVG.bot}</div>
                 <div class="typing-indicator active">
                     <div class="typing-dot"></div>
                     <div class="typing-dot"></div>
@@ -188,7 +181,6 @@ class ChatbotWidget {
                 </div>
             </div>
         `;
-
         messagesContainer.insertAdjacentHTML('beforeend', typingHTML);
         this.scrollToBottom();
     }
@@ -201,7 +193,9 @@ class ChatbotWidget {
 
     scrollToBottom() {
         const messagesContainer = document.getElementById('chatbot-messages');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        if (messagesContainer) {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
     }
 
     async apiCall(endpoint, data) {
@@ -228,10 +222,9 @@ class ChatbotWidget {
     }
 }
 
-// Auto-initialize chatbot when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
     window.chatbot = new ChatbotWidget({
-        apiUrl: '',  // Same-origin via proxy server
+        apiUrl: '',
         autoOpen: false
     });
 });

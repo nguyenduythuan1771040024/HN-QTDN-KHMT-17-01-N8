@@ -35,29 +35,38 @@ async function loadFeaturedProducts() {
     }
 }
 
+let featuredProductsCache = [];
+
 // Render Products
 function renderProducts(container, products) {
-    container.innerHTML = products.map(product => `
-        <div class="product-card" data-id="${product.id}">
+    featuredProductsCache = products || [];
+    container.innerHTML = featuredProductsCache.map(product => `
+        <div class="product-card" data-id="${Number(product.id)}">
             <div class="product-image">
-                <img src="${getProductImage(product.category_id?.name)}" alt="${product.name}" class="product-img">
-                ${product.stock_quantity < 5 ? '<span class="product-badge">Hot</span>' : ''}
+                <img src="${getProductImage(product.category_id?.name)}" alt="${escapeHtml(product.name)}" class="product-img">
+                ${product.stock_quantity < 5 ? '<span class="product-badge">Phổ biến</span>' : ''}
             </div>
             <div class="product-content">
-                <span class="product-category">${product.category_id?.name || 'Dự án CNTT'}</span>
-                <h3 class="product-title">${product.name}</h3>
-                <p class="product-description">${product.description || 'Giải pháp công nghệ thông tin chất lượng cao.'}</p>
+                <span class="product-category">${escapeHtml(product.category_id?.name || 'Giải pháp CNTT')}</span>
+                <h3 class="product-title">${escapeHtml(product.name)}</h3>
+                <p class="product-description">${escapeHtml(product.description || 'Giải pháp công nghệ thông tin tiêu chuẩn doanh nghiệp.')}</p>
                 <div class="product-footer">
                     <div class="product-price">
                         ${formatCurrency(product.price)}
                     </div>
-                    <button class="add-to-cart-btn" onclick="addToCart(${JSON.stringify(product).replace(/"/g, '&quot;')})">
-                        <i class="fas fa-cart-plus"></i>
+                    <button class="add-to-cart-btn" onclick="addFeaturedProductById(${Number(product.id)})">
+                        ${UI_ICONS.cartPlus}
+                        <span>Thêm</span>
                     </button>
                 </div>
             </div>
         </div>
     `).join('');
+}
+
+function addFeaturedProductById(id) {
+    const product = featuredProductsCache.find(p => Number(p.id) === Number(id));
+    if (product) addToCart(product);
 }
 
 // Demo Products (fallback)
@@ -172,12 +181,12 @@ async function loadCategories() {
 // Render Categories
 function renderCategories(container, categories) {
     container.innerHTML = categories.map(category => `
-        <div class="category-card" onclick="filterByCategory('${category.name}')">
+        <div class="category-card" onclick="filterByCategory('${escapeHtml(category.name)}')">
             <div class="category-icon">
-                <i class="${getProductIcon(category.name)}"></i>
+                ${getCategorySvg(category.name)}
             </div>
-            <h4>${category.name}</h4>
-            <span class="category-count">${category.description || 'Xem dự án'}</span>
+            <h4>${escapeHtml(category.name)}</h4>
+            <span class="category-count">${escapeHtml(category.description || 'Xem giải pháp')}</span>
         </div>
     `).join('');
 }
@@ -185,21 +194,12 @@ function renderCategories(container, categories) {
 // Demo Categories
 function renderDemoCategories(container) {
     const demoCategories = [
-        { name: 'Website', description: '20+ dự án', icon: 'fas fa-globe' },
-        { name: 'Mobile App', description: '15+ dự án', icon: 'fas fa-mobile-alt' },
-        { name: 'E-Commerce', description: '25+ dự án', icon: 'fas fa-shopping-cart' },
-        { name: 'ERP/CRM', description: '10+ dự án', icon: 'fas fa-building' }
+        { name: 'Website', description: 'Giải pháp web doanh nghiệp' },
+        { name: 'Mobile App', description: 'Ứng dụng iOS & Android' },
+        { name: 'E-Commerce', description: 'Thương mại điện tử' },
+        { name: 'ERP', description: 'Quản trị tổng thể ERP/CRM' }
     ];
-
-    container.innerHTML = demoCategories.map(category => `
-        <div class="category-card" onclick="filterByCategory('${category.name}')">
-            <div class="category-icon">
-                <i class="${category.icon}"></i>
-            </div>
-            <h4>${category.name}</h4>
-            <span class="category-count">${category.description}</span>
-        </div>
-    `).join('');
+    renderCategories(container, demoCategories);
 }
 
 // Filter by Category
@@ -213,25 +213,27 @@ function showToast(message, type = 'info') {
     if (!container) return;
 
     const icons = {
-        success: 'fas fa-check-circle',
-        error: 'fas fa-exclamation-circle',
-        info: 'fas fa-info-circle'
+        success: UI_ICONS.checkCircle,
+        error: UI_ICONS.alertCircle,
+        warning: UI_ICONS.alertCircle,
+        info: UI_ICONS.info
     };
 
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     toast.innerHTML = `
-        <i class="${icons[type]}"></i>
-        <span>${message}</span>
+        ${icons[type] || UI_ICONS.info}
+        <span>${escapeHtml(message)}</span>
     `;
 
     container.appendChild(toast);
 
-    // Auto remove after 3 seconds
     setTimeout(() => {
-        toast.style.animation = 'slideIn 0.3s ease reverse';
-        setTimeout(() => toast.remove(), 300);
-    }, 3000);
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+    }, 3200);
 }
 
 // Animations
@@ -300,29 +302,23 @@ function togglePasswordVisibility(inputId) {
     const input = document.getElementById(inputId);
     if (!input) return;
 
-    const icon = input.parentElement.querySelector('.toggle-password i');
-
+    const btn = input.parentElement.querySelector('.toggle-password');
     if (input.type === 'password') {
         input.type = 'text';
-        if (icon) {
-            icon.classList.remove('fa-eye');
-            icon.classList.add('fa-eye-slash');
-        }
+        if (btn) btn.innerHTML = UI_ICONS.eyeOff;
     } else {
         input.type = 'password';
-        if (icon) {
-            icon.classList.remove('fa-eye-slash');
-            icon.classList.add('fa-eye');
-        }
+        if (btn) btn.innerHTML = UI_ICONS.eye;
     }
 }
 
 // Scroll Header Effect
 window.addEventListener('scroll', () => {
     const header = document.querySelector('.header');
-    if (window.scrollY > 50) {
-        header.style.boxShadow = '0 2px 20px rgba(0,0,0,0.1)';
+    if (!header) return;
+    if (window.scrollY > 24) {
+        header.style.boxShadow = 'var(--shadow-md)';
     } else {
-        header.style.boxShadow = 'var(--shadow-sm)';
+        header.style.boxShadow = 'none';
     }
 });

@@ -160,34 +160,40 @@ function renderProductsGrid(products) {
     if (products.length === 0) {
         container.innerHTML = `
             <div class="loading">
-                <i class="fas fa-search"></i>
-                <p>Không tìm thấy sản phẩm nào</p>
+                ${UI_ICONS.search}
+                <p>Không tìm thấy giải pháp phù hợp với từ khóa của bạn.</p>
             </div>
         `;
         return;
     }
 
     container.innerHTML = products.map(product => `
-        <div class="product-card" data-id="${product.id}" data-category="${product.category_id?.name || ''}">
+        <div class="product-card" data-id="${Number(product.id)}" data-category="${escapeHtml(product.category_id?.name || '')}">
             <div class="product-image">
-                <img src="${getProductImage(product.category_id?.name)}" alt="${product.name}" class="product-img">
-                ${product.stock_quantity < 5 ? '<span class="product-badge">Hot</span>' : ''}
+                <img src="${getProductImage(product.category_id?.name)}" alt="${escapeHtml(product.name)}" class="product-img">
+                ${product.stock_quantity < 5 ? '<span class="product-badge">Phổ biến</span>' : ''}
             </div>
             <div class="product-content">
-                <span class="product-category">${product.category_id?.name || 'Dự án CNTT'}</span>
-                <h3 class="product-title">${product.name}</h3>
-                <p class="product-description">${product.description || 'Giải pháp công nghệ thông tin chất lượng cao.'}</p>
+                <span class="product-category">${escapeHtml(product.category_id?.name || 'Giải pháp CNTT')}</span>
+                <h3 class="product-title">${escapeHtml(product.name)}</h3>
+                <p class="product-description">${escapeHtml(product.description || 'Giải pháp công nghệ thông tin tiêu chuẩn doanh nghiệp.')}</p>
                 <div class="product-footer">
                     <div class="product-price">
                         ${formatCurrency(product.price)}
                     </div>
-                    <button class="add-to-cart-btn" onclick='addToCart(${JSON.stringify(product).replace(/'/g, "\\'")})'">
-                        <i class="fas fa-cart-plus"></i>
+                    <button class="add-to-cart-btn" onclick="addCatalogProductById(${Number(product.id)})">
+                        ${UI_ICONS.cartPlus}
+                        <span>Thêm</span>
                     </button>
                 </div>
             </div>
         </div>
     `).join('');
+}
+
+function addCatalogProductById(id) {
+    const product = allProducts.find(p => Number(p.id) === Number(id));
+    if (product) addToCart(product);
 }
 
 // Filter Products

@@ -82,7 +82,7 @@ class AiAssistantController(http.Controller):
             ai_msg = Msg.create({
                 'session_id': session.id,
                 'role': 'assistant',
-                'content': f'⚠️ Có lỗi xảy ra: {e}',
+                'content': f'Có lỗi xảy ra: {e}',
             })
 
         return {

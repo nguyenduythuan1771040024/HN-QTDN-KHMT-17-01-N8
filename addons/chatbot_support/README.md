@@ -148,7 +148,7 @@ Chỉnh sửa file `customer-management-web/css/chatbot.css` để thay đổi:
 
 ## 👨‍💻 Tác giả
 
-**Vũ Minh Quốc** - Bài tập lớn môn Thực tập Doanh nghiệp
+**Nhóm 8 — Lớp KHMT 17-01** · Học phần **Hội nhập và Quản trị Phần mềm Doanh nghiệp** (Khoa CNTT — Trường Đại học Đại Nam)
 
 ## 📄 License
 

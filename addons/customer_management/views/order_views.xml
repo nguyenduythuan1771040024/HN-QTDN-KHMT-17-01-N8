@@ -12,7 +12,11 @@
                 <field name="stock_deducted"/>
                 <field name="invoice_id"/>
                 <field name="van_ban_di_id"/>
-                <field name="state" widget="badge"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state == 'shipping'"
+                       decoration-danger="state == 'cancel'"/>
             </list>
         </field>
     </record>
@@ -30,17 +34,20 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,shipping,done"/>
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Mã đơn hàng"/>
+                        <h1><field name="name"/></h1>
+                    </div>
                     <group>
-                        <group>
-                            <field name="name"/>
+                        <group string="Thông tin đơn hàng">
                             <field name="customer_id"/>
                             <field name="salesperson_id"/>
                             <field name="date_order"/>
+                            <field name="total_amount"/>
                         </group>
-                        <group>
+                        <group string="Giao nhận &amp; Liên kết ERP">
                             <field name="delivery_date"/>
                             <field name="delivery_days"/>
-                            <field name="total_amount"/>
                             <field name="stock_deducted"/>
                             <field name="invoice_id"/>
                             <field name="van_ban_di_id"/>

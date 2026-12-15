@@ -2,13 +2,13 @@
 <odoo>
     <!-- Main Menu -->
     <menuitem id="menu_chatbot_root"
-              name="AI Chatbot"
-              sequence="10"
+              name="Chatbot CSKH"
+              sequence="60"
               web_icon="chatbot_support,static/description/icon.png"/>
 
     <!-- [F10] AI Dashboard Menu -->
     <menuitem id="menu_ai_dashboard"
-              name="🤖 AI Dashboard"
+              name="Báo cáo AI hàng ngày"
               parent="menu_chatbot_root"
               action="action_ai_summary"
               sequence="5"/>

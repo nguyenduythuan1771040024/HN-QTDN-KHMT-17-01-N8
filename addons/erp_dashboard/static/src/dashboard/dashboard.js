@@ -81,11 +81,11 @@ export class ExecutiveDashboard extends Component {
         const total = Math.max(1, (s.done || 0) + (s.shipping || 0) + (s.confirmed || 0) + (s.draft || 0) + (s.cancel || 0));
         const C = 2 * Math.PI * 52; // radius 52 -> circumference ~326.73
         const items = [
-            { key: "done", label: "Hoàn thành", count: s.done || 0, color: "#10b981" },
-            { key: "shipping", label: "Đang giao", count: s.shipping || 0, color: "#f59e0b" },
-            { key: "confirmed", label: "Đã xác nhận", count: s.confirmed || 0, color: "#6366f1" },
+            { key: "done", label: "Hoàn thành", count: s.done || 0, color: "#2e7d63" },
+            { key: "shipping", label: "Đang giao", count: s.shipping || 0, color: "#c98a2e" },
+            { key: "confirmed", label: "Đã xác nhận", count: s.confirmed || 0, color: "#3b6790" },
             { key: "draft", label: "Bản nháp", count: s.draft || 0, color: "#94a3b8" },
-            { key: "cancel", label: "Đã hủy", count: s.cancel || 0, color: "#ef4444" },
+            { key: "cancel", label: "Đã hủy", count: s.cancel || 0, color: "#c05656" },
         ];
         let offset = 0;
         return items.map((it) => {

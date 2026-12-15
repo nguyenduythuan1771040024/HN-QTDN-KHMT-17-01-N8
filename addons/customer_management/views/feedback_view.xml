@@ -10,7 +10,11 @@
                 <field name="customer_id"/>
                 <field name="question"/>
                 <field name="supporter"/>
-                <field name="sentiment" optional="show"/>
+                <field name="sentiment" widget="badge"
+                       decoration-success="sentiment == 'positive'"
+                       decoration-warning="sentiment == 'neutral'"
+                       decoration-danger="sentiment == 'negative'"
+                       optional="show"/>
                 <field name="sentiment_score" optional="show" string="Điểm CX"/>
                 <field name="answer"/>
             </list>
@@ -31,8 +35,11 @@
                         <field name="answer"/>
                     </group>
                     <!-- [F4] AI Sentiment Analysis Block -->
-                    <group string="🤖 Phân tích cảm xúc (AI)" invisible="not sentiment">
-                        <field name="sentiment" readonly="1"/>
+                    <group string="Phân tích cảm xúc (AI)" invisible="not sentiment">
+                        <field name="sentiment" widget="badge" readonly="1"
+                               decoration-success="sentiment == 'positive'"
+                               decoration-warning="sentiment == 'neutral'"
+                               decoration-danger="sentiment == 'negative'"/>
                         <field name="sentiment_score" readonly="1" widget="float"/>
                         <field name="sentiment_reason" readonly="1"/>
                     </group>

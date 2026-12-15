@@ -4,12 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sản Phẩm - Công Nghệ Hay</title>
+    <title>Giải Pháp &amp; Sản Phẩm — DaiNam Tech</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chatbot.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -17,26 +17,29 @@
     <header class="header">
         <div class="container">
             <a href="index.html" class="logo">
-                <i class="fas fa-code"></i>
-                <span>Công Nghệ Hay</span>
+                <span class="logo-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                </span>
+                <span>DaiNam Tech</span>
+                <span class="logo-sub">ERP</span>
             </a>
             <nav class="nav">
-                <a href="index.html" class="nav-link">Trang Chủ</a>
-                <a href="products.html" class="nav-link active">Sản Phẩm</a>
-                <a href="about.html" class="nav-link">Giới Thiệu</a>
-                <a href="contact.html" class="nav-link">Liên Hệ</a>
+                <a href="index.html" class="nav-link">Trang chủ</a>
+                <a href="products.html" class="nav-link active">Giải pháp</a>
+                <a href="about.html" class="nav-link">Giới thiệu</a>
+                <a href="contact.html" class="nav-link">Liên hệ</a>
             </nav>
             <div class="header-actions">
-                <button class="cart-btn" onclick="openCart()">
-                    <i class="fas fa-shopping-cart"></i>
+                <button class="cart-btn" onclick="openCart()" aria-label="Mở giỏ hàng">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
                     <span class="cart-count" id="cartCount">0</span>
                 </button>
-                <button class="user-btn" id="userBtn">
-                    <i class="fas fa-user"></i>
+                <button class="user-btn" id="userBtn" aria-label="Tài khoản">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 </button>
             </div>
-            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
-                <i class="fas fa-bars"></i>
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Mở menu">
+                <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
             </button>
         </div>
     </header>
@@ -44,33 +47,33 @@
     <!-- Page Header -->
     <section class="page-header">
         <div class="container">
-            <h1 class="page-title">Danh Sách Dự Án</h1>
-            <p class="page-subtitle">Khám phá các giải pháp công nghệ thông tin phù hợp với doanh nghiệp của bạn</p>
+            <h1 class="page-title">Danh Mục Giải Pháp &amp; Phần Mềm</h1>
+            <p class="page-subtitle">Tìm kiếm, lọc nhanh theo lĩnh vực và đặt hàng trực tiếp đồng bộ vào hệ thống ERP Odoo 20</p>
         </div>
     </section>
 
     <!-- Products Page -->
     <section class="products-page">
         <div class="container">
-            <!-- Filters -->
-            <div class="products-filters">
+            <div class="products-toolbar">
                 <div class="search-box">
-                    <i class="fas fa-search"></i>
-                    <input type="text" id="searchInput" placeholder="Tìm kiếm dự án..." oninput="searchProducts()">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="searchInput" placeholder="Tìm theo tên giải pháp hoặc mô tả..." oninput="searchProducts()">
                 </div>
-                <button class="filter-btn active" onclick="filterProducts('all', this)">Tất cả</button>
-                <button class="filter-btn" onclick="filterProducts('Website', this)">Website</button>
-                <button class="filter-btn" onclick="filterProducts('Mobile App', this)">Mobile App</button>
-                <button class="filter-btn" onclick="filterProducts('E-Commerce', this)">E-Commerce</button>
-                <button class="filter-btn" onclick="filterProducts('ERP', this)">ERP</button>
-                <button class="filter-btn" onclick="filterProducts('CRM', this)">CRM</button>
+                <div class="products-filters">
+                    <button class="filter-btn active" onclick="filterProducts('all', this)">Tất cả</button>
+                    <button class="filter-btn" onclick="filterProducts('Website', this)">Website</button>
+                    <button class="filter-btn" onclick="filterProducts('Mobile App', this)">Mobile App</button>
+                    <button class="filter-btn" onclick="filterProducts('E-Commerce', this)">E-Commerce</button>
+                    <button class="filter-btn" onclick="filterProducts('ERP', this)">ERP</button>
+                    <button class="filter-btn" onclick="filterProducts('CRM', this)">CRM</button>
+                </div>
             </div>
 
-            <!-- Products Grid -->
             <div class="products-grid" id="productsGrid">
                 <div class="loading">
-                    <i class="fas fa-spinner fa-spin"></i>
-                    <p>Đang tải sản phẩm...</p>
+                    <svg class="icon spin" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    <p>Đang tải danh sách giải pháp...</p>
                 </div>
             </div>
         </div>
@@ -79,13 +82,15 @@
     <!-- CTA Section -->
     <section class="cta">
         <div class="container">
-            <div class="cta-content">
-                <h2>Không Tìm Thấy Dự Án Phù Hợp?</h2>
-                <p>Liên hệ với chúng tôi để được tư vấn giải pháp tùy chỉnh theo nhu cầu của bạn.</p>
-                <a href="contact.html" class="btn btn-primary btn-lg">
-                    <i class="fas fa-paper-plane"></i>
-                    Liên Hệ Ngay
-                </a>
+            <div class="cta-box">
+                <div class="cta-content">
+                    <h2>Cần Giải Pháp May Đo Riêng?</h2>
+                    <p>Đội ngũ kỹ sư DaiNam Tech hỗ trợ khảo sát quy trình và thiết kế phân hệ ERP/CRM theo yêu cầu đặc thù.</p>
+                    <a href="contact.html" class="btn btn-light btn-lg">
+                        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        <span>Gửi yêu cầu tư vấn</span>
+                    </a>
+                </div>
             </div>
         </div>
     </section>
@@ -96,46 +101,52 @@
             <div class="footer-grid">
                 <div class="footer-col">
                     <div class="footer-logo">
-                        <i class="fas fa-code"></i>
-                        <span>IT Project Store</span>
+                        <span class="logo-mark">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                        </span>
+                        <span>DaiNam Tech</span>
                     </div>
-                    <p>Chuyên cung cấp các giải pháp công nghệ thông tin chất lượng cao cho doanh nghiệp.</p>
-                    <div class="social-links">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                        <a href="#"><i class="fab fa-github"></i></a>
-                    </div>
+                    <p>Cổng giải pháp phần mềm &amp; ERP doanh nghiệp kết nối trực tiếp hệ thống Odoo 20 — Nhóm 8, Lớp KHMT 17-01, Khoa CNTT, Trường Đại học Đại Nam.</p>
                 </div>
                 <div class="footer-col">
-                    <h4>Liên Kết</h4>
+                    <h4>Điều hướng</h4>
                     <ul>
-                        <li><a href="index.html">Trang Chủ</a></li>
-                        <li><a href="products.html">Sản Phẩm</a></li>
-                        <li><a href="about.html">Giới Thiệu</a></li>
-                        <li><a href="contact.html">Liên Hệ</a></li>
+                        <li><a href="index.html">Trang chủ</a></li>
+                        <li><a href="products.html">Giải pháp</a></li>
+                        <li><a href="about.html">Giới thiệu</a></li>
+                        <li><a href="contact.html">Liên hệ</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
-                    <h4>Dịch Vụ</h4>
+                    <h4>Danh mục</h4>
                     <ul>
-                        <li><a href="#">Website</a></li>
-                        <li><a href="#">Ứng Dụng Mobile</a></li>
-                        <li><a href="#">Phần Mềm Quản Lý</a></li>
-                        <li><a href="#">Tư Vấn CNTT</a></li>
+                        <li><a href="products.html?category=Website">Website Doanh nghiệp</a></li>
+                        <li><a href="products.html?category=Mobile%20App">Ứng dụng Mobile</a></li>
+                        <li><a href="products.html?category=ERP">Hệ thống ERP</a></li>
+                        <li><a href="products.html?category=CRM">Quản trị CRM</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
-                    <h4>Liên Hệ</h4>
-                    <ul class="contact-info">
-                        <li><i class="fas fa-map-marker-alt"></i> Tầng 6, Tòa nhà Sông Đà, Phạm Hùng, Nam Từ Liêm, Hà Nội</li>
-                        <li><i class="fas fa-phone"></i> 1900 636 828</li>
-                        <li><i class="fas fa-envelope"></i> cskh@dainamtech.vn</li>
+                    <h4>Thông tin liên hệ</h4>
+                    <ul class="footer-contact-info">
+                        <li>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>Tầng 6, Tòa nhà Sông Đà, Phạm Hùng, Nam Từ Liêm, Hà Nội</span>
+                        </li>
+                        <li>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            <span>1900 636 828</span>
+                        </li>
+                        <li>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span>cskh@dainamtech.vn</span>
+                        </li>
                     </ul>
                 </div>
             </div>
             <div class="footer-bottom">
-                <p>&copy; 2026 IT Project Store. All rights reserved.</p>
+                <p>&copy; 2026 DaiNam Tech ERP — Nhóm 8 (KHMT 17-01).</p>
+                <p>Học phần Hội nhập và Quản trị Phần mềm Doanh nghiệp</p>
             </div>
         </div>
     </footer>
@@ -144,9 +155,12 @@
     <div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
     <div class="cart-sidebar" id="cartSidebar">
         <div class="cart-header">
-            <h3><i class="fas fa-shopping-cart"></i> Giỏ Hàng</h3>
-            <button class="close-btn" onclick="closeCart()">
-                <i class="fas fa-times"></i>
+            <h3>
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                <span>Giỏ hàng</span>
+            </h3>
+            <button class="close-btn" onclick="closeCart()" aria-label="Đóng giỏ hàng">
+                <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>
         <div class="cart-items" id="cartItems"></div>
@@ -156,8 +170,8 @@
                 <span class="total-amount" id="cartTotal">0 ₫</span>
             </div>
             <button class="btn btn-primary btn-block" onclick="checkout()">
-                <i class="fas fa-credit-card"></i>
-                Thanh Toán
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span>Tiến hành đặt hàng</span>
             </button>
         </div>
     </div>
@@ -165,8 +179,8 @@
     <!-- Auth Modal -->
     <div class="modal-overlay" id="authModal">
         <div class="modal">
-            <button class="modal-close" onclick="closeAuthModal()">
-                <i class="fas fa-times"></i>
+            <button class="modal-close" onclick="closeAuthModal()" aria-label="Đóng">
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
             <div class="modal-header">
                 <h3 id="authModalTitle">Đăng Nhập</h3>
@@ -179,11 +193,11 @@
                     </div>
                     <div class="form-group" id="usernameGroup">
                         <label>Tên đăng nhập *</label>
-                        <input type="text" id="authUsername" placeholder="Nhập tên đăng nhập" required>
+                        <input type="text" id="authUsername" placeholder="VD: techstartup" required>
                     </div>
                     <div class="form-group" id="emailGroup" style="display: none;">
                         <label>Email</label>
-                        <input type="email" id="authEmail" placeholder="Nhập email">
+                        <input type="email" id="authEmail" placeholder="Nhập địa chỉ email">
                     </div>
                     <div class="form-group" id="phoneGroup" style="display: none;">
                         <label>Số điện thoại</label>
@@ -193,9 +207,8 @@
                         <label>Mật khẩu *</label>
                         <div class="password-input">
                             <input type="password" id="authPassword" placeholder="Nhập mật khẩu" required>
-                            <button type="button" class="toggle-password"
-                                onclick="togglePasswordVisibility('authPassword')">
-                                <i class="fas fa-eye"></i>
+                            <button type="button" class="toggle-password" onclick="togglePasswordVisibility('authPassword')" aria-label="Hiện mật khẩu">
+                                <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                     </div>
@@ -203,9 +216,8 @@
                         <label>Xác nhận mật khẩu *</label>
                         <div class="password-input">
                             <input type="password" id="authConfirmPassword" placeholder="Nhập lại mật khẩu">
-                            <button type="button" class="toggle-password"
-                                onclick="togglePasswordVisibility('authConfirmPassword')">
-                                <i class="fas fa-eye"></i>
+                            <button type="button" class="toggle-password" onclick="togglePasswordVisibility('authConfirmPassword')" aria-label="Hiện mật khẩu">
+                                <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                     </div>
@@ -215,7 +227,7 @@
                 </form>
                 <div class="auth-switch">
                     <span id="authSwitchText">Chưa có tài khoản?</span>
-                    <a href="#" onclick="toggleAuthMode(event)">Đăng ký</a>
+                    <a href="#" onclick="toggleAuthMode(event)">Đăng ký ngay</a>
                 </div>
             </div>
         </div>
@@ -224,8 +236,8 @@
     <!-- Checkout Modal -->
     <div class="modal-overlay" id="checkoutModal">
         <div class="modal modal-lg">
-            <button class="modal-close" onclick="closeCheckoutModal()">
-                <i class="fas fa-times"></i>
+            <button class="modal-close" onclick="closeCheckoutModal()" aria-label="Đóng">
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
             <div class="modal-header">
                 <h3>Xác Nhận Đơn Hàng</h3>
@@ -261,8 +273,8 @@
                         </div>
                     </div>
                     <button type="submit" class="btn btn-primary btn-block btn-lg">
-                        <i class="fas fa-check"></i>
-                        Xác Nhận Đặt Hàng
+                        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Xác Nhận Đặt Hàng</span>
                     </button>
                 </form>
             </div>
@@ -278,6 +290,7 @@
     <script src="js/cart.js"></script>
     <script src="js/main.js"></script>
     <script src="js/products.js"></script>
+    <script src="js/chatbot-widget.js"></script>
 </body>
 
 </html>

@@ -16,6 +16,7 @@ function escapeHtml(str) {
 function formatInline(s) {
     return s
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+?)\*/g, "<em>$1</em>")
         .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
@@ -84,9 +85,9 @@ export class ChartCanvas extends Component {
         if (!canvas || !window.Chart) return;
         const { type, title, labels, values } = this.props.chart;
         const colors = [
-            "#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6",
-            "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#6366f1",
-            "#14b8a6", "#eab308", "#a855f7", "#3b82f6", "#22c55e",
+            "#3b6790", "#2e7d63", "#c98a2e", "#5b6ba3", "#2e7d8b",
+            "#7a6aa6", "#b85c5c", "#4b8378", "#8d7b68", "#5f85a8",
+            "#4e9a81", "#d4a24c", "#7482b5", "#5199a6", "#9a82b8",
         ];
         this.chartInstance = new window.Chart(canvas.getContext("2d"), {
             type: type === "pie" ? "doughnut" : "bar",
@@ -283,7 +284,7 @@ export class ChatbotCore extends Component {
             this.state.messages.push({
                 id: "err_" + Date.now(),
                 role: "assistant",
-                content: `⚠️ Lỗi kết nối: ${e.message || e}`,
+                content: `Lỗi kết nối: ${e.message || e}`,
                 payload: {},
             });
         } finally {

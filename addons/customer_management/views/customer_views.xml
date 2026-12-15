@@ -11,8 +11,12 @@
                 <field name="phone"/>
                 <field name="nhan_vien_phu_trach_id"/>
                 <field name="order_count"/>
-                <field name="churn_risk_label" optional="show" string="Rủi ro"/>
-                <field name="churn_risk_score" optional="show" string="Score (%)"/>
+                <field name="churn_risk_label" widget="badge"
+                       decoration-danger="churn_risk_label == 'high'"
+                       decoration-warning="churn_risk_label == 'medium'"
+                       decoration-success="churn_risk_label == 'low'"
+                       optional="show" string="Rủi ro"/>
+                <field name="churn_risk_score" optional="show" string="Điểm (%)"/>
             </list>
         </field>
     </record>
@@ -25,29 +29,39 @@
             <form>
                 <header>
                     <!-- [F5] Nút tính churn risk thủ công -->
-                    <button name="action_compute_churn_risk" string="🔄 Tính Churn Risk" type="object"
+                    <button name="action_compute_churn_risk" string="Tính lại Churn Risk" type="object"
                             class="oe_highlight" icon="fa-refresh"/>
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Tên khách hàng / Doanh nghiệp"/>
+                        <h1><field name="name" placeholder="VD: Công ty TNHH Giải pháp Số..."/></h1>
+                    </div>
                     <group>
                         <group string="Thông tin cơ bản">
-                            <field name="name"/>
-                            <field name="email"/>
-                            <field name="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
                             <field name="address"/>
                             <field name="nhan_vien_phu_trach_id"/>
                         </group>
-                        <group string="Đăng nhập">
+                        <group string="Tài khoản Cổng Khách hàng">
                             <field name="username"/>
                             <field name="password_hash" invisible="1"/>
                         </group>
                     </group>
                     <!-- [F5] AI Churn Risk Block -->
-                    <group string="🤖 Phân tích rủi ro rời bỏ (AI)">
-                        <field name="churn_risk_label" readonly="1"/>
-                        <field name="churn_risk_score" readonly="1" string="Điểm rủi ro (%)"/>
-                        <field name="churn_reason" readonly="1" string="Lý do"/>
-                        <field name="churn_last_computed" readonly="1" string="Tính lần cuối"/>
+                    <group string="Phân tích rủi ro rời bỏ (AI)">
+                        <group>
+                            <field name="churn_risk_label" widget="badge" readonly="1"
+                                   decoration-danger="churn_risk_label == 'high'"
+                                   decoration-warning="churn_risk_label == 'medium'"
+                                   decoration-success="churn_risk_label == 'low'"/>
+                            <field name="churn_risk_score" readonly="1" string="Điểm rủi ro (%)"/>
+                        </group>
+                        <group>
+                            <field name="churn_reason" readonly="1" string="Lý do"/>
+                            <field name="churn_last_computed" readonly="1" string="Cập nhật lần cuối"/>
+                        </group>
                     </group>
                     <notebook>
                         <page string="Đơn Hàng">
@@ -111,7 +125,7 @@
         <field name="view_id" ref="view_customer_graph"/>
     </record>
 
-    <menuitem id="menu_customer_root" name="Quản Lý Khách Hàng" sequence="10"/>
+    <menuitem id="menu_customer_root" name="Bán hàng &amp; CRM" sequence="10" web_icon="customer_management,static/description/icon.png"/>
     <menuitem id="menu_customer_list" name="Khách Hàng" parent="menu_customer_root" action="action_customer_list" sequence="10"/>
     <menuitem id="menu_customer_graph" name="Biểu Đồ Đơn Hàng" parent="menu_customer_root" action="action_customer_graph" sequence="20"/>
 </odoo>

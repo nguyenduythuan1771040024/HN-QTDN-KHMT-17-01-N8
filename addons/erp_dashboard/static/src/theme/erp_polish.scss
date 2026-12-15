@@ -1,0 +1,361 @@
+/* ==========================================================================
+   DaiNam ERP — Unified Calm Nordic Slate Backend Polish (Odoo 20)
+   Applies harmonious, eye-friendly light surfaces, clean typography,
+   crisp borders, and muted semantic accents across all Odoo 20 views.
+   ========================================================================== */
+
+:root {
+    --dn-canvas: #f6f8fb;
+    --dn-surface: #ffffff;
+    --dn-surface-soft: #f8fafc;
+    --dn-border: #e5ecf3;
+    --dn-border-strong: #d3dde8;
+    --dn-ink: #1e293b;
+    --dn-ink-muted: #64748b;
+    --dn-primary: #3b6790;
+    --dn-primary-hover: #2d5377;
+    --dn-primary-soft: #ebf3fa;
+    --dn-teal: #2d8a7e;
+    --dn-success-bg: #e9f5ef;
+    --dn-success-fg: #1f6b4e;
+    --dn-warn-bg: #fef6e6;
+    --dn-warn-fg: #9a5d14;
+    --dn-danger-bg: #fceeee;
+    --dn-danger-fg: #a83232;
+    --dn-info-bg: #ebf3fa;
+    --dn-info-fg: #285077;
+}
+
+/* Global Calm Workspace Canvas */
+.o_web_client {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--dn-ink);
+
+    .o_action_manager,
+    .o_content,
+    .o_view_controller {
+        background-color: var(--dn-canvas);
+    }
+}
+
+/* Top Navbar — Crisp Elevation & Clean Typography */
+.o_main_navbar {
+    background-color: #213547 !important;
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.14);
+
+    .o_menu_brand {
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+
+    .o_nav_entry,
+    .dropdown-toggle {
+        font-size: 13.5px;
+        font-weight: 500;
+        border-radius: 7px;
+        transition: background-color 0.15s ease;
+    }
+}
+
+/* Left Apps Sidebar — Calm Nordic Slate & Clean Icon Framing */
+.mk_apps_sidebar_panel {
+    background: linear-gradient(180deg, #1c2b3a 0%, #192634 100%) !important;
+
+    .mk_apps_sidebar_menu {
+        padding: 10px 0 !important;
+
+        > li > a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13.5px !important;
+            font-weight: 500 !important;
+            padding: 8px 11px !important;
+            margin: 2px 8px !important;
+            border-radius: 9px !important;
+            color: #cbd5e1 !important;
+            transition: background-color 0.16s ease, color 0.16s ease;
+
+            .mk_apps_sidebar_icon {
+                width: 24px !important;
+                height: 24px !important;
+                border-radius: 6px;
+                margin-right: 0 !important;
+                flex-shrink: 0;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            }
+        }
+
+        > li.active > a {
+            background: rgba(59, 103, 144, 0.42) !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+            box-shadow: inset 3px 0 0 #7bb2e0;
+        }
+
+        > li:not(.active):hover > a {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #f8fafc !important;
+        }
+    }
+
+    .mk_apps_sidebar_logo {
+        display: none !important;
+    }
+}
+
+/* Control Panel (Breadcrumbs, Search Bar, Action Buttons) */
+.o_control_panel {
+    background-color: var(--dn-surface) !important;
+    border-bottom: 1px solid var(--dn-border) !important;
+    padding: 10px 18px !important;
+
+    .o_cp_switch_buttons .btn {
+        border-radius: 8px !important;
+    }
+}
+
+/* Buttons — Calm Rounded Enterprise Geometry */
+.o_web_client {
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+        background-color: var(--dn-primary);
+        border-color: var(--dn-primary);
+
+        &:hover,
+        &:focus {
+            background-color: var(--dn-primary-hover);
+            border-color: var(--dn-primary-hover);
+        }
+    }
+
+    .btn-secondary,
+    .btn-light {
+        border-color: var(--dn-border-strong);
+        color: var(--dn-ink);
+
+        &:hover {
+            background-color: #eef3f8;
+            border-color: #c2d0df;
+        }
+    }
+}
+
+/* List View — Clean Elevated Table Surface */
+.o_list_view {
+    .o_list_renderer {
+        background-color: var(--dn-surface);
+        margin: 14px 18px 24px;
+        border: 1px solid var(--dn-border);
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .o_list_table {
+        thead th {
+            background-color: #f8fafc !important;
+            color: #475569 !important;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            border-bottom: 1px solid var(--dn-border) !important;
+            padding-top: 11px !important;
+            padding-bottom: 11px !important;
+        }
+
+        tbody > tr.o_data_row {
+            transition: background-color 0.12s ease;
+
+            > td {
+                padding-top: 10px !important;
+                padding-bottom: 10px !important;
+                border-bottom: 1px solid #f1f5f9;
+                vertical-align: middle;
+            }
+
+            &:hover > td {
+                background-color: #f4f8fc !important;
+            }
+        }
+    }
+}
+
+/* Form View — Airy Sheet Card, Calm Statusbar, Clean Inputs */
+.o_form_view {
+    .o_form_statusbar {
+        background-color: var(--dn-surface) !important;
+        border-bottom: 1px solid var(--dn-border) !important;
+        padding: 8px 18px !important;
+    }
+
+    .o_form_sheet_bg {
+        background-color: var(--dn-canvas) !important;
+        padding: 18px !important;
+    }
+
+    .o_form_sheet {
+        background-color: var(--dn-surface) !important;
+        border: 1px solid var(--dn-border) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06) !important;
+        padding: 24px 28px !important;
+    }
+
+    .o_horizontal_separator {
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.03em;
+        border-bottom: 1px solid var(--dn-border) !important;
+        padding-bottom: 6px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .o_input {
+        border-radius: 7px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus {
+            border-color: var(--dn-primary) !important;
+            box-shadow: 0 0 0 3px rgba(59, 103, 144, 0.14);
+        }
+    }
+
+    .o_notebook .nav-tabs {
+        border-bottom: 1px solid var(--dn-border);
+
+        .nav-link {
+            color: var(--dn-ink-muted);
+            font-weight: 500;
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            padding: 9px 16px;
+
+            &:hover {
+                color: var(--dn-ink);
+            }
+
+            &.active {
+                color: var(--dn-primary);
+                font-weight: 600;
+                border-bottom-color: var(--dn-primary);
+                background: transparent;
+            }
+        }
+    }
+}
+
+/* Kanban View — Soft Elevated Cards */
+.o_kanban_view {
+    background-color: var(--dn-canvas) !important;
+
+    .o_kanban_group {
+        background-color: rgba(241, 245, 249, 0.72);
+        border-radius: 12px;
+        padding: 8px 10px;
+    }
+
+    .o_kanban_record {
+        background-color: var(--dn-surface) !important;
+        border: 1px solid var(--dn-border) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        padding: 13px 14px !important;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+
+        &:hover {
+            border-color: #c8d8e8 !important;
+            box-shadow: 0 8px 20px -10px rgba(33, 53, 71, 0.16) !important;
+            transform: translateY(-1px);
+        }
+    }
+}
+
+/* Calm Semantic Badges (Replacing Harsh High-Saturation Pills) */
+.o_web_client {
+    .badge.text-bg-success,
+    .o_field_badge .badge.text-bg-success {
+        background-color: var(--dn-success-bg) !important;
+        color: var(--dn-success-fg) !important;
+        border: 1px solid rgba(31, 107, 78, 0.16);
+        font-weight: 600;
+    }
+
+    .badge.text-bg-warning,
+    .o_field_badge .badge.text-bg-warning {
+        background-color: var(--dn-warn-bg) !important;
+        color: var(--dn-warn-fg) !important;
+        border: 1px solid rgba(154, 93, 20, 0.16);
+        font-weight: 600;
+    }
+
+    .badge.text-bg-danger,
+    .o_field_badge .badge.text-bg-danger {
+        background-color: var(--dn-danger-bg) !important;
+        color: var(--dn-danger-fg) !important;
+        border: 1px solid rgba(168, 50, 50, 0.16);
+        font-weight: 600;
+    }
+
+    .badge.text-bg-info,
+    .o_field_badge .badge.text-bg-info {
+        background-color: var(--dn-info-bg) !important;
+        color: var(--dn-info-fg) !important;
+        border: 1px solid rgba(40, 80, 119, 0.16);
+        font-weight: 600;
+    }
+}
+
+/* Chatbot AI Summary Form KPI Cards */
+.dn-summary-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 16px 0 22px;
+}
+
+.dn-summary-kpi {
+    background: var(--dn-surface-soft);
+    border: 1px solid var(--dn-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+
+    .dn-summary-kpi-lbl {
+        font-size: 11.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--dn-ink-muted);
+        margin-bottom: 6px;
+    }
+
+    .dn-summary-kpi-val {
+        font-size: 24px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--dn-ink);
+
+        &.is-success { color: #1f6b4e; }
+        &.is-danger { color: #a83232; }
+        &.is-primary { color: #285077; }
+        &.is-warn { color: #9a5d14; }
+    }
+}
+
+.dn-summary-body {
+    background: var(--dn-surface-soft);
+    border: 1px solid var(--dn-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--dn-ink);
+    white-space: pre-wrap;
+}

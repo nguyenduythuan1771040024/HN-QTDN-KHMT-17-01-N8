@@ -1,40 +1,45 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liên Hệ - IT Project Store</title>
+    <title>Liên Hệ — DaiNam Tech</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chatbot.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <!-- Header -->
     <header class="header">
         <div class="container">
             <a href="index.html" class="logo">
-                <i class="fas fa-code"></i>
-                <span>IT Project Store</span>
+                <span class="logo-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                </span>
+                <span>DaiNam Tech</span>
+                <span class="logo-sub">ERP</span>
             </a>
             <nav class="nav">
-                <a href="index.html" class="nav-link">Trang Chủ</a>
-                <a href="products.html" class="nav-link">Sản Phẩm</a>
-                <a href="about.html" class="nav-link">Giới Thiệu</a>
-                <a href="contact.html" class="nav-link active">Liên Hệ</a>
+                <a href="index.html" class="nav-link">Trang chủ</a>
+                <a href="products.html" class="nav-link">Giải pháp</a>
+                <a href="about.html" class="nav-link">Giới thiệu</a>
+                <a href="contact.html" class="nav-link active">Liên hệ</a>
             </nav>
             <div class="header-actions">
-                <button class="cart-btn" onclick="openCart()">
-                    <i class="fas fa-shopping-cart"></i>
+                <button class="cart-btn" onclick="openCart()" aria-label="Mở giỏ hàng">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
                     <span class="cart-count" id="cartCount">0</span>
                 </button>
-                <button class="user-btn" id="userBtn">
-                    <i class="fas fa-user"></i>
+                <button class="user-btn" id="userBtn" aria-label="Tài khoản">
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 </button>
             </div>
-            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
-                <i class="fas fa-bars"></i>
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Mở menu">
+                <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
             </button>
         </div>
     </header>
@@ -42,8 +47,8 @@
     <!-- Page Header -->
     <section class="page-header">
         <div class="container">
-            <h1 class="page-title">Liên Hệ Với Chúng Tôi</h1>
-            <p class="page-subtitle">Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn</p>
+            <h1 class="page-title">Liên Hệ Tư Vấn</h1>
+            <p class="page-subtitle">Gửi yêu cầu trực tiếp vào hệ thống CRM Odoo 20 — chuyên viên phụ trách sẽ phản hồi trong giờ làm việc</p>
         </div>
     </section>
 
@@ -51,55 +56,53 @@
     <section class="contact-section">
         <div class="container">
             <div class="contact-grid">
-                <!-- Contact Info -->
-                <div class="contact-info">
-                    <h2 style="font-size: 1.75rem; color: var(--gray-800); margin-bottom: 1.5rem;">Thông Tin Liên Hệ</h2>
-                    <p style="color: var(--gray-600); margin-bottom: 2rem;">Hãy liên hệ với chúng tôi qua các kênh dưới đây hoặc điền form để được tư vấn miễn phí.</p>
-                    
+                <div>
+                    <h2 style="font-size:1.5rem;color:var(--gray-900);margin-bottom:0.65rem;">Thông Tin Liên Hệ</h2>
+                    <p style="color:var(--gray-500);margin-bottom:1.5rem;">Liên hệ qua các kênh chính thức dưới đây hoặc gửi biểu mẫu để nhận đề xuất giải pháp.</p>
+
                     <div class="contact-info-card">
                         <div class="contact-info-icon">
-                            <i class="fas fa-map-marker-alt"></i>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         </div>
                         <div>
-                            <h4>Địa Chỉ</h4>
+                            <h4>Văn phòng đại diện</h4>
                             <p>Tầng 6, Tòa nhà Sông Đà, Phạm Hùng<br>Quận Nam Từ Liêm, TP. Hà Nội</p>
                         </div>
                     </div>
-                    
+
                     <div class="contact-info-card">
                         <div class="contact-info-icon">
-                            <i class="fas fa-phone"></i>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                         </div>
                         <div>
-                            <h4>Điện Thoại</h4>
+                            <h4>Tổng đài hỗ trợ</h4>
                             <p>1900 636 828<br>024 7306 8288</p>
                         </div>
                     </div>
-                    
+
                     <div class="contact-info-card">
                         <div class="contact-info-icon">
-                            <i class="fas fa-envelope"></i>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>
                         </div>
                         <div>
-                            <h4>Email</h4>
+                            <h4>Email tiếp nhận</h4>
                             <p>cskh@dainamtech.vn<br>kinhdoanh@dainamtech.vn</p>
                         </div>
                     </div>
-                    
+
                     <div class="contact-info-card">
                         <div class="contact-info-icon">
-                            <i class="fas fa-clock"></i>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         </div>
                         <div>
-                            <h4>Giờ Làm Việc</h4>
-                            <p>Thứ 2 - Thứ 6: 8:00 - 18:00<br>Thứ 7: 8:00 - 12:00</p>
+                            <h4>Giờ làm việc</h4>
+                            <p>Thứ 2 – Thứ 6: 08:00 – 18:00<br>Thứ 7: 08:00 – 12:00</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Contact Form -->
                 <div class="contact-form">
-                    <h3>Gửi Tin Nhắn</h3>
+                    <h3>Gửi Yêu Cầu Tư Vấn</h3>
                     <form id="contactForm">
                         <div class="form-row">
                             <div class="form-group">
@@ -108,34 +111,34 @@
                             </div>
                             <div class="form-group">
                                 <label>Email *</label>
-                                <input type="email" id="contactEmail" placeholder="Nhập email" required>
+                                <input type="email" id="contactEmail" placeholder="Nhập địa chỉ email" required>
                             </div>
                         </div>
                         <div class="form-row">
                             <div class="form-group">
-                                <label>Số Điện Thoại</label>
+                                <label>Số điện thoại</label>
                                 <input type="tel" id="contactPhone" placeholder="Nhập số điện thoại">
                             </div>
                             <div class="form-group">
-                                <label>Dịch Vụ Quan Tâm</label>
+                                <label>Giải pháp quan tâm</label>
                                 <select id="contactService">
-                                    <option value="">-- Chọn dịch vụ --</option>
-                                    <option value="website">Website</option>
-                                    <option value="mobile">Ứng dụng Mobile</option>
-                                    <option value="ecommerce">Thương mại điện tử</option>
-                                    <option value="erp">Phần mềm quản lý ERP</option>
-                                    <option value="crm">CRM</option>
-                                    <option value="other">Khác</option>
+                                    <option value="">-- Chọn lĩnh vực --</option>
+                                    <option value="Website">Website Doanh nghiệp</option>
+                                    <option value="Mobile App">Ứng dụng Mobile</option>
+                                    <option value="E-Commerce">Thương mại điện tử</option>
+                                    <option value="ERP">Hệ thống quản trị ERP</option>
+                                    <option value="CRM">Quản trị khách hàng CRM</option>
+                                    <option value="Khác">Giải pháp tùy chỉnh khác</option>
                                 </select>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label>Nội Dung *</label>
-                            <textarea id="contactMessage" rows="5" placeholder="Mô tả nhu cầu của bạn..." required></textarea>
+                            <label>Nội dung nhu cầu *</label>
+                            <textarea id="contactMessage" rows="5" placeholder="Mô tả ngắn gọn quy mô doanh nghiệp và bài toán cần giải quyết..." required></textarea>
                         </div>
                         <button type="submit" class="btn btn-primary btn-lg btn-block">
-                            <i class="fas fa-paper-plane"></i>
-                            Gửi Tin Nhắn
+                            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            <span>Gửi yêu cầu</span>
                         </button>
                     </form>
                 </div>
@@ -143,49 +146,62 @@
         </div>
     </section>
 
-    <!-- Map Section -->
-    <section style="padding: 0;">
-        <div style="background: var(--gray-200); height: 400px; display: flex; align-items: center; justify-content: center;">
-            <div style="text-align: center; color: var(--gray-500);">
-                <i class="fas fa-map-marked-alt" style="font-size: 4rem; margin-bottom: 1rem;"></i>
-                <p>Bản đồ Google Maps sẽ hiển thị ở đây</p>
+    <!-- Office Location Card -->
+    <section class="office-banner">
+        <div class="container">
+            <div class="office-card">
+                <div class="office-card-left">
+                    <div class="office-pin-badge">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </div>
+                    <div>
+                        <h3>Trụ sở DaiNam Tech — Nam Từ Liêm, Hà Nội</h3>
+                        <p>Tầng 6, Tòa nhà Sông Đà, Đường Phạm Hùng, Phường Mỹ Đình 1, Quận Nam Từ Liêm, TP. Hà Nội</p>
+                    </div>
+                </div>
+                <a href="https://maps.google.com/?q=Toa+nha+Song+Da+Pham+Hung+Ha+Noi" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                    <span>Mở chỉ đường trên Google Maps</span>
+                    <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
             </div>
         </div>
     </section>
 
     <!-- FAQ Section -->
-    <section class="about-section">
+    <section class="about-section" style="background: var(--surface); border-top: 1px solid var(--border);">
         <div class="container">
+            <span class="section-eyebrow">Giải đáp nhanh</span>
             <h2 class="section-title">Câu Hỏi Thường Gặp</h2>
-            <div style="max-width: 800px; margin: 0 auto;">
-                <div class="faq-item" style="background: white; padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1rem; box-shadow: var(--shadow);">
-                    <h4 style="color: var(--gray-800); margin-bottom: 0.5rem;">
-                        <i class="fas fa-question-circle" style="color: var(--primary-500); margin-right: 0.5rem;"></i>
-                        Thời gian hoàn thành dự án là bao lâu?
-                    </h4>
-                    <p style="color: var(--gray-600); margin-left: 1.75rem;">Tùy thuộc vào độ phức tạp, thời gian dao động từ 2-12 tuần. Chúng tôi sẽ cung cấp timeline chi tiết sau khi phân tích yêu cầu.</p>
-                </div>
-                <div class="faq-item" style="background: white; padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1rem; box-shadow: var(--shadow);">
-                    <h4 style="color: var(--gray-800); margin-bottom: 0.5rem;">
-                        <i class="fas fa-question-circle" style="color: var(--primary-500); margin-right: 0.5rem;"></i>
-                        Chi phí bao gồm những gì?
-                    </h4>
-                    <p style="color: var(--gray-600); margin-left: 1.75rem;">Chi phí bao gồm: thiết kế, phát triển, testing, hướng dẫn sử dụng và hỗ trợ kỹ thuật 3 tháng miễn phí.</p>
-                </div>
-                <div class="faq-item" style="background: white; padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1rem; box-shadow: var(--shadow);">
-                    <h4 style="color: var(--gray-800); margin-bottom: 0.5rem;">
-                        <i class="fas fa-question-circle" style="color: var(--primary-500); margin-right: 0.5rem;"></i>
-                        Có hỗ trợ bảo trì sau khi bàn giao không?
-                    </h4>
-                    <p style="color: var(--gray-600); margin-left: 1.75rem;">Có, chúng tôi cung cấp gói bảo trì hàng tháng với chi phí hợp lý, bao gồm cập nhật, sửa lỗi và hỗ trợ kỹ thuật.</p>
-                </div>
-                <div class="faq-item" style="background: white; padding: 1.5rem; border-radius: var(--radius-lg); margin-bottom: 1rem; box-shadow: var(--shadow);">
-                    <h4 style="color: var(--gray-800); margin-bottom: 0.5rem;">
-                        <i class="fas fa-question-circle" style="color: var(--primary-500); margin-right: 0.5rem;"></i>
-                        Tôi có được sở hữu mã nguồn không?
-                    </h4>
-                    <p style="color: var(--gray-600); margin-left: 1.75rem;">Có, sau khi thanh toán hoàn tất, bạn sẽ được sở hữu toàn bộ mã nguồn và có quyền sử dụng, chỉnh sửa theo nhu cầu.</p>
-                </div>
+            <p class="section-subtitle">Những thông tin phổ biến về quy trình triển khai, bảo hành và chuyển giao hệ thống ERP.</p>
+            <div class="faq-list">
+                <details class="faq-item" open>
+                    <summary>
+                        <span>Thời gian hoàn thành một dự án phần mềm là bao lâu?</span>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </summary>
+                    <p>Tùy theo phạm vi nghiệp vụ và số lượng phân hệ tích hợp, thời gian triển khai trung bình từ 2 đến 12 tuần kèm mốc nghiệm thu rõ ràng theo từng giai đoạn.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>
+                        <span>Chi phí triển khai bao gồm những hạng mục nào?</span>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </summary>
+                    <p>Báo giá trọn gói bao gồm khảo sát quy trình, thiết kế kiến trúc, lập trình, kiểm thử tự động, đào tạo vận hành và bảo hành kỹ thuật tối thiểu 3 tháng sau bàn giao.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>
+                        <span>Hệ thống có hỗ trợ bảo trì và nâng cấp sau bàn giao không?</span>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </summary>
+                    <p>Có. Chúng tôi cung cấp các gói bảo trì định kỳ gồm sao lưu tự động, vá lỗi bảo mật, tối ưu hiệu năng cơ sở dữ liệu và bổ sung tính năng mới theo nhu cầu tăng trưởng.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>
+                        <span>Doanh nghiệp có toàn quyền sở hữu mã nguồn và dữ liệu không?</span>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </summary>
+                    <p>Hoàn toàn có. Sau khi nghiệm thu, khách hàng nhận đầy đủ mã nguồn, tài liệu kỹ thuật và toàn quyền quản trị máy chủ cũng như cơ sở dữ liệu nội bộ.</p>
+                </details>
             </div>
         </div>
     </section>
@@ -196,46 +212,52 @@
             <div class="footer-grid">
                 <div class="footer-col">
                     <div class="footer-logo">
-                        <i class="fas fa-code"></i>
-                        <span>IT Project Store</span>
+                        <span class="logo-mark">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                        </span>
+                        <span>DaiNam Tech</span>
                     </div>
-                    <p>Chuyên cung cấp các giải pháp công nghệ thông tin chất lượng cao cho doanh nghiệp.</p>
-                    <div class="social-links">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                        <a href="#"><i class="fab fa-github"></i></a>
-                    </div>
+                    <p>Cổng giải pháp phần mềm &amp; ERP doanh nghiệp kết nối trực tiếp hệ thống Odoo 20 — Nhóm 8, Lớp KHMT 17-01, Khoa CNTT, Trường Đại học Đại Nam.</p>
                 </div>
                 <div class="footer-col">
-                    <h4>Liên Kết</h4>
+                    <h4>Điều hướng</h4>
                     <ul>
-                        <li><a href="index.html">Trang Chủ</a></li>
-                        <li><a href="products.html">Sản Phẩm</a></li>
-                        <li><a href="about.html">Giới Thiệu</a></li>
-                        <li><a href="contact.html">Liên Hệ</a></li>
+                        <li><a href="index.html">Trang chủ</a></li>
+                        <li><a href="products.html">Giải pháp</a></li>
+                        <li><a href="about.html">Giới thiệu</a></li>
+                        <li><a href="contact.html">Liên hệ</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
-                    <h4>Dịch Vụ</h4>
+                    <h4>Danh mục</h4>
                     <ul>
-                        <li><a href="#">Website</a></li>
-                        <li><a href="#">Ứng Dụng Mobile</a></li>
-                        <li><a href="#">Phần Mềm Quản Lý</a></li>
-                        <li><a href="#">Tư Vấn CNTT</a></li>
+                        <li><a href="products.html?category=Website">Website Doanh nghiệp</a></li>
+                        <li><a href="products.html?category=Mobile%20App">Ứng dụng Mobile</a></li>
+                        <li><a href="products.html?category=ERP">Hệ thống ERP</a></li>
+                        <li><a href="products.html?category=CRM">Quản trị CRM</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
-                    <h4>Liên Hệ</h4>
-                    <ul class="contact-info">
-                        <li><i class="fas fa-map-marker-alt"></i> Tầng 6, Tòa nhà Sông Đà, Phạm Hùng, Nam Từ Liêm, Hà Nội</li>
-                        <li><i class="fas fa-phone"></i> 1900 636 828</li>
-                        <li><i class="fas fa-envelope"></i> cskh@dainamtech.vn</li>
+                    <h4>Thông tin liên hệ</h4>
+                    <ul class="footer-contact-info">
+                        <li>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>Tầng 6, Tòa nhà Sông Đà, Phạm Hùng, Nam Từ Liêm, Hà Nội</span>
+                        </li>
+                        <li>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            <span>1900 636 828</span>
+                        </li>
+                        <li>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span>cskh@dainamtech.vn</span>
+                        </li>
                     </ul>
                 </div>
             </div>
             <div class="footer-bottom">
-                <p>&copy; 2026 IT Project Store. All rights reserved.</p>
+                <p>&copy; 2026 DaiNam Tech ERP — Nhóm 8 (KHMT 17-01).</p>
+                <p>Học phần Hội nhập và Quản trị Phần mềm Doanh nghiệp</p>
             </div>
         </div>
     </footer>
@@ -244,9 +266,12 @@
     <div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
     <div class="cart-sidebar" id="cartSidebar">
         <div class="cart-header">
-            <h3><i class="fas fa-shopping-cart"></i> Giỏ Hàng</h3>
-            <button class="close-btn" onclick="closeCart()">
-                <i class="fas fa-times"></i>
+            <h3>
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                <span>Giỏ hàng</span>
+            </h3>
+            <button class="close-btn" onclick="closeCart()" aria-label="Đóng giỏ hàng">
+                <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>
         <div class="cart-items" id="cartItems"></div>
@@ -256,8 +281,8 @@
                 <span class="total-amount" id="cartTotal">0 ₫</span>
             </div>
             <button class="btn btn-primary btn-block" onclick="checkout()">
-                <i class="fas fa-credit-card"></i>
-                Thanh Toán
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span>Tiến hành đặt hàng</span>
             </button>
         </div>
     </div>
@@ -265,8 +290,8 @@
     <!-- Auth Modal -->
     <div class="modal-overlay" id="authModal">
         <div class="modal">
-            <button class="modal-close" onclick="closeAuthModal()">
-                <i class="fas fa-times"></i>
+            <button class="modal-close" onclick="closeAuthModal()" aria-label="Đóng">
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
             <div class="modal-header">
                 <h3 id="authModalTitle">Đăng Nhập</h3>
@@ -279,11 +304,11 @@
                     </div>
                     <div class="form-group" id="usernameGroup">
                         <label>Tên đăng nhập *</label>
-                        <input type="text" id="authUsername" placeholder="Nhập tên đăng nhập" required>
+                        <input type="text" id="authUsername" placeholder="VD: techstartup" required>
                     </div>
                     <div class="form-group" id="emailGroup" style="display: none;">
                         <label>Email</label>
-                        <input type="email" id="authEmail" placeholder="Nhập email">
+                        <input type="email" id="authEmail" placeholder="Nhập địa chỉ email">
                     </div>
                     <div class="form-group" id="phoneGroup" style="display: none;">
                         <label>Số điện thoại</label>
@@ -293,8 +318,8 @@
                         <label>Mật khẩu *</label>
                         <div class="password-input">
                             <input type="password" id="authPassword" placeholder="Nhập mật khẩu" required>
-                            <button type="button" class="toggle-password" onclick="togglePasswordVisibility('authPassword')">
-                                <i class="fas fa-eye"></i>
+                            <button type="button" class="toggle-password" onclick="togglePasswordVisibility('authPassword')" aria-label="Hiện mật khẩu">
+                                <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                     </div>
@@ -302,8 +327,8 @@
                         <label>Xác nhận mật khẩu *</label>
                         <div class="password-input">
                             <input type="password" id="authConfirmPassword" placeholder="Nhập lại mật khẩu">
-                            <button type="button" class="toggle-password" onclick="togglePasswordVisibility('authConfirmPassword')">
-                                <i class="fas fa-eye"></i>
+                            <button type="button" class="toggle-password" onclick="togglePasswordVisibility('authConfirmPassword')" aria-label="Hiện mật khẩu">
+                                <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                     </div>
@@ -313,7 +338,7 @@
                 </form>
                 <div class="auth-switch">
                     <span id="authSwitchText">Chưa có tài khoản?</span>
-                    <a href="#" onclick="toggleAuthMode(event)">Đăng ký</a>
+                    <a href="#" onclick="toggleAuthMode(event)">Đăng ký ngay</a>
                 </div>
             </div>
         </div>
@@ -322,8 +347,8 @@
     <!-- Checkout Modal -->
     <div class="modal-overlay" id="checkoutModal">
         <div class="modal modal-lg">
-            <button class="modal-close" onclick="closeCheckoutModal()">
-                <i class="fas fa-times"></i>
+            <button class="modal-close" onclick="closeCheckoutModal()" aria-label="Đóng">
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
             <div class="modal-header">
                 <h3>Xác Nhận Đơn Hàng</h3>
@@ -359,8 +384,8 @@
                         </div>
                     </div>
                     <button type="submit" class="btn btn-primary btn-block btn-lg">
-                        <i class="fas fa-check"></i>
-                        Xác Nhận Đặt Hàng
+                        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Xác Nhận Đặt Hàng</span>
                     </button>
                 </form>
             </div>
@@ -375,8 +400,8 @@
     <script src="js/auth.js"></script>
     <script src="js/cart.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/chatbot-widget.js"></script>
     <script>
-        // Pre-fill contact form if user is logged in
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof Auth !== 'undefined' && Auth.isLoggedIn()) {
                 const user = Auth.getUser();
@@ -387,28 +412,27 @@
                 }
             }
         });
-        
-        // Contact Form Handler
+
         document.getElementById('contactForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
+
             const submitBtn = this.querySelector('button[type="submit"]');
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang gửi...';
-            
+            submitBtn.innerHTML = `${UI_ICONS.spinner} <span>Đang gửi...</span>`;
+
             const name = document.getElementById('contactName').value.trim();
             const email = document.getElementById('contactEmail').value.trim();
             const phone = document.getElementById('contactPhone').value.trim();
             const service = document.getElementById('contactService').value;
             const message = document.getElementById('contactMessage').value.trim();
-            
+
             if (!name || !email || !message) {
                 showToast('Vui lòng điền đầy đủ thông tin bắt buộc!', 'error');
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Gửi Tin Nhắn';
+                submitBtn.innerHTML = `${UI_ICONS.send} <span>Gửi yêu cầu</span>`;
                 return;
             }
-            
+
             try {
                 let result;
                 if (typeof Auth !== 'undefined' && Auth.isLoggedIn()) {
@@ -422,7 +446,7 @@
                 }
 
                 if (result && result.success) {
-                    showToast('Gửi tin nhắn thành công! Chúng tôi sẽ liên hệ sớm.', 'success');
+                    showToast('Đã gửi yêu cầu thành công! Chúng tôi sẽ liên hệ sớm.', 'success');
                     document.getElementById('contactMessage').value = '';
                     document.getElementById('contactService').value = '';
                 } else {
@@ -430,12 +454,13 @@
                 }
             } catch (error) {
                 console.error('Contact form error:', error);
-                showToast(error.message || 'Gửi tin nhắn thất bại. Vui lòng thử lại!', 'error');
+                showToast(error.message || 'Gửi yêu cầu thất bại. Vui lòng thử lại!', 'error');
             }
-            
+
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Gửi Tin Nhắn';
+            submitBtn.innerHTML = `${UI_ICONS.send} <span>Gửi yêu cầu</span>`;
         });
     </script>
 </body>
+
 </html>

@@ -188,7 +188,7 @@
             <field name="loai_van_ban_id" ref="lvb_cvhc"/>
             <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
             <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0012"/>
-            <field name="trich_yeu">Tiếp nhận sinh viên thực tập doanh nghiệp tham gia phát triển phân hệ ERP trên nền tảng Odoo 20.</field>
+            <field name="trich_yeu">Tiếp nhận sinh viên học phần Hội nhập và Quản trị Phần mềm Doanh nghiệp tham gia phát triển phân hệ ERP trên nền tảng Odoo 20.</field>
             <field name="trang_thai">da_duyet</field>
         </record>
         <record id="vbdi_08" model="van_ban_di">

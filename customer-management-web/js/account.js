@@ -68,7 +68,7 @@ async function loadOrders() {
 
     container.innerHTML = `
         <div class="loading">
-            <i class="fas fa-spinner fa-spin"></i>
+            ${UI_ICONS.spinner}
             <p>Đang tải đơn hàng...</p>
         </div>
     `;
@@ -81,12 +81,12 @@ async function loadOrders() {
         if (orders.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
-                    <i class="fas fa-shopping-bag"></i>
+                    ${UI_ICONS.bag}
                     <h3>Chưa có đơn hàng nào</h3>
-                    <p>Hãy khám phá sản phẩm và đặt hàng ngay!</p>
+                    <p>Hãy khám phá các giải pháp phần mềm và đặt hàng ngay.</p>
                     <a href="products.html" class="btn btn-primary">
-                        <i class="fas fa-shopping-cart"></i>
-                        Mua sắm ngay
+                        ${UI_ICONS.cartPlus}
+                        <span>Khám phá sản phẩm</span>
                     </a>
                 </div>
             `;
@@ -99,7 +99,7 @@ async function loadOrders() {
                     <div class="order-info">
                         <h4>${escapeHtml(order.name)}</h4>
                         <span class="order-date">
-                            <i class="fas fa-calendar"></i>
+                            ${UI_ICONS.calendar}
                             ${escapeHtml(formatDate(order.date_order))}
                         </span>
                     </div>
@@ -117,7 +117,7 @@ async function loadOrders() {
                 </div>
                 <div class="order-footer">
                     <div class="order-delivery" ${order.delivery_date ? '' : 'style="visibility:hidden"'}>
-                        <i class="fas fa-truck"></i>
+                        ${UI_ICONS.truck}
                         Dự kiến giao: ${order.delivery_date ? escapeHtml(formatDate(order.delivery_date)) : 'N/A'}
                     </div>
                     <div class="order-total">
@@ -129,8 +129,8 @@ async function loadOrders() {
     } else {
         container.innerHTML = `
             <div class="error-state">
-                <i class="fas fa-exclamation-triangle"></i>
-                <p>Không thể tải đơn hàng. Vui lòng thử lại!</p>
+                ${UI_ICONS.alertCircle}
+                <p>Không thể tải đơn hàng. Vui lòng thử lại sau.</p>
             </div>
         `;
     }
@@ -146,7 +146,7 @@ function setupProfileForm() {
 
         const submitBtn = form.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+        submitBtn.innerHTML = `${UI_ICONS.spinner} Đang lưu...`;
 
         const data = {
             name: document.getElementById('profileName').value.trim(),
@@ -158,7 +158,7 @@ function setupProfileForm() {
         const result = await Auth.updateProfile(data);
 
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fas fa-save"></i> Lưu thay đổi';
+        submitBtn.innerHTML = `${UI_ICONS.save} Lưu thay đổi`;
 
         if (result.success) {
             showToast('Cập nhật thông tin thành công!', 'success');
@@ -194,13 +194,12 @@ function setupPasswordForm() {
 
         const submitBtn = form.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+        submitBtn.innerHTML = `${UI_ICONS.spinner} <span>Đang xử lý...</span>`;
 
         const result = await Auth.changePassword(currentPassword, newPassword);
-        console.log(result);
 
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fas fa-key"></i> Đổi mật khẩu';
+        submitBtn.innerHTML = `${UI_ICONS.lock} <span>Đổi mật khẩu</span>`;
 
         if (result.success) {
             showToast('Đổi mật khẩu thành công! Vui lòng đăng nhập lại.', 'success');
@@ -247,16 +246,14 @@ function switchTab(tabName, element) {
 // Toggle password visibility
 function togglePasswordVisibility(inputId) {
     const input = document.getElementById(inputId);
-    const icon = input.parentElement.querySelector('.toggle-password i');
-    
+    if (!input) return;
+    const btn = input.parentElement.querySelector('.toggle-password');
     if (input.type === 'password') {
         input.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
+        if (btn) btn.innerHTML = UI_ICONS.eyeOff;
     } else {
         input.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
+        if (btn) btn.innerHTML = UI_ICONS.eye;
     }
 }
 

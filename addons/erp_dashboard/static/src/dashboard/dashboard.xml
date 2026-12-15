@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="erp_dashboard.ExecutiveDashboard">
         <div class="erp-dash-shell">
-            <!-- Hero Banner -->
+            <!-- Calm Executive Header Banner -->
             <header class="erp-hero">
                 <div class="erp-hero-glow erp-hero-glow-1"/>
                 <div class="erp-hero-glow erp-hero-glow-2"/>
@@ -10,7 +10,7 @@
                     <div>
                         <div class="erp-live-pill">
                             <span class="erp-live-dot"/>
-                            <span>Odoo 20 Community Core • Hệ Thống Hoạt Động Ổn Định</span>
+                            <span>DaiNam ERP • Odoo 20 Community • Hoạt động ổn định</span>
                         </div>
                         <h1 class="erp-hero-title">Trung Tâm Điều Hành ERP</h1>
                         <p class="erp-hero-sub">
@@ -19,10 +19,11 @@
                     </div>
                     <div class="erp-hero-actions">
                         <div t-if="this.state.lastUpdated" class="erp-sync-badge">
-                            <i class="fa fa-clock-o"/> Cập nhật lúc <t t-esc="this.state.lastUpdated"/>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Cập nhật lúc <t t-esc="this.state.lastUpdated"/></span>
                         </div>
                         <button class="erp-btn-glass" t-on-click="() => this.loadData()" t-att-disabled="this.state.loading">
-                            <i t-attf-class="fa fa-refresh {{ this.state.loading ? 'fa-spin' : '' }}"/>
+                            <svg t-attf-class="{{ this.state.loading ? 'erp-spin' : '' }}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                             <span t-if="this.state.loading">Đang đồng bộ...</span>
                             <span t-else="">Làm mới dữ liệu</span>
                         </button>
@@ -32,27 +33,27 @@
                 <!-- Quick Launch Dock -->
                 <div class="erp-quick-dock">
                     <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.customer', 'Khách Hàng')">
-                        <span class="erp-dock-icon bg-sky"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                        <span class="erp-dock-icon bg-sky"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                         <span>Khách hàng</span>
                     </button>
                     <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
-                        <span class="erp-dock-icon bg-indigo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+                        <span class="erp-dock-icon bg-indigo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
                         <span>Đơn hàng</span>
                     </button>
                     <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">
-                        <span class="erp-dock-icon bg-emerald"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+                        <span class="erp-dock-icon bg-emerald"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
                         <span>Hóa đơn</span>
                     </button>
                     <button class="erp-dock-item" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
-                        <span class="erp-dock-icon bg-violet"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                        <span class="erp-dock-icon bg-violet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
                         <span>Công việc</span>
                     </button>
                     <button class="erp-dock-item" t-on-click="() => this.openList('nhan_vien', 'Quản Lý Nhân Sự')">
-                        <span class="erp-dock-icon bg-amber"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></span>
+                        <span class="erp-dock-icon bg-amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M6.5 16.5c.8-1.4 2-2 2.5-2s1.7.6 2.5 2"/><line x1="14.5" y1="10" x2="18.5" y2="10"/><line x1="14.5" y1="14" x2="17.5" y2="14"/></svg></span>
                         <span>Nhân sự</span>
                     </button>
                     <button class="erp-dock-item" t-on-click="() => this.openClientAction('ai_assistant.chatbot_page', 'Trợ Lý AI &amp; OCR')">
-                        <span class="erp-dock-icon bg-rose"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span>
+                        <span class="erp-dock-icon bg-rose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span>
                         <span>Trợ lý AI</span>
                     </button>
                 </div>
@@ -60,7 +61,7 @@
 
             <!-- Loading Skeleton -->
             <div t-if="!this.state.data" class="erp-loading-box">
-                <i class="fa fa-circle-o-notch fa-spin fa-2x text-primary"/>
+                <svg class="erp-spin text-indigo" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
                 <span>Đang tải dữ liệu điều hành ERP...</span>
             </div>
 
@@ -70,7 +71,7 @@
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Tổng Doanh Thu</span>
-                            <span class="erp-kpi-ico ico-indigo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
+                            <span class="erp-kpi-ico ico-indigo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
                         </div>
                         <div class="erp-kpi-value" t-att-title="this.formatMoney(this.state.data.total_revenue)">
                             <t t-esc="this.formatCompactMoney(this.state.data.total_revenue)"/>
@@ -84,7 +85,7 @@
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Công Nợ &amp; Thu Tiền</span>
-                            <span class="erp-kpi-ico ico-emerald"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+                            <span class="erp-kpi-ico ico-emerald"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
                         </div>
                         <div class="erp-kpi-value text-emerald">
                             <t t-esc="this.formatCompactMoney(this.state.data.paid_revenue)"/>
@@ -97,14 +98,15 @@
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.customer', 'Khách Hàng')">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Khách Hàng CRM</span>
-                            <span class="erp-kpi-ico ico-sky"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                            <span class="erp-kpi-ico ico-sky"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                         </div>
                         <div class="erp-kpi-value">
                             <t t-esc="this.state.data.cust_count"/>
                         </div>
                         <div class="erp-kpi-foot">
                             <span t-attf-class="erp-chip {{ this.state.data.churn_high > 0 ? 'chip-danger' : 'chip-success' }}">
-                                <i class="fa fa-exclamation-triangle"/> <t t-esc="this.state.data.churn_high"/> nguy cơ rời bỏ
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                <span><t t-esc="this.state.data.churn_high"/> nguy cơ rời bỏ</span>
                             </span>
                         </div>
                     </div>
@@ -112,7 +114,7 @@
                     <div class="erp-kpi-card" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Công Việc &amp; KPI</span>
-                            <span class="erp-kpi-ico ico-violet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                            <span class="erp-kpi-ico ico-violet"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
                         </div>
                         <div class="erp-kpi-value">
                             <t t-esc="this.state.data.task_done"/> <span class="erp-kpi-denom">/ <t t-esc="this.state.data.task_total"/></span>
@@ -128,7 +130,7 @@
                     <div class="erp-kpi-card" t-on-click="() => this.openList('nhan_vien', 'Quản Lý Nhân Sự')">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Nhân Sự &amp; Văn Bản</span>
-                            <span class="erp-kpi-ico ico-amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></span>
+                            <span class="erp-kpi-ico ico-amber"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></span>
                         </div>
                         <div class="erp-kpi-value">
                             <t t-esc="this.state.data.hr_total"/> <span class="erp-kpi-denom">NV</span>
@@ -142,13 +144,13 @@
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.product', 'Sản Phẩm &amp; Kho')">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Cảnh Báo Tồn Kho</span>
-                            <span class="erp-kpi-ico ico-rose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+                            <span class="erp-kpi-ico ico-rose"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
                         </div>
                         <div t-attf-class="erp-kpi-value {{ this.state.data.low_stock_count > 0 ? 'text-rose' : 'text-emerald' }}">
                             <t t-esc="this.state.data.low_stock_count"/> <span class="erp-kpi-denom">SP</span>
                         </div>
                         <div class="erp-kpi-foot">
-                            <span class="erp-chip chip-rose" t-if="this.state.data.low_stock_count > 0">Cần nhập hàng gấp</span>
+                            <span class="erp-chip chip-rose" t-if="this.state.data.low_stock_count > 0">Cần nhập hàng</span>
                             <span class="erp-chip chip-success" t-else="">Tồn kho an toàn</span>
                         </div>
                     </div>
@@ -164,19 +166,20 @@
                                 <p class="erp-card-sub">Tỷ trọng xử lý đơn hàng &amp; tiến độ thu hồi công nợ</p>
                             </div>
                             <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
-                                Xem tất cả <i class="fa fa-angle-right"/>
+                                <span>Xem tất cả</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                             </button>
                         </div>
                         <div class="erp-donut-wrap">
                             <div class="erp-donut-box">
                                 <svg viewBox="0 0 140 140" class="erp-donut-svg">
-                                    <circle cx="70" cy="70" r="52" fill="none" stroke="#f1f5f9" stroke-width="16"/>
+                                    <circle cx="70" cy="70" r="52" fill="none" stroke="#eef2f6" stroke-width="15"/>
                                     <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="seg.key">
                                         <circle t-if="seg.count > 0"
                                                 cx="70" cy="70" r="52"
                                                 fill="none"
                                                 t-att-stroke="seg.color"
-                                                stroke-width="16"
+                                                stroke-width="15"
                                                 t-att-stroke-dasharray="seg.dasharray"
                                                 t-att-stroke-dashoffset="seg.dashoffset"
                                                 transform="rotate(-90 70 70)"/>
@@ -217,7 +220,8 @@
                                 <p class="erp-card-sub">Theo dõi hiệu suất nhóm và kiểm soát truy vấn AI Governance</p>
                             </div>
                             <button class="erp-link-btn" t-on-click="() => this.openList('ai.audit.log', 'Nhật Ký Kiểm Soát AI')">
-                                Nhật ký AI <i class="fa fa-angle-right"/>
+                                <span>Nhật ký AI</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                             </button>
                         </div>
 
@@ -227,33 +231,45 @@
                                 <span class="text-emerald fw-semibold"><t t-esc="this.getTaskPct(this.state.data.task_done)"/>% hoàn thành</span>
                             </div>
                             <div class="erp-stacked-bar">
-                                <div class="erp-seg bg-emerald" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_done) }}%;" title="Hoàn thành"/>
-                                <div class="erp-seg bg-indigo" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_in_progress) }}%;" title="Đang làm"/>
-                                <div class="erp-seg bg-amber" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_todo) }}%;" title="Cần làm"/>
+                                <div class="erp-seg seg-done" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_done) }}%;" title="Hoàn thành"/>
+                                <div class="erp-seg seg-prog" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_in_progress) }}%;" title="Đang làm"/>
+                                <div class="erp-seg seg-todo" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_todo) }}%;" title="Cần làm"/>
                             </div>
                             <div class="erp-meter-legend">
-                                <span><i class="fa fa-circle text-emerald"/> Hoàn thành: <b><t t-esc="this.state.data.task_done"/></b></span>
-                                <span><i class="fa fa-circle text-indigo"/> Đang làm: <b><t t-esc="this.state.data.task_in_progress"/></b></span>
-                                <span><i class="fa fa-circle text-amber"/> Cần làm: <b><t t-esc="this.state.data.task_todo"/></b></span>
+                                <span><span class="erp-dot-sm dot-done"/>Hoàn thành: <b><t t-esc="this.state.data.task_done"/></b></span>
+                                <span><span class="erp-dot-sm dot-prog"/>Đang làm: <b><t t-esc="this.state.data.task_in_progress"/></b></span>
+                                <span><span class="erp-dot-sm dot-todo"/>Cần làm: <b><t t-esc="this.state.data.task_todo"/></b></span>
                             </div>
                         </div>
 
                         <div class="erp-ai-grid">
                             <div class="erp-ai-tile">
                                 <div class="erp-ai-num"><t t-esc="this.state.data.ai_logs_total"/></div>
-                                <div class="erp-ai-lbl"><i class="fa fa-shield text-indigo"/> Tổng truy vấn AI</div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-indigo" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    <span>Tổng truy vấn AI</span>
+                                </div>
                             </div>
                             <div class="erp-ai-tile">
                                 <div class="erp-ai-num text-emerald"><t t-esc="this.state.data.ai_cached"/></div>
-                                <div class="erp-ai-lbl"><i class="fa fa-bolt text-emerald"/> Tiết kiệm Cache</div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-emerald" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    <span>Tiết kiệm Cache</span>
+                                </div>
                             </div>
                             <div class="erp-ai-tile">
                                 <div class="erp-ai-num text-rose"><t t-esc="this.state.data.ai_blocked"/></div>
-                                <div class="erp-ai-lbl"><i class="fa fa-ban text-rose"/> Chặn DLP / Gate</div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-rose" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                    <span>Chặn DLP / Gate</span>
+                                </div>
                             </div>
                             <div class="erp-ai-tile">
                                 <div class="erp-ai-num text-violet"><t t-esc="this.state.data.ai_backups"/></div>
-                                <div class="erp-ai-lbl"><i class="fa fa-history text-violet"/> Bản sao lưu</div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-violet" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                                    <span>Bản sao lưu</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -269,7 +285,8 @@
                                 <p class="erp-card-sub">Bấm vào từng dòng để mở chi tiết đơn hàng &amp; hóa đơn</p>
                             </div>
                             <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
-                                Quản lý đơn <i class="fa fa-angle-right"/>
+                                <span>Quản lý đơn</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                             </button>
                         </div>
                         <div class="erp-table-wrap">
@@ -323,7 +340,8 @@
                                     <p class="erp-card-sub">Đồng bộ tự động từ đơn hàng xác nhận</p>
                                 </div>
                                 <button class="erp-link-btn" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
-                                    Kanban <i class="fa fa-angle-right"/>
+                                    <span>Kanban</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                                 </button>
                             </div>
                             <div class="erp-list-stack">
@@ -337,9 +355,13 @@
                                         </span>
                                     </div>
                                     <div class="erp-task-meta">
-                                        <span><i class="fa fa-user-o"/> <t t-esc="t.assignee"/></span>
+                                        <span>
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            <t t-esc="t.assignee"/>
+                                        </span>
                                         <span t-if="t.deadline" t-attf-class="{{ t.is_overdue ? 'text-rose fw-semibold' : '' }}">
-                                            <i class="fa fa-clock-o"/> <t t-esc="t.deadline"/>
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                            <t t-esc="t.deadline"/>
                                         </span>
                                     </div>
                                 </div>
@@ -370,8 +392,8 @@
                                     </div>
                                 </div>
                                 <div t-if="!this.state.data.low_stock_list.length" class="erp-stock-ok">
-                                    <i class="fa fa-check-circle text-emerald fa-lg"/>
-                                    <span>Tất cả sản phẩm đều đủ mức tồn kho an toàn!</span>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                    <span>Tất cả sản phẩm đều đủ mức tồn kho an toàn.</span>
                                 </div>
                             </div>
                         </div>

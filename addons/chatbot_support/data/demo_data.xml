@@ -3,7 +3,7 @@
     <data noupdate="1">
         <!-- Cấu hình Chatbot mặc định -->
         <record id="default_chatbot_config" model="chatbot.config">
-            <field name="name">Cấu hình Chatbot DaiNam Digital Solutions</field>
+            <field name="name">Cấu hình Chatbot DaiNam Tech</field>
             <field name="gemini_api_key"></field>
             <field name="gemini_model">gemini-2.5-flash</field>
             <field name="embedding_model">models/gemini-embedding-001</field>
@@ -11,19 +11,19 @@
             <field name="similarity_threshold">0.5</field>
             <field name="temperature">0.7</field>
             <field name="max_tokens">1000</field>
-            <field name="welcome_message">Xin chào! Tôi là trợ lý AI của DaiNam Digital Solutions. Tôi có thể tư vấn sản phẩm, chính sách bảo hành hoặc hỗ trợ tra cứu đơn hàng của bạn.</field>
+            <field name="welcome_message">Xin chào! Tôi là trợ lý AI của DaiNam Tech. Tôi có thể tư vấn sản phẩm, chính sách bảo hành hoặc hỗ trợ tra cứu đơn hàng của bạn.</field>
             <field name="fallback_message">Xin lỗi, tôi chưa tìm thấy thông tin chính xác cho câu hỏi này. Bạn vui lòng liên hệ hotline 1900 636 828 hoặc email cskh@dainamtech.vn để chuyên viên hỗ trợ trực tiếp.</field>
             <field name="active">True</field>
         </record>
 
         <!-- Knowledge Base mẫu chuẩn thực tế -->
         <record id="kb_faq_1" model="chatbot.knowledge.base">
-            <field name="name">Giờ làm việc của DaiNam Digital Solutions</field>
+            <field name="name">Giờ làm việc của DaiNam Tech</field>
             <field name="category">faq</field>
             <field name="priority">2</field>
             <field name="keywords">giờ làm việc, thời gian, mở cửa, đóng cửa, lịch làm việc</field>
             <field name="content"><![CDATA[
-                <p>Công ty Cổ phần Giải pháp Số Đại Nam (DaiNam Digital Solutions) làm việc từ <strong>Thứ 2 đến Thứ 6</strong>, từ <strong>8:00 đến 17:30</strong> (nghỉ trưa 12:00 – 13:30).</p>
+                <p>Công ty Giải pháp Phần mềm DaiNam Tech làm việc từ <strong>Thứ 2 đến Thứ 6</strong>, từ <strong>8:00 đến 17:30</strong> (nghỉ trưa 12:00 – 13:30).</p>
                 <p>Tổng đài hỗ trợ kỹ thuật khẩn cấp hoạt động <strong>8:00 – 21:00 tất cả các ngày trong tuần</strong> qua hotline 1900 636 828.</p>
             ]]></field>
         </record>

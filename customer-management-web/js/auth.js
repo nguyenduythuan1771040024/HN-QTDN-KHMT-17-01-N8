@@ -187,11 +187,10 @@ function updateAuthUI() {
     }
     
     if (user && Auth.isLoggedIn()) {
-        // User is logged in
         if (userBtn) {
             userBtn.innerHTML = `
-                <i class="fas fa-user-circle"></i>
-                <span class="user-name">${escapeHtml((user.name || '').split(' ')[0])}</span>
+                ${UI_ICONS.user}
+                <span class="user-name">${escapeHtml((user.name || '').split(' ').slice(-1)[0])}</span>
             `;
             userBtn.onclick = function(e) {
                 e.preventDefault();
@@ -200,14 +199,13 @@ function updateAuthUI() {
             };
         }
         
-        // Add user dropdown
         if (headerActions) {
             const dropdown = document.createElement('div');
             dropdown.id = 'userDropdown';
             dropdown.className = 'user-dropdown';
             dropdown.innerHTML = `
                 <div class="dropdown-header">
-                    <i class="fas fa-user-circle"></i>
+                    <div class="dropdown-avatar">${UI_ICONS.user}</div>
                     <div>
                         <strong>${escapeHtml(user.name)}</strong>
                         <small>@${escapeHtml(user.username)}</small>
@@ -215,31 +213,29 @@ function updateAuthUI() {
                 </div>
                 <div class="dropdown-divider"></div>
                 <a href="account.html" class="dropdown-item">
-                    <i class="fas fa-user"></i> Tài khoản của tôi
+                    ${UI_ICONS.user} <span>Tài khoản của tôi</span>
                 </a>
                 <a href="account.html#orders" class="dropdown-item">
-                    <i class="fas fa-shopping-bag"></i> Đơn hàng của tôi
+                    ${UI_ICONS.bag} <span>Đơn hàng của tôi</span>
                 </a>
                 <a href="account.html#settings" class="dropdown-item">
-                    <i class="fas fa-cog"></i> Đổi mật khẩu
+                    ${UI_ICONS.lock} <span>Đổi mật khẩu</span>
                 </a>
                 <div class="dropdown-divider"></div>
                 <a href="#" class="dropdown-item text-danger" id="logoutBtn">
-                    <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                    ${UI_ICONS.logout} <span>Đăng xuất</span>
                 </a>
             `;
             headerActions.appendChild(dropdown);
             
-            // Add logout handler
             document.getElementById('logoutBtn').addEventListener('click', function(e) {
                 e.preventDefault();
                 handleLogout();
             });
         }
     } else {
-        // User is not logged in
         if (userBtn) {
-            userBtn.innerHTML = '<i class="fas fa-user"></i>';
+            userBtn.innerHTML = UI_ICONS.user;
             userBtn.onclick = function(e) {
                 e.preventDefault();
                 openAuthModal();

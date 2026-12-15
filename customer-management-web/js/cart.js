@@ -92,8 +92,8 @@ class Cart {
         if (this.items.length === 0) {
             cartItemsContainer.innerHTML = `
                 <div class="cart-empty">
-                    <i class="fas fa-shopping-cart"></i>
-                    <p>Giỏ hàng trống</p>
+                    ${UI_ICONS.cart}
+                    <p>Giỏ hàng của bạn đang trống</p>
                 </div>
             `;
             return;
@@ -102,14 +102,14 @@ class Cart {
         cartItemsContainer.innerHTML = this.items.map(item => `
             <div class="cart-item" data-id="${Number(item.id)}">
                 <div class="cart-item-image">
-                    <i class="fas fa-project-diagram"></i>
+                    ${UI_ICONS.layers}
                 </div>
                 <div class="cart-item-info">
                     <div class="cart-item-name">${escapeHtml(item.name)} (x${Number(item.quantity) || 1})</div>
                     <div class="cart-item-price">${formatCurrency(item.price * (item.quantity || 1))}</div>
                 </div>
-                <button class="cart-item-remove" onclick="cart.removeItem(${Number(item.id)})">
-                    <i class="fas fa-trash"></i>
+                <button class="cart-item-remove" onclick="cart.removeItem(${Number(item.id)})" aria-label="Xóa khỏi giỏ">
+                    ${UI_ICONS.trash}
                 </button>
             </div>
         `).join('');
@@ -227,7 +227,7 @@ async function processCheckout(event) {
     const submitBtn = event.target.querySelector('button[type="submit"]');
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+        submitBtn.innerHTML = `${UI_ICONS.spinner} Đang xử lý...`;
     }
     
     const name = document.getElementById('checkoutName').value.trim();
@@ -239,7 +239,7 @@ async function processCheckout(event) {
         showToast('Vui lòng nhập họ tên và số điện thoại!', 'error');
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
+            submitBtn.innerHTML = `${UI_ICONS.check} Xác Nhận Đặt Hàng`;
         }
         return;
     }
@@ -247,7 +247,7 @@ async function processCheckout(event) {
     if (typeof Auth === 'undefined' || !Auth.isLoggedIn()) {
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
+            submitBtn.innerHTML = `${UI_ICONS.check} Xác Nhận Đặt Hàng`;
         }
         closeCheckoutModal();
         showToast('Vui lòng đăng nhập hoặc đăng ký tài khoản để đặt hàng!', 'warning');
@@ -272,7 +272,7 @@ async function processCheckout(event) {
 
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
+            submitBtn.innerHTML = `${UI_ICONS.check} Xác Nhận Đặt Hàng`;
         }
 
         if (orderResult && orderResult.success) {
@@ -296,7 +296,7 @@ async function processCheckout(event) {
         console.error('Checkout error:', error);
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
+            submitBtn.innerHTML = `${UI_ICONS.check} Xác Nhận Đặt Hàng`;
         }
         showToast(error.message || 'Đặt hàng thất bại. Vui lòng thử lại!', 'error');
     }

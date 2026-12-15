@@ -4,11 +4,13 @@
         <field name="name">khach_hang.product.list</field>
         <field name="model">khach_hang.product</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-danger="is_low_stock">
                 <field name="name"/>
                 <field name="category_id"/>
                 <field name="price"/>
                 <field name="stock_quantity"/>
+                <field name="stock_alert_threshold" optional="show"/>
+                <field name="is_low_stock" column_invisible="1"/>
             </list>
         </field>
     </record>
@@ -20,13 +22,22 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Tên sản phẩm / Gói giải pháp"/>
+                        <h1><field name="name" placeholder="VD: Hệ thống ERP Doanh nghiệp..."/></h1>
+                    </div>
                     <group>
-                        <field name="name"/>
-                        <field name="category_id" options="{'no_create': True}"/>
-                        <field name="price"/>
-                        <field name="stock_quantity"/>
-                        <field name="stock_alert_threshold"/>
-                        <field name="description"/>
+                        <group string="Phân loại &amp; Giá bán">
+                            <field name="category_id" options="{'no_create': True}"/>
+                            <field name="price"/>
+                        </group>
+                        <group string="Quản lý tồn kho">
+                            <field name="stock_quantity"/>
+                            <field name="stock_alert_threshold"/>
+                        </group>
+                    </group>
+                    <group string="Mô tả giải pháp">
+                        <field name="description" nolabel="1" placeholder="Mô tả chi tiết tính năng, phạm vi triển khai..."/>
                     </group>
                 </sheet>
             </form>

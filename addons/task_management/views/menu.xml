@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Menu gốc -->
-    <menuitem id="menu_task_root" 
-              name="Quản Lý Công Việc" 
-              sequence="10"/>
+    <menuitem id="menu_task_root"
+              name="Quản lý Công việc"
+              sequence="20"
+              web_icon="task_management,static/description/icon.png"/>
 
     <!-- Menu Hoạt động -->
     <menuitem id="menu_task_main" 

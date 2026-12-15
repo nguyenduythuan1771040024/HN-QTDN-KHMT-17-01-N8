@@ -90,7 +90,7 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_ai_governance_root" name="Kiểm soát AI" sequence="51" groups="base.group_system" web_icon="base,static/description/icon.png"/>
+    <menuitem id="menu_ai_governance_root" name="Kiểm soát AI" sequence="55" groups="base.group_system" web_icon="ai_governance,static/description/icon.png"/>
     <menuitem id="menu_ai_audit_log" name="Nhật ký kiểm toán" parent="menu_ai_governance_root" action="action_ai_audit_log" sequence="1"/>
     <menuitem id="menu_ai_audit_backup" name="Bản sao lưu &amp; Khôi phục" parent="menu_ai_governance_root" action="action_ai_audit_backup" sequence="2"/>
     <menuitem id="menu_ai_security_policy" name="Chính sách &amp; Kill Switch" parent="menu_ai_governance_root" action="action_ai_security_policy" sequence="3"/>
