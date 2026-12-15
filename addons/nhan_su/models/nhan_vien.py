@@ -1,4 +1,5 @@
 from datetime import date
+import re
 from odoo import Command, models, fields, api
 from odoo.exceptions import AccessError, ValidationError
 
@@ -7,12 +8,20 @@ class NhanVien(models.Model):
     _name = 'nhan_vien'
     _description = 'Bảng chứa thông tin nhân viên'
     _rec_name = 'ho_va_ten'
-    _order = 'ten asc, tuoi desc, id asc'
+    _order = 'id asc'
 
-    ma_dinh_danh = fields.Char("Mã định danh", required=True)
+    ma_dinh_danh = fields.Char(
+        "Mã định danh (CCCD)",
+        required=True,
+        help="Số định danh cá nhân / Căn cước công dân 12 chữ số (VD: 031205018890)",
+    )
     ho_ten_dem = fields.Char("Họ tên đệm", required=True)
     ten = fields.Char("Tên", required=True)
     ho_va_ten = fields.Char("Họ và tên", compute="_compute_ho_va_ten", store=True)
+    gioi_tinh = fields.Selection([
+        ('nam', 'Nam'),
+        ('nu', 'Nữ'),
+    ], string="Giới tính", default='nam')
 
     ngay_sinh = fields.Date("Ngày sinh")
     que_quan = fields.Char("Quê quán")
@@ -63,13 +72,6 @@ class NhanVien(models.Model):
         for record in self:
             record.ho_va_ten = ' '.join(filter(None, (record.ho_ten_dem, record.ten)))
 
-    @api.onchange("ten", "ho_ten_dem")
-    def _default_ma_dinh_danh(self):
-        for record in self:
-            if not record.ma_dinh_danh and record.ho_ten_dem and record.ten:
-                chu_cai_dau = ''.join(tu[0] for tu in record.ho_ten_dem.lower().split() if tu)
-                record.ma_dinh_danh = record.ten.lower() + chu_cai_dau
-
     @api.depends("ngay_sinh")
     def _compute_tuoi(self):
         today = date.today()
@@ -81,6 +83,15 @@ class NhanVien(models.Model):
                 record.tuoi = max(age, 0)
             else:
                 record.tuoi = 0
+
+    @api.constrains('ma_dinh_danh')
+    def _check_ma_dinh_danh(self):
+        for record in self:
+            val = (record.ma_dinh_danh or '').strip()
+            if not re.fullmatch(r'\d{12}', val):
+                raise ValidationError(
+                    "Mã định danh (CCCD) phải gồm đúng 12 chữ số (VD: 031205018890)."
+                )
 
     @api.constrains('ngay_sinh', 'tuoi')
     def _check_tuoi(self):
@@ -96,7 +107,12 @@ class NhanVien(models.Model):
         for rec in self:
             if rec.user_id:
                 continue
-            login = (rec.ma_dinh_danh or f'nv{rec.id}').strip().lower()
+            if rec.email and '@' in rec.email:
+                login = re.sub(r'[^a-z0-9._-]', '', rec.email.split('@', 1)[0].lower())
+            else:
+                login = f'nv{rec.id:04d}'
+            if not login:
+                login = f'nv{rec.id:04d}'
             existing = Users.search([('login', '=', login)], limit=1)
             if existing:
                 rec.user_id = existing.id

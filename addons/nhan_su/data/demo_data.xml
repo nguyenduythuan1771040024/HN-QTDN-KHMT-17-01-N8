@@ -103,11 +103,13 @@
             <field name="group_ids" eval="[Command.set([ref('base.group_user')])]"/>
         </record>
 
-        <!-- 5. 30 Nhân viên cốt lõi (Tên người Việt thật 100%) -->
+        <!-- 5. 30 Nhân viên nòng cốt (Số CCCD 12 chữ số chuẩn Bộ Công An: Mã tỉnh 3 số + Thế kỷ/Giới tính + 2 số năm sinh + 6 số ngẫu nhiên) -->
+        <!-- 970 nhân viên còn lại (đủ 1.000 nhân viên thật) được nạp tự động siêu nhanh trong post_init_hook -->
         <record id="nv_0001" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0001</field>
+            <field name="ma_dinh_danh">001086014825</field>
             <field name="ho_ten_dem">Nguyễn Minh</field>
             <field name="ten">Quang</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1986-04-12</field>
             <field name="que_quan">Hà Nội</field>
             <field name="email">quang.nm@dainamtech.vn</field>
@@ -116,9 +118,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0002" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0002</field>
+            <field name="ma_dinh_danh">031188026419</field>
             <field name="ho_ten_dem">Trần Thị Thu</field>
             <field name="ten">Hà</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1988-09-23</field>
             <field name="que_quan">Hải Phòng</field>
             <field name="email">ha.ttt@dainamtech.vn</field>
@@ -127,9 +130,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0003" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0003</field>
+            <field name="ma_dinh_danh">036090031742</field>
             <field name="ho_ten_dem">Phạm Đức</field>
             <field name="ten">Anh</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1990-02-18</field>
             <field name="que_quan">Nam Định</field>
             <field name="email">anh.pd@dainamtech.vn</field>
@@ -137,9 +141,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0004" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0004</field>
+            <field name="ma_dinh_danh">048091009583</field>
             <field name="ho_ten_dem">Lê Hoàng</field>
             <field name="ten">Nam</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1991-07-05</field>
             <field name="que_quan">Đà Nẵng</field>
             <field name="email">nam.lh@dainamtech.vn</field>
@@ -147,9 +152,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0005" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0005</field>
+            <field name="ma_dinh_danh">001193047218</field>
             <field name="ho_ten_dem">Đỗ Thị Mai</field>
             <field name="ten">Phương</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1993-11-14</field>
             <field name="que_quan">Hà Nội</field>
             <field name="email">phuong.dtm@dainamtech.vn</field>
@@ -157,9 +163,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0006" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0006</field>
+            <field name="ma_dinh_danh">030092018462</field>
             <field name="ho_ten_dem">Vũ Quốc</field>
             <field name="ten">Bảo</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1992-05-29</field>
             <field name="que_quan">Hải Dương</field>
             <field name="email">bao.vq@dainamtech.vn</field>
@@ -167,9 +174,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0007" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0007</field>
+            <field name="ma_dinh_danh">034195023914</field>
             <field name="ho_ten_dem">Bùi Ngọc</field>
             <field name="ten">Linh</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1995-08-19</field>
             <field name="que_quan">Thái Bình</field>
             <field name="email">linh.bn@dainamtech.vn</field>
@@ -177,9 +185,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0008" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0008</field>
+            <field name="ma_dinh_danh">079094058321</field>
             <field name="ho_ten_dem">Hoàng Tuấn</field>
             <field name="ten">Kiệt</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1994-01-27</field>
             <field name="que_quan">TP. Hồ Chí Minh</field>
             <field name="email">kiet.ht@dainamtech.vn</field>
@@ -187,9 +196,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0009" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0009</field>
+            <field name="ma_dinh_danh">040196012875</field>
             <field name="ho_ten_dem">Đặng Thảo</field>
             <field name="ten">Vy</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1996-06-11</field>
             <field name="que_quan">Nghệ An</field>
             <field name="email">vy.dt@dainamtech.vn</field>
@@ -197,9 +207,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0010" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0010</field>
+            <field name="ma_dinh_danh">027095007649</field>
             <field name="ho_ten_dem">Ngô Gia</field>
             <field name="ten">Huy</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1995-10-03</field>
             <field name="que_quan">Bắc Ninh</field>
             <field name="email">huy.ng@dainamtech.vn</field>
@@ -207,9 +218,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0011" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0011</field>
+            <field name="ma_dinh_danh">038092041528</field>
             <field name="ho_ten_dem">Dương Minh</field>
             <field name="ten">Tuấn</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1992-12-08</field>
             <field name="que_quan">Thanh Hóa</field>
             <field name="email">tuan.dm@dainamtech.vn</field>
@@ -217,9 +229,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0012" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0012</field>
+            <field name="ma_dinh_danh">022191019364</field>
             <field name="ho_ten_dem">Nguyễn Thị Lan</field>
             <field name="ten">Hương</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1991-03-21</field>
             <field name="que_quan">Quảng Ninh</field>
             <field name="email">huong.ntl@dainamtech.vn</field>
@@ -227,9 +240,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0013" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0013</field>
+            <field name="ma_dinh_danh">001093035912</field>
             <field name="ho_ten_dem">Trịnh Công</field>
             <field name="ten">Dũng</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1993-07-16</field>
             <field name="que_quan">Hà Nội</field>
             <field name="email">dung.tc@dainamtech.vn</field>
@@ -237,9 +251,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0014" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0014</field>
+            <field name="ma_dinh_danh">046194008471</field>
             <field name="ho_ten_dem">Phan Thị Thanh</field>
             <field name="ten">Tâm</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1994-09-09</field>
             <field name="que_quan">Thừa Thiên Huế</field>
             <field name="email">tam.ptt@dainamtech.vn</field>
@@ -247,9 +262,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0015" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0015</field>
+            <field name="ma_dinh_danh">092097021639</field>
             <field name="ho_ten_dem">Lý Văn</field>
             <field name="ten">Khánh</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1997-04-30</field>
             <field name="que_quan">Cần Thơ</field>
             <field name="email">khanh.lv@dainamtech.vn</field>
@@ -257,9 +273,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0016" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0016</field>
+            <field name="ma_dinh_danh">026096015284</field>
             <field name="ho_ten_dem">Tạ Hoàng</field>
             <field name="ten">Long</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1996-11-22</field>
             <field name="que_quan">Vĩnh Phúc</field>
             <field name="email">long.th@dainamtech.vn</field>
@@ -267,9 +284,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0017" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0017</field>
+            <field name="ma_dinh_danh">056195013792</field>
             <field name="ho_ten_dem">Võ Thị Minh</field>
             <field name="ten">Châu</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1995-02-14</field>
             <field name="que_quan">Khánh Hòa</field>
             <field name="email">chau.vtm@dainamtech.vn</field>
@@ -277,9 +295,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0018" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0018</field>
+            <field name="ma_dinh_danh">001098049103</field>
             <field name="ho_ten_dem">Nguyễn Hải</field>
             <field name="ten">Đăng</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1998-08-07</field>
             <field name="que_quan">Hà Nội</field>
             <field name="email">dang.nh@dainamtech.vn</field>
@@ -287,9 +306,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0019" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0019</field>
+            <field name="ma_dinh_danh">025194028451</field>
             <field name="ho_ten_dem">Chu Thị Hồng</field>
             <field name="ten">Nhung</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1994-05-19</field>
             <field name="que_quan">Phú Thọ</field>
             <field name="email">nhung.cth@dainamtech.vn</field>
@@ -297,9 +317,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0020" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0020</field>
+            <field name="ma_dinh_danh">037091006384</field>
             <field name="ho_ten_dem">Đinh Quang</field>
             <field name="ten">Hải</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1991-10-25</field>
             <field name="que_quan">Ninh Bình</field>
             <field name="email">hai.dq@dainamtech.vn</field>
@@ -307,9 +328,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0021" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0021</field>
+            <field name="ma_dinh_danh">033197014926</field>
             <field name="ho_ten_dem">Lương Thị Bích</field>
             <field name="ten">Ngọc</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1997-01-13</field>
             <field name="que_quan">Hưng Yên</field>
             <field name="email">ngoc.ltb@dainamtech.vn</field>
@@ -317,9 +339,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0022" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0022</field>
+            <field name="ma_dinh_danh">042093017538</field>
             <field name="ho_ten_dem">Mai Xuân</field>
             <field name="ten">Trường</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1993-06-28</field>
             <field name="que_quan">Hà Tĩnh</field>
             <field name="email">truong.mx@dainamtech.vn</field>
@@ -327,9 +350,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0023" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0023</field>
+            <field name="ma_dinh_danh">001199052816</field>
             <field name="ho_ten_dem">Tô Phương</field>
             <field name="ten">Thảo</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1999-03-04</field>
             <field name="que_quan">Hà Nội</field>
             <field name="email">thao.tp@dainamtech.vn</field>
@@ -337,9 +361,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0024" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0024</field>
+            <field name="ma_dinh_danh">075096034192</field>
             <field name="ho_ten_dem">Kiều Đình</field>
             <field name="ten">Phúc</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1996-07-17</field>
             <field name="que_quan">Đồng Nai</field>
             <field name="email">phuc.kd@dainamtech.vn</field>
@@ -347,9 +372,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0025" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0025</field>
+            <field name="ma_dinh_danh">068190011647</field>
             <field name="ho_ten_dem">Đoàn Thị Kim</field>
             <field name="ten">Oanh</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1990-12-02</field>
             <field name="que_quan">Lâm Đồng</field>
             <field name="email">oanh.dtk@dainamtech.vn</field>
@@ -357,9 +383,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0026" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0026</field>
+            <field name="ma_dinh_danh">031098029471</field>
             <field name="ho_ten_dem">Bạch Thanh</field>
             <field name="ten">Sơn</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1998-09-15</field>
             <field name="que_quan">Hải Phòng</field>
             <field name="email">son.bt@dainamtech.vn</field>
@@ -367,9 +394,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0027" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0027</field>
+            <field name="ma_dinh_danh">036300017842</field>
             <field name="ho_ten_dem">Nguyễn Khánh</field>
             <field name="ten">Huyền</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">2000-05-08</field>
             <field name="que_quan">Nam Định</field>
             <field name="email">huyen.nk@dainamtech.vn</field>
@@ -377,9 +405,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0028" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0028</field>
+            <field name="ma_dinh_danh">048095018294</field>
             <field name="ho_ten_dem">Trần Trọng</field>
             <field name="ten">Nghĩa</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1995-11-30</field>
             <field name="que_quan">Đà Nẵng</field>
             <field name="email">nghia.tt@dainamtech.vn</field>
@@ -387,9 +416,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0029" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0029</field>
+            <field name="ma_dinh_danh">079197043826</field>
             <field name="ho_ten_dem">Phạm Thị Quỳnh</field>
             <field name="ten">Anh</field>
+            <field name="gioi_tinh">nu</field>
             <field name="ngay_sinh">1997-08-21</field>
             <field name="que_quan">TP. Hồ Chí Minh</field>
             <field name="email">quynhanh.pt@dainamtech.vn</field>
@@ -397,9 +427,10 @@
             <field name="trang_thai_lam_viec">dang_lam</field>
         </record>
         <record id="nv_0030" model="nhan_vien">
-            <field name="ma_dinh_danh">NV0030</field>
+            <field name="ma_dinh_danh">024089012748</field>
             <field name="ho_ten_dem">Hồ Mạnh</field>
             <field name="ten">Cường</field>
+            <field name="gioi_tinh">nam</field>
             <field name="ngay_sinh">1989-04-06</field>
             <field name="que_quan">Bắc Giang</field>
             <field name="email">cuong.hm@dainamtech.vn</field>
@@ -407,7 +438,7 @@
             <field name="trang_thai_lam_viec">nghi_viec</field>
         </record>
 
-        <!-- 6. Lịch sử công tác mẫu -->
+        <!-- 6. Lịch sử công tác mẫu cho lãnh đạo & nhân sự chủ chốt -->
         <record id="lsct_01" model="lich_su_cong_tac">
             <field name="nhan_vien_id" ref="nv_0001"/>
             <field name="don_vi_id" ref="dv_bgd"/>
@@ -481,7 +512,7 @@
             <field name="loai_chuc_vu">Chính</field>
         </record>
 
-        <!-- 7. Chứng chỉ bằng cấp nhân sự -->
+        <!-- 7. Chứng chỉ bằng cấp nhân sự nòng cốt -->
         <record id="dscc_01" model="danh_sach_chung_chi_bang_cap">
             <field name="nhan_vien_id" ref="nv_0001"/>
             <field name="chung_chi_bang_cap_id" ref="cc_ths_qtkd"/>

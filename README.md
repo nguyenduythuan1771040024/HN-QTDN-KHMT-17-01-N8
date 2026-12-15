@@ -40,7 +40,7 @@ Dự án **Hệ thống Quản trị Doanh nghiệp ERP (Nhóm 8 — Lớp KHMT 
 
 - **📊 Customer Management (`addons/customer_management`):** Khách hàng, Khách hàng tiềm năng, Sản phẩm & cảnh báo tồn kho thấp, Đơn hàng chi tiết (`khach_hang.order.line`), Hóa đơn/Công nợ (`khach_hang.invoice`), Phản hồi phân tích cảm xúc, Phát hiện rủi ro rời bỏ (`Churn Detection`), và REST API bảo mật JWT PBKDF2-SHA256 tách quyền Khách hàng / Nhân viên.
 - **📋 Task Management (`addons/task_management`):** Kanban (`<t t-name="card">`), List, Form (`<chatter/>`), Graph & Pivot, theo dõi giờ dự kiến/thực tế, tự động tạo & đồng bộ trạng thái Task theo Đơn hàng, Cron Escalation & cảnh báo Telegram.
-- **👥 Quản lý Nhân sự (`addons/nhan_su`):** Phòng ban, Chức vụ, Chứng chỉ, Lịch sử công tác, 30 nhân viên mẫu tên người Việt chân thực (`NV0001`–`NV0030`) kèm tài khoản đăng nhập mẫu (`nv0001`, `nv0002`) và script tùy chọn mở rộng lên 1.000 nhân viên (`scripts/seed_bulk_employees.py`).
+- **👥 Quản lý Nhân sự (`addons/nhan_su`):** Phòng ban, Chức vụ, Chứng chỉ, Lịch sử công tác, tự động nạp sẵn **1.000 nhân viên thật** khi cài đặt (tên người Việt tự nhiên khớp giới tính, số **CCCD 12 chữ số** chuẩn Bộ Công An khớp mã tỉnh/thế kỷ/giới tính/năm sinh VD `031205018890`, ngày sinh định dạng Việt Nam **`dd/MM/yyyy`** VD `28/11/2005`, SĐT & email riêng), kèm tài khoản đăng nhập mẫu (`nv0001`, `nv0002`) và script mở rộng quy mô (`scripts/seed_bulk_employees.py`).
 - **📄 Quản lý Văn bản (`addons/quan_ly_van_ban`):** Loại văn bản, Văn bản đến / Văn bản đi kèm quy trình duyệt, tệp đính kèm, chatter và tự động sinh hợp đồng đi khi xác nhận đơn hàng.
 - **📈 Trung Tâm Điều Hành ERP (`addons/erp_dashboard`):** Executive Bento Dashboard (OWL 3) tổng hợp doanh thu, công nợ, khách hàng/churn, tiến độ công việc, nhân sự/văn bản, tồn kho và thống kê AI Governance.
 - **🤖 Trợ lý AI, OCR, Quản trị Bảo mật AI & Chatbot CSKH (`addons/ai_assistant`, `addons/ai_governance`, `addons/chatbot_support`):**
@@ -63,14 +63,14 @@ Dự án **Hệ thống Quản trị Doanh nghiệp ERP (Nhóm 8 — Lớp KHMT 
 Script `./start.sh` sẽ tự động:
 1. Cài đặt các gói hệ thống, khởi động PostgreSQL 16+, tạo môi trường ảo `venv` (Python 3.12) và cài `requirements.txt` (bao gồm `PyJWT`).
 2. Tạo cấu hình `odoo-wsl.conf` trỏ về database mặc định **`erp_nhom8`** *(nếu máy đã từng chạy bản cũ `ttdn_odoo20` rồi `git pull`, script tự động chuyển cấu hình sang `erp_nhom8` mà không xóa DB cũ)*.
-3. Tự động cài đủ cả **10 module** và nạp sẵn toàn bộ dữ liệu mẫu chân thực.
+3. Tự động cài đủ cả **10 module**, chuẩn hóa định dạng ngày **`dd/MM/yyyy`** trên toàn hệ thống và nạp sẵn toàn bộ dữ liệu mẫu chân thực (bao gồm **1.000 nhân viên** với số CCCD 12 chữ số chuẩn).
 
 - **Quản lý server:** `./status.sh` · `./stop.sh` · `./restart.sh`
 - **Tài khoản quản trị ERP:** `admin` / `admin`
 - **Tài khoản nhân viên ERP mẫu:** `nv0001` / `123456` (Nguyễn Minh Quang) · `nv0002` / `123456` (Trần Thị Thu Hà)
-- **Mở rộng dữ liệu nhân sự lên 100 hoặc 1.000 nhân viên thật (tùy chọn):**
+- **Tùy chọn mở rộng quy mô nhân sự cao hơn (VD: lên 2.000 nhân viên để test tải):**
 ```bash
-venv/bin/python scripts/seed_bulk_employees.py --target 100
+venv/bin/python scripts/seed_bulk_employees.py --target 2000
 ```
 
 ### 3.2. Khởi động Cổng Web Khách hàng (`http://localhost:3000`)

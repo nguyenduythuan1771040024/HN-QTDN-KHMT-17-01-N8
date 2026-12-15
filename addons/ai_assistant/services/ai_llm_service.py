@@ -122,7 +122,8 @@ class AiLlmService(models.AbstractModel):
             '- Chỉ trả lời nghiệp vụ ERP (QLNS, QLVB, Khách hàng/Đơn hàng, Công việc, Kho, Doanh thu, OCR).\n'
             '- BẮT BUỘC gọi các tool tương ứng (`query_employees`, `get_employee_stats`, `query_documents`, `get_document_stats`, '
             '`query_orders_and_revenue`, `get_low_stock_alerts`, `get_churn_and_care_insights`, `query_tasks_and_kpi`) để lấy số liệu chính xác.\n'
-            '- Khi có ảnh OCR, gọi `prepare_ocr_record` nếu bóc tách được thông tin Nhân viên hoặc Văn bản đến.'
+            '- Khi có ảnh OCR, gọi `prepare_ocr_record` nếu bóc tách được thông tin Nhân viên (CCCD 12 chữ số, ngày sinh định dạng dd/MM/yyyy) hoặc Văn bản đến.\n'
+            '- Luôn hiển thị mọi ngày tháng theo định dạng Việt Nam dd/MM/yyyy (VD: 28/11/2005).'
         )
         if screen_context:
             system_prompt += f'\n- Ngữ cảnh màn hình hiện tại: {screen_context}'
@@ -229,6 +230,22 @@ class AiLlmService(models.AbstractModel):
                     f"- **Văn bản đến:** {data.get('van_ban_den', 0)}\n"
                     f"- **Văn bản đi:** {data.get('van_ban_di', 0)}\n"
                     f"- **Loại văn bản:** {data.get('loai_van_ban', 0)}"
+                ),
+                'payload': side_effects,
+            }
+
+        if any(k in txt for k in ('danh sách', 'danh sach', 'tìm nhân viên', 'tim nhan vien', 'tra cứu', 'tra cuu', 'cccd', 'ngày sinh', 'ngay sinh')):
+            data = reg.execute_tool('query_employees', {'limit': 10}, side_effects)
+            rows = "\n".join([
+                f"| {r['ma_dinh_danh']} | {r['ho_va_ten']} | {r['ngay_sinh']} | {r['que_quan']} |"
+                for r in data.get('sample', [])
+            ])
+            table = f"| CCCD | Họ và tên | Ngày sinh | Quê quán |\n|---|---|---|---| \n{rows}" if rows else "Chưa có dữ liệu nhân viên."
+            return {
+                'reply': (
+                    f"### Danh sách Nhân sự ({data.get('total', 0)} nhân viên — hiển thị 10 hồ sơ đầu)\n\n"
+                    f"{table}\n\n"
+                    f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
                 ),
                 'payload': side_effects,
             }

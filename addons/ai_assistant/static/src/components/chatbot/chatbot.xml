@@ -15,12 +15,12 @@
             </div>
             <div class="row g-2 mb-2" t-if="this.props.record.record_type === 'nhan_vien'">
                 <div class="col-6">
-                    <label class="form-label small mb-0">Mã định danh</label>
-                    <input class="form-control form-control-sm" t-att-value="this.state.data.ma_dinh_danh" t-on-input="(ev) => (this.state.data.ma_dinh_danh = ev.target.value)"/>
+                    <label class="form-label small mb-0">Mã định danh (CCCD 12 số)</label>
+                    <input class="form-control form-control-sm" placeholder="031205018890" t-att-value="this.state.data.ma_dinh_danh" t-on-input="(ev) => (this.state.data.ma_dinh_danh = ev.target.value)"/>
                 </div>
                 <div class="col-6">
-                    <label class="form-label small mb-0">Ngày sinh (YYYY-MM-DD)</label>
-                    <input class="form-control form-control-sm" t-att-value="this.state.data.ngay_sinh" t-on-input="(ev) => (this.state.data.ngay_sinh = ev.target.value)"/>
+                    <label class="form-label small mb-0">Ngày sinh (dd/MM/yyyy)</label>
+                    <input class="form-control form-control-sm" placeholder="28/11/2005" t-att-value="this.state.data.ngay_sinh" t-on-input="(ev) => (this.state.data.ngay_sinh = ev.target.value)"/>
                 </div>
                 <div class="col-6">
                     <label class="form-label small mb-0">Họ tên đệm</label>

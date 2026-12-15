@@ -162,7 +162,7 @@ class AiToolRegistry(models.AbstractModel):
         sample = [guard.redact_record_dict({
             'ma_dinh_danh': r.ma_dinh_danh,
             'ho_va_ten': r.ho_va_ten,
-            'ngay_sinh': str(r.ngay_sinh) if r.ngay_sinh else '',
+            'ngay_sinh': r.ngay_sinh.strftime('%d/%m/%Y') if r.ngay_sinh else '',
             'tuoi': r.tuoi,
             'que_quan': r.que_quan or '',
             'email': r.email or '',
@@ -176,7 +176,7 @@ class AiToolRegistry(models.AbstractModel):
                 rd = guard.redact_record_dict({
                     'ma_dinh_danh': r.ma_dinh_danh or '',
                     'ho_va_ten': r.ho_va_ten or '',
-                    'ngay_sinh': str(r.ngay_sinh) if r.ngay_sinh else '',
+                    'ngay_sinh': r.ngay_sinh.strftime('%d/%m/%Y') if r.ngay_sinh else '',
                     'tuoi': r.tuoi or 0,
                     'que_quan': r.que_quan or '',
                     'email': r.email or '',
@@ -188,7 +188,7 @@ class AiToolRegistry(models.AbstractModel):
                 ])
             side_effects['export'] = self.env['ai.export.cache'].create_export(
                 'Danh_sach_nhan_vien',
-                ['Mã định danh', 'Họ và tên', 'Ngày sinh', 'Tuổi', 'Quê quán', 'Email', 'Số điện thoại'],
+                ['Mã định danh (CCCD)', 'Họ và tên', 'Ngày sinh', 'Tuổi', 'Quê quán', 'Email', 'Số điện thoại'],
                 export_rows,
             )
         return {'total': total, 'sample': sample}
@@ -367,7 +367,7 @@ class AiToolRegistry(models.AbstractModel):
                 overdue += 1
             export_rows.append([
                 t.name, t.nhan_vien_id.ho_va_ten or 'Chưa giao',
-                t.partner_id.name or '', str(t.deadline or ''),
+                t.partner_id.name or '', t.deadline.strftime('%d/%m/%Y') if t.deadline else '',
                 f'{t.progress}%', 'Quá hạn' if t.is_overdue else lbl,
             ])
         side_effects['chart'] = {

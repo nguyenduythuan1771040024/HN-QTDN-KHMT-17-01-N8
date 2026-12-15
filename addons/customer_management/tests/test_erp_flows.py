@@ -1,6 +1,7 @@
 from datetime import date, timedelta
+import re
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -123,3 +124,33 @@ class TestErpCoreFlows(TransactionCase):
                 self.assertIn('****', redacted['phone'])
                 self.assertIn('****', redacted['so_dien_thoai'])
                 self.assertIn('***', redacted['email'])
+
+    def test_hr_1000_employees_cccd_and_vn_date_format(self):
+        """Kiểm tra hệ thống có đủ 1.000 nhân viên, CCCD 12 chữ số chuẩn và định dạng ngày dd/MM/yyyy."""
+        NV = self.env['nhan_vien']
+        all_emps = NV.search([])
+        self.assertGreaterEqual(len(all_emps), 1000)
+
+        invalid_cccd = [e.ma_dinh_danh for e in all_emps if not re.fullmatch(r'\d{12}', (e.ma_dinh_danh or ''))]
+        self.assertEqual(invalid_cccd, [], f'Có mã định danh không phải CCCD 12 chữ số: {invalid_cccd[:5]}')
+
+        with self.assertRaises(ValidationError):
+            NV.create({
+                'ma_dinh_danh': 'NV9999',
+                'ho_ten_dem': 'Nguyễn Đức',
+                'ten': 'Thắng',
+                'ngay_sinh': date(1998, 5, 20),
+            })
+
+        Lang = self.env['res.lang'].sudo().with_context(active_test=False)
+        for code in ('en_US', 'vi_VN'):
+            lang = Lang.search([('code', '=', code)], limit=1)
+            if lang:
+                self.assertEqual(lang.date_format, '%d/%m/%Y')
+
+        if 'ai.tool.registry' in self.env:
+            res = self.env['ai.tool.registry'].execute_tool('query_employees', {'limit': 5}, {})
+            self.assertGreaterEqual(res.get('total', 0), 1000)
+            for row in res.get('sample', []):
+                self.assertRegex(row['ma_dinh_danh'], r'^\d{12}$')
+                self.assertRegex(row['ngay_sinh'], r'^\d{2}/\d{2}/\d{4}$')

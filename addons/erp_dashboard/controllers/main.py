@@ -65,7 +65,7 @@ class ErpDashboardController(http.Controller):
                     'customer': t.partner_id.name if t.partner_id else '',
                     'state': t.state,
                     'progress': int(t.progress or 0),
-                    'deadline': str(t.deadline) if t.deadline else '',
+                    'deadline': t.deadline.strftime('%d/%m/%Y') if t.deadline else '',
                     'is_overdue': bool(t.is_overdue),
                 })
 

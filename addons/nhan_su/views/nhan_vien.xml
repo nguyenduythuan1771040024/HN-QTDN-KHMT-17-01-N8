@@ -12,7 +12,7 @@
                     <sheet>
                         <div class="d-flex align-items-start justify-content-between gap-3">
                             <div class="oe_title">
-                                <h1>Hồ sơ nhân viên</h1>
+                                <h1><field name="ho_va_ten" readonly="1" placeholder="Hồ sơ nhân viên"/></h1>
                             </div>
                             <field name="anh" widget="image" class="oe_avatar flex-shrink-0"/>
                         </div>
@@ -20,13 +20,13 @@
                             <group string="Thông tin cá nhân">
                                 <field name="ho_ten_dem"/>
                                 <field name="ten"/>
-                                <field name="ho_va_ten"/>
-                                <field name="ngay_sinh"/>
+                                <field name="gioi_tinh"/>
+                                <field name="ngay_sinh" placeholder="VD: 28/11/2005"/>
                                 <field name="tuoi"/>
-                            </group>
-                            <group string="Định danh và liên hệ">
-                                <field name="ma_dinh_danh"/>
                                 <field name="que_quan"/>
+                            </group>
+                            <group string="Định danh (CCCD) và liên hệ">
+                                <field name="ma_dinh_danh" placeholder="VD: 031205018890"/>
                                 <field name="email" widget="email"/>
                                 <field name="so_dien_thoai" widget="phone"/>
                                 <field name="so_nguoi_bang_tuoi"/>
@@ -43,7 +43,6 @@
                             </page>
                         </notebook>
                     </sheet>
-                    
                 </form>
             </field>
         </record>
@@ -52,31 +51,42 @@
             <field name="name">nhan_vien</field>
             <field name="model">nhan_vien</field>
             <field name="arch" type="xml">
-                <list>
+                <list decoration-muted="trang_thai_lam_viec == 'nghi_viec'">
                     <field name="ho_va_ten"/>
                     <field name="ma_dinh_danh"/>
+                    <field name="gioi_tinh" optional="show"/>
                     <field name="ngay_sinh" optional="show"/>
+                    <field name="que_quan" optional="show"/>
+                    <field name="so_dien_thoai" widget="phone" optional="show"/>
                     <field name="email" widget="email" optional="show"/>
-                    <field name="so_dien_thoai" widget="phone" optional="hide"/>
+                    <field name="tuoi" optional="hide"/>
+                    <field name="trang_thai_lam_viec" widget="badge" decoration-success="trang_thai_lam_viec == 'dang_lam'" decoration-muted="trang_thai_lam_viec == 'nghi_viec'" optional="show"/>
                     <field name="ho_ten_dem" optional="hide"/>
                     <field name="ten" optional="hide"/>
-                    <field name="tuoi" optional="hide"/>
                     <field name="so_nguoi_bang_tuoi" optional="hide"/>
-                    <field name="que_quan" optional="hide"/>
                 </list>
             </field>
         </record>
 
         <record model="ir.ui.view" id="nhan_vien_search">
+            <field name="name">nhan_vien.search</field>
             <field name="model">nhan_vien</field>
             <field name="arch" type="xml">
                 <search>
-                    <field name="ma_dinh_danh"/>
                     <field name="ho_va_ten"/>
+                    <field name="ma_dinh_danh"/>
+                    <field name="que_quan"/>
+                    <field name="so_dien_thoai"/>
+                    <field name="email"/>
                     <field name="ngay_sinh"/>
                     <field name="tuoi"/>
-                    <field name="que_quan"/>
-                    <field name="email"/>
+                    <filter string="Đang làm việc" name="dang_lam" domain="[('trang_thai_lam_viec', '=', 'dang_lam')]"/>
+                    <filter string="Đã nghỉ việc" name="nghi_viec" domain="[('trang_thai_lam_viec', '=', 'nghi_viec')]"/>
+                    <group>
+                        <filter string="Quê quán" name="group_que_quan" context="{'group_by': 'que_quan'}"/>
+                        <filter string="Giới tính" name="group_gioi_tinh" context="{'group_by': 'gioi_tinh'}"/>
+                        <filter string="Trạng thái" name="group_trang_thai" context="{'group_by': 'trang_thai_lam_viec'}"/>
+                    </group>
                 </search>
             </field>
         </record>
@@ -88,7 +98,7 @@
             <field name="search_view_id" ref="nhan_vien_search"/>
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">Chưa có hồ sơ nhân viên</p>
-                <p>Tạo hồ sơ để lưu thông tin cá nhân và theo dõi quá trình công tác.</p>
+                <p>Tạo hồ sơ để lưu thông tin cá nhân, số CCCD 12 số và theo dõi quá trình công tác.</p>
             </field>
         </record>
     </data>

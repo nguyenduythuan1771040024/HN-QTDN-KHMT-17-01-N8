@@ -94,7 +94,7 @@ class TaskEscalation(models.Model):
         nv_name = html.escape(task.nhan_vien_id.ho_va_ten if task.nhan_vien_id else "Chưa gán")
         kh_name = html.escape(task.partner_id.name if task.partner_id else "N/A")
         task_name = html.escape(task.name or '')
-        deadline_str = html.escape(str(task.deadline) if task.deadline else "Không có")
+        deadline_str = html.escape(task.deadline.strftime('%d/%m/%Y') if task.deadline else "Không có")
 
         text = (
             f"<b>CẢNH BÁO: Task quá hạn {days_overdue} ngày!</b>\n"

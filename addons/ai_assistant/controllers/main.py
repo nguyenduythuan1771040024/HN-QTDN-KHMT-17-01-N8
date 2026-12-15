@@ -1,5 +1,6 @@
 import io
 import csv
+from datetime import datetime
 import json
 import random
 import re
@@ -97,14 +98,28 @@ class AiAssistantController(http.Controller):
         try:
             if record_type == 'nhan_vien':
                 NV = request.env['nhan_vien']
-                ma = (data.get('ma_dinh_danh') or '').strip()
-                if not ma or NV.search_count([('ma_dinh_danh', '=', ma)]) > 0:
-                    ma = f'NVOCR{random.randint(1000, 9999)}'
-                ngay_sinh = data.get('ngay_sinh') or '1995-01-01'
+                raw_ngay_sinh = (data.get('ngay_sinh') or '').strip()
+                ngay_sinh = '1995-05-15'
+                if raw_ngay_sinh:
+                    for fmt in ('%d/%m/%Y', '%d-%m-%Y', '%Y-%m-%d', '%Y/%m/%d'):
+                        try:
+                            ngay_sinh = datetime.strptime(raw_ngay_sinh, fmt).strftime('%Y-%m-%d')
+                            break
+                        except ValueError:
+                            continue
+                birth_year = int(ngay_sinh[:4])
+                ma = re.sub(r'\D', '', (data.get('ma_dinh_danh') or '').strip())
+                if len(ma) != 12 or NV.search_count([('ma_dinh_danh', '=', ma)]) > 0:
+                    century = '2' if birth_year >= 2000 else '0'
+                    yy = f'{birth_year % 100:02d}'
+                    while True:
+                        ma = f'001{century}{yy}{random.randint(100000, 999999)}'
+                        if NV.search_count([('ma_dinh_danh', '=', ma)]) == 0:
+                            break
                 rec = NV.create({
                     'ma_dinh_danh': ma,
-                    'ho_ten_dem': data.get('ho_ten_dem') or 'Nguyễn Văn',
-                    'ten': data.get('ten') or 'Mới',
+                    'ho_ten_dem': data.get('ho_ten_dem') or 'Nguyễn Minh',
+                    'ten': data.get('ten') or 'Khang',
                     'ngay_sinh': ngay_sinh,
                     'que_quan': data.get('que_quan') or '',
                     'email': data.get('email') or '',
@@ -113,7 +128,7 @@ class AiAssistantController(http.Controller):
                 guard.log_event('create', model_name='nhan_vien', record_ids=[rec.id], summary=f'Tạo từ OCR: {rec.ma_dinh_danh}')
                 return {
                     'ok': True,
-                    'message': f'Đã tạo nhân viên: {rec.ho_va_ten} (Mã: {rec.ma_dinh_danh})',
+                    'message': f'Đã tạo nhân viên: {rec.ho_va_ten} (CCCD: {rec.ma_dinh_danh})',
                     'res_id': rec.id,
                     'model': 'nhan_vien',
                 }

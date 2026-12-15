@@ -101,7 +101,8 @@ class AISummary(models.Model):
         nv_block = '\n'.join(nv_stats) if nv_stats else '  (chưa có dữ liệu)'
         prod_block = '\n'.join(prod_stats) if prod_stats else '  (chưa có dữ liệu)'
 
-        prompt = f"""Bạn là trợ lý AI phân tích kinh doanh. Hãy viết bản tóm tắt ngắn gọn tình hình ngày {today} bằng tiếng Việt:
+        today_str = today.strftime('%d/%m/%Y')
+        prompt = f"""Bạn là trợ lý AI phân tích kinh doanh. Hãy viết bản tóm tắt ngắn gọn tình hình ngày {today_str} bằng tiếng Việt:
 - Đơn hàng mới hôm nay: {total_orders_today}
 - Doanh thu hôm nay: {total_revenue_today:,.0f} VNĐ
 - Task quá hạn: {overdue_tasks} | Task đang mở: {open_tasks}
@@ -142,8 +143,9 @@ Sản phẩm:\n{prod_block}"""
         ), 'local-erp-engine'
 
     def _fallback_summary(self, today, orders, revenue, overdue, open_t, churn, neg):
+        today_str = today.strftime('%d/%m/%Y') if hasattr(today, 'strftime') else str(today)
         return (
-            f"Tóm tắt tình hình kinh doanh ngày {today}:\n"
+            f"Tóm tắt tình hình kinh doanh ngày {today_str}:\n"
             f"• Đơn hàng hôm nay: {orders} | Doanh thu: {revenue:,.0f} VNĐ\n"
             f"• Công việc quá hạn: {overdue} | Công việc đang mở: {open_t}\n"
             f"• Khách hàng rủi ro rời bỏ cao: {churn} | Phản hồi tiêu cực (7 ngày): {neg}"
@@ -155,7 +157,7 @@ Sản phẩm:\n{prod_block}"""
         if not summary:
             return None
         return {
-            'date': str(summary.summary_date),
+            'date': summary.summary_date.strftime('%d/%m/%Y') if summary.summary_date else '',
             'text': summary.summary_text,
             'kpi': {
                 'orders_today': summary.total_orders_today,
