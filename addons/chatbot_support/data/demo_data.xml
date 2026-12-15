@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <!-- Default Chatbot Configuration -->
+        <!-- Cấu hình Chatbot mặc định -->
         <record id="default_chatbot_config" model="chatbot.config">
-            <field name="name">Default Chatbot Configuration</field>
+            <field name="name">Cấu hình Chatbot DaiNam Digital Solutions</field>
             <field name="gemini_api_key"></field>
             <field name="gemini_model">gemini-2.5-flash</field>
             <field name="embedding_model">models/gemini-embedding-001</field>
@@ -11,34 +11,35 @@
             <field name="similarity_threshold">0.5</field>
             <field name="temperature">0.7</field>
             <field name="max_tokens">1000</field>
+            <field name="welcome_message">Xin chào! Tôi là trợ lý AI của DaiNam Digital Solutions. Tôi có thể tư vấn sản phẩm, chính sách bảo hành hoặc hỗ trợ tra cứu đơn hàng của bạn.</field>
+            <field name="fallback_message">Xin lỗi, tôi chưa tìm thấy thông tin chính xác cho câu hỏi này. Bạn vui lòng liên hệ hotline 1900 636 828 hoặc email cskh@dainamtech.vn để chuyên viên hỗ trợ trực tiếp.</field>
             <field name="active">True</field>
         </record>
 
-        <!-- Sample FAQ Knowledge Base -->
+        <!-- Knowledge Base mẫu chuẩn thực tế -->
         <record id="kb_faq_1" model="chatbot.knowledge.base">
-            <field name="name">Giờ làm việc của công ty</field>
+            <field name="name">Giờ làm việc của DaiNam Digital Solutions</field>
             <field name="category">faq</field>
             <field name="priority">2</field>
-            <field name="keywords">giờ làm việc, thời gian, mở cửa, đóng cửa</field>
+            <field name="keywords">giờ làm việc, thời gian, mở cửa, đóng cửa, lịch làm việc</field>
             <field name="content"><![CDATA[
-                <p>Công ty chúng tôi làm việc từ <strong>Thứ 2 đến Thứ 6</strong>, từ <strong>8:00 sáng đến 17:30 chiều</strong>.</p>
-                <p>Nghỉ trưa từ 12:00 đến 13:00.</p>
-                <p>Thứ 7, Chủ nhật và các ngày lễ chúng tôi nghỉ.</p>
+                <p>Công ty Cổ phần Giải pháp Số Đại Nam (DaiNam Digital Solutions) làm việc từ <strong>Thứ 2 đến Thứ 6</strong>, từ <strong>8:00 đến 17:30</strong> (nghỉ trưa 12:00 – 13:30).</p>
+                <p>Tổng đài hỗ trợ kỹ thuật khẩn cấp hoạt động <strong>8:00 – 21:00 tất cả các ngày trong tuần</strong> qua hotline 1900 636 828.</p>
             ]]></field>
         </record>
 
         <record id="kb_faq_2" model="chatbot.knowledge.base">
-            <field name="name">Chính sách bảo hành sản phẩm</field>
+            <field name="name">Chính sách bảo hành và bảo trì phần mềm</field>
             <field name="category">policy</field>
             <field name="priority">3</field>
-            <field name="keywords">bảo hành, warranty, đổi trả, hoàn tiền</field>
+            <field name="keywords">bảo hành, bảo trì, warranty, đổi trả, hoàn tiền, hỗ trợ kỹ thuật</field>
             <field name="content"><![CDATA[
-                <h3>Chính sách bảo hành</h3>
+                <h3>Chính sách bảo hành phần mềm</h3>
                 <ul>
-                    <li><strong>Thời gian bảo hành:</strong> 12 tháng kể từ ngày mua</li>
-                    <li><strong>Phạm vi bảo hành:</strong> Lỗi do nhà sản xuất, lỗi kỹ thuật</li>
-                    <li><strong>Không bảo hành:</strong> Lỗi do người dùng, thiên tai, hỏa hoạn</li>
-                    <li><strong>Đổi trả:</strong> Trong vòng 7 ngày nếu sản phẩm lỗi</li>
+                    <li><strong>Thời gian bảo hành miễn phí:</strong> 12 tháng kể từ ngày ký biên bản nghiệm thu bàn giao.</li>
+                    <li><strong>Phạm vi bảo hành:</strong> Khắc phục lỗi kỹ thuật, cập nhật bản vá bảo mật và hỗ trợ vận hành 24/7.</li>
+                    <li><strong>Cam kết phản hồi SLA:</strong> Phản hồi sự cố trong vòng 2 giờ làm việc.</li>
+                    <li><strong>Chính sách điều chỉnh:</strong> Hỗ trợ hoàn thiện yêu cầu nghiệm thu trong 14 ngày đầu đưa vào vận hành.</li>
                 </ul>
             ]]></field>
         </record>
@@ -47,89 +48,75 @@
             <field name="name">Phương thức thanh toán</field>
             <field name="category">faq</field>
             <field name="priority">2</field>
-            <field name="keywords">thanh toán, payment, chuyển khoản, tiền mặt, visa, mastercard</field>
+            <field name="keywords">thanh toán, payment, chuyển khoản, xuất hóa đơn, công nợ, vat</field>
             <field name="content"><![CDATA[
-                <h3>Các phương thức thanh toán được chấp nhận:</h3>
+                <h3>Các phương thức thanh toán được chấp nhận</h3>
                 <ol>
-                    <li><strong>Tiền mặt:</strong> Thanh toán trực tiếp tại văn phòng</li>
-                    <li><strong>Chuyển khoản ngân hàng:</strong> Vietcombank, Techcombank, ACB</li>
-                    <li><strong>Thẻ tín dụng:</strong> Visa, Mastercard, JCB</li>
-                    <li><strong>Ví điện tử:</strong> MoMo, ZaloPay, VNPay</li>
+                    <li><strong>Chuyển khoản ngân hàng doanh nghiệp:</strong> Vietcombank, Techcombank, BIDV, MB Bank (hỗ trợ xuất hóa đơn VAT điện tử đầy đủ).</li>
+                    <li><strong>Thanh toán trực tuyến:</strong> Cổng VNPay, MoMo, thẻ Visa / Mastercard / JCB.</li>
+                    <li><strong>Tiến độ thanh toán dự án:</strong> Tạm ứng 40% khi ký hợp đồng, 40% khi nghiệm thu UAT và 20% sau bàn giao chính thức.</li>
                 </ol>
-                <p>Tất cả các giao dịch đều được bảo mật và an toàn 100%.</p>
             ]]></field>
         </record>
 
         <record id="kb_faq_4" model="chatbot.knowledge.base">
-            <field name="name">Thời gian giao hàng</field>
+            <field name="name">Thời gian triển khai và bàn giao giải pháp</field>
             <field name="category">faq</field>
             <field name="priority">2</field>
-            <field name="keywords">giao hàng, vận chuyển, ship, delivery</field>
+            <field name="keywords">giao hàng, triển khai, bàn giao, thời gian, tiến độ, delivery</field>
             <field name="content"><![CDATA[
-                <h3>Thời gian giao hàng:</h3>
+                <h3>Thời gian triển khai tiêu chuẩn</h3>
                 <ul>
-                    <li><strong>Nội thành TP.HCM:</strong> 1-2 ngày làm việc</li>
-                    <li><strong>Các tỉnh thành khác:</strong> 3-5 ngày làm việc</li>
-                    <li><strong>Vùng sâu, vùng xa:</strong> 5-7 ngày làm việc</li>
+                    <li><strong>Gói Website / Đặt lịch / POS chuẩn:</strong> 5 – 10 ngày làm việc.</li>
+                    <li><strong>Gói Thương mại điện tử / CRM / Kế toán:</strong> 14 – 25 ngày làm việc.</li>
+                    <li><strong>Gói ERP tổng thể / Mobile App theo yêu cầu:</strong> 30 – 45 ngày làm việc kèm đào tạo nhân sự sử dụng.</li>
                 </ul>
-                <p>Phí vận chuyển: <strong>Miễn phí</strong> cho đơn hàng trên 500.000đ</p>
             ]]></field>
         </record>
 
         <record id="kb_faq_5" model="chatbot.knowledge.base">
-            <field name="name">Liên hệ hỗ trợ khách hàng</field>
+            <field name="name">Thông tin liên hệ DaiNam Digital Solutions</field>
             <field name="category">faq</field>
             <field name="priority">3</field>
-            <field name="keywords">liên hệ, hotline, email, support, hỗ trợ</field>
+            <field name="keywords">liên hệ, hotline, email, địa chỉ, support, hỗ trợ, văn phòng</field>
             <field name="content"><![CDATA[
-                <h3>Thông tin liên hệ:</h3>
+                <h3>Thông tin liên hệ chính thức</h3>
                 <ul>
-                    <li><strong>Hotline:</strong> 1900 xxxx (8:00 - 22:00 hàng ngày)</li>
-                    <li><strong>Email:</strong> support@company.com</li>
-                    <li><strong>Địa chỉ:</strong> 123 Đường ABC, Quận 1, TP.HCM</li>
-                    <li><strong>Facebook:</strong> fb.com/company</li>
-                    <li><strong>Zalo:</strong> 0123456789</li>
+                    <li><strong>Đơn vị:</strong> Công ty Cổ phần Giải pháp Số Đại Nam (DaiNam Digital Solutions)</li>
+                    <li><strong>Địa chỉ:</strong> Tầng 6, Tòa nhà Sông Đà, Đường Phạm Hùng, Quận Nam Từ Liêm, TP. Hà Nội</li>
+                    <li><strong>Hotline:</strong> 1900 636 828 (8:00 – 21:00 hàng ngày)</li>
+                    <li><strong>Điện thoại văn phòng:</strong> 024 7306 8288</li>
+                    <li><strong>Email CSKH:</strong> cskh@dainamtech.vn | <strong>Kinh doanh:</strong> kinhdoanh@dainamtech.vn</li>
                 </ul>
             ]]></field>
         </record>
 
         <record id="kb_product_1" model="chatbot.knowledge.base">
-            <field name="name">Giới thiệu về dự án Website Thương mại điện tử</field>
+            <field name="name">Giới thiệu gói Website Thương mại điện tử</field>
             <field name="category">product</field>
             <field name="priority">2</field>
-            <field name="keywords">website, ecommerce, thương mại điện tử, bán hàng online</field>
+            <field name="keywords">website, ecommerce, thương mại điện tử, bán hàng online, báo giá</field>
             <field name="content"><![CDATA[
-                <h3>Website Thương mại điện tử</h3>
-                <p>Giải pháp website bán hàng online hoàn chỉnh với các tính năng:</p>
-                <ul>
-                    <li>Quản lý sản phẩm, danh mục</li>
-                    <li>Giỏ hàng và thanh toán online</li>
-                    <li>Quản lý đơn hàng, khách hàng</li>
-                    <li>Tích hợp vận chuyển và thanh toán</li>
-                    <li>Responsive design, mobile-friendly</li>
-                    <li>SEO tối ưu</li>
-                </ul>
-                <p><strong>Giá:</strong> Từ 15.000.000đ</p>
+                <h3>Gói Website Thương mại điện tử trọn gói</h3>
+                <p>Bao gồm quản lý sản phẩm đa biến thể, giỏ hàng thông minh, tích hợp VNPay/MoMo, đồng bộ đơn vị vận chuyển GHN/GHTK, quản trị đơn hàng và tối ưu SEO.</p>
+                <p><strong>Giá trọn gói:</strong> Từ 15.000.000 VNĐ (đã bao gồm bảo hành 12 tháng và đào tạo vận hành).</p>
             ]]></field>
         </record>
 
         <record id="kb_guide_1" model="chatbot.knowledge.base">
-            <field name="name">Hướng dẫn đặt hàng</field>
+            <field name="name">Hướng dẫn đặt hàng và theo dõi đơn trên Cổng Khách hàng</field>
             <field name="category">guide</field>
             <field name="priority">1</field>
-            <field name="keywords">đặt hàng, mua hàng, order, how to buy</field>
+            <field name="keywords">đặt hàng, mua hàng, đăng nhập, theo dõi đơn, order, tài khoản</field>
             <field name="content"><![CDATA[
-                <h3>Hướng dẫn đặt hàng:</h3>
+                <h3>Quy trình đặt hàng trực tuyến</h3>
                 <ol>
-                    <li>Chọn sản phẩm bạn muốn mua</li>
-                    <li>Nhấn "Thêm vào giỏ hàng"</li>
-                    <li>Kiểm tra giỏ hàng và nhấn "Thanh toán"</li>
-                    <li>Điền thông tin giao hàng</li>
-                    <li>Chọn phương thức thanh toán</li>
-                    <li>Xác nhận đơn hàng</li>
-                    <li>Nhận email xác nhận</li>
+                    <li>Đăng nhập hoặc đăng ký tài khoản khách hàng tại góc phải trên cùng của cổng web.</li>
+                    <li>Chọn gói giải pháp phù hợp và nhấn <strong>Thêm vào giỏ hàng</strong>.</li>
+                    <li>Mở giỏ hàng, kiểm tra số lượng và nhấn <strong>Thanh toán → Xác nhận đặt hàng</strong>.</li>
+                    <li>Theo dõi trạng thái xử lý đơn hàng theo thời gian thực tại mục <strong>Tài khoản của tôi → Đơn hàng của tôi</strong>.</li>
                 </ol>
-                <p>Nếu cần hỗ trợ, vui lòng liên hệ hotline: 1900 xxxx</p>
+                <p>Cần hỗ trợ trực tiếp vui lòng gọi <strong>1900 636 828</strong>.</p>
             ]]></field>
         </record>
     </data>

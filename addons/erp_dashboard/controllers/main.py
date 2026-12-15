@@ -16,18 +16,24 @@ class ErpDashboardController(http.Controller):
         low_stock_prods = env['khach_hang.product'].search([('is_low_stock', '=', True)], limit=6)
         low_stock_count = env['khach_hang.product'].search_count([('is_low_stock', '=', True)])
 
-        orders = env['khach_hang.order'].search([], order='id desc')
-        total_revenue = sum(o.total_amount for o in orders if o.state != 'cancel')
-        paid_revenue = sum(env['khach_hang.invoice'].search([('state', '=', 'paid')]).mapped('amount_total'))
-        unpaid_revenue = sum(env['khach_hang.invoice'].search([('state', 'in', ('unpaid', 'overdue'))]).mapped('amount_total'))
+        Order = env['khach_hang.order']
+        order_states = {'done': 0, 'shipping': 0, 'confirmed': 0, 'draft': 0, 'cancel': 0}
+        total_revenue = 0.0
+        for st, cnt, amt in Order._read_group([], ['state'], ['__count', 'total_amount:sum']):
+            if st in order_states:
+                order_states[st] = cnt
+            if st != 'cancel':
+                total_revenue += amt or 0.0
+        order_count = sum(order_states.values())
 
-        order_states = {
-            'done': sum(1 for o in orders if o.state == 'done'),
-            'shipping': sum(1 for o in orders if o.state == 'shipping'),
-            'confirmed': sum(1 for o in orders if o.state == 'confirmed'),
-            'draft': sum(1 for o in orders if o.state == 'draft'),
-            'cancel': sum(1 for o in orders if o.state == 'cancel'),
-        }
+        Invoice = env['khach_hang.invoice']
+        paid_revenue = 0.0
+        unpaid_revenue = 0.0
+        for st, amt in Invoice._read_group([], ['state'], ['amount_total:sum']):
+            if st == 'paid':
+                paid_revenue += amt or 0.0
+            elif st in ('unpaid', 'overdue'):
+                unpaid_revenue += amt or 0.0
 
         ai_logs_total = env['ai.audit.log'].sudo().search_count([])
         ai_blocked = env['ai.audit.log'].sudo().search_count([('status', '=', 'blocked')])
@@ -42,11 +48,15 @@ class ErpDashboardController(http.Controller):
         recent_tasks = []
         if 'task.management.task' in env:
             Task = env['task.management.task']
-            task_total = Task.search_count([])
+            for st, cnt in Task._read_group([], ['state'], ['__count']):
+                task_total += cnt
+                if st == 'done':
+                    task_done = cnt
+                elif st == 'in_progress':
+                    task_in_progress = cnt
+                elif st == 'todo':
+                    task_todo = cnt
             task_overdue = Task.search_count([('is_overdue', '=', True)])
-            task_done = Task.search_count([('state', '=', 'done')])
-            task_in_progress = Task.search_count([('state', '=', 'in_progress')])
-            task_todo = Task.search_count([('state', '=', 'todo')])
             for t in Task.search([], order='is_overdue desc, id desc', limit=6):
                 recent_tasks.append({
                     'id': t.id,
@@ -66,8 +76,8 @@ class ErpDashboardController(http.Controller):
             'salesperson': o.salesperson_id.ho_va_ten or 'Chưa phân công',
             'amount': o.total_amount or 0.0,
             'state': o.state,
-            'date': o.create_date.strftime('%d/%m/%Y') if o.create_date else '',
-        } for o in orders[:7]]
+            'date': o.date_order.strftime('%d/%m/%Y') if o.date_order else (o.create_date.strftime('%d/%m/%Y') if o.create_date else ''),
+        } for o in Order.search([], order='id desc', limit=7)]
 
         return {
             'user_name': env.user.name,
@@ -77,7 +87,7 @@ class ErpDashboardController(http.Controller):
             'vbdi_count': vbdi_count,
             'cust_count': cust_count,
             'churn_high': churn_high,
-            'order_count': len(orders),
+            'order_count': order_count,
             'order_states': order_states,
             'total_revenue': total_revenue,
             'paid_revenue': paid_revenue,

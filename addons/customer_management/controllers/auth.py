@@ -1,15 +1,35 @@
 # -*- coding: utf-8 -*-
+from datetime import datetime, timedelta, timezone
+import json
+import secrets
+import jwt
 from odoo import http
 from odoo.http import request, Response
-import json
-import jwt
-import hashlib
-import secrets
-from datetime import datetime, timedelta
-from functools import wraps
 
 JWT_ALGORITHM = 'HS256'
 JWT_EXPIRATION_HOURS = 24
+
+
+def json_response(data, status=200):
+    return Response(
+        json.dumps(data, default=str, ensure_ascii=False),
+        status=status,
+        content_type='application/json; charset=utf-8',
+    )
+
+
+def get_json_body():
+    """Parse JSON request body for Odoo 20 type='http' endpoints (supports plain JSON and JSON-RPC)."""
+    try:
+        raw = request.httprequest.get_data(as_text=True) or ''
+        if not raw.strip():
+            return {}
+        data = json.loads(raw)
+        if isinstance(data, dict) and 'jsonrpc' in data and isinstance(data.get('params'), dict):
+            return data['params']
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
 
 
 def get_jwt_secret():
@@ -23,106 +43,77 @@ def get_jwt_secret():
 
 
 def generate_token(customer_id, username):
-    """Generate JWT token for customer"""
+    """Generate signed JWT token for customer."""
+    now = datetime.now(timezone.utc)
     payload = {
         'customer_id': customer_id,
         'username': username,
-        'exp': datetime.utcnow() + timedelta(hours=JWT_EXPIRATION_HOURS),
-        'iat': datetime.utcnow()
+        'role': 'customer',
+        'exp': now + timedelta(hours=JWT_EXPIRATION_HOURS),
+        'iat': now,
     }
-    return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
+    token = jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
+    return token.decode('utf-8') if isinstance(token, bytes) else token
 
 
 def verify_token(token):
-    """Verify JWT token and return payload"""
+    """Verify JWT token and return payload or None."""
     try:
-        payload = jwt.decode(token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
-        return payload
-    except jwt.ExpiredSignatureError:
-        return None
-    except jwt.InvalidTokenError:
+        return jwt.decode(token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
+    except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):
         return None
 
 
 def get_current_customer():
-    """Get current customer from JWT token in Authorization header"""
+    """Get authenticated khach_hang.customer from Authorization: Bearer <token>."""
     auth_header = request.httprequest.headers.get('Authorization', '')
     if not auth_header.startswith('Bearer '):
         return None
-    
-    token = auth_header[7:]  # Remove 'Bearer ' prefix
+    token = auth_header[7:].strip()
+    if not token:
+        return None
     payload = verify_token(token)
-    if not payload:
+    if not payload or not payload.get('customer_id'):
         return None
-    
-    customer = request.env['khach_hang.customer'].sudo().browse(payload.get('customer_id'))
-    if not customer.exists():
-        return None
-    
-    return customer
+    customer = request.env['khach_hang.customer'].sudo().browse(int(payload['customer_id']))
+    return customer if customer.exists() else None
 
 
 class CustomerAuthAPI(http.Controller):
-    """Customer Authentication API with JWT"""
+    """Customer Authentication REST API with JWT (Odoo 20 compatible)."""
 
-    @http.route('/api/auth/register', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+    @http.route('/api/auth/register', type='http', auth='public', methods=['POST'], csrf=False, cors='*')
     def register(self, **kwargs):
-        """Register a new customer account"""
         try:
-            data = request.jsonrequest or {}
-            
-            # Validate required fields
-            required_fields = ['username', 'password', 'name']
-            for field in required_fields:
-                if not data.get(field):
-                    return {
-                        'success': False,
-                        'error': f'Thiếu trường bắt buộc: {field}'
-                    }
-            
-            username = data.get('username').strip().lower()
-            password = data.get('password')
-            
-            # Validate username
+            data = get_json_body()
+            for field in ('username', 'password', 'name'):
+                if not str(data.get(field) or '').strip():
+                    return json_response({'success': False, 'error': f'Thiếu trường bắt buộc: {field}'}, 400)
+
+            username = str(data['username']).strip().lower()
+            password = str(data['password'])
+            name = str(data['name']).strip()
+
             if len(username) < 3:
-                return {
-                    'success': False,
-                    'error': 'Tên đăng nhập phải có ít nhất 3 ký tự'
-                }
-            
-            # Validate password
+                return json_response({'success': False, 'error': 'Tên đăng nhập phải có ít nhất 3 ký tự'}, 400)
             if len(password) < 6:
-                return {
-                    'success': False,
-                    'error': 'Mật khẩu phải có ít nhất 6 ký tự'
-                }
-            
-            # Check if username already exists
-            existing = request.env['khach_hang.customer'].sudo().search([
-                ('username', '=', username)
-            ], limit=1)
-            if existing:
-                return {
-                    'success': False,
-                    'error': 'Tên đăng nhập đã tồn tại'
-                }
-            
-            # Create customer
-            customer = request.env['khach_hang.customer'].sudo().create({
-                'name': data.get('name'),
+                return json_response({'success': False, 'error': 'Mật khẩu phải có ít nhất 6 ký tự'}, 400)
+
+            Customer = request.env['khach_hang.customer'].sudo()
+            if Customer.search([('username', '=', username)], limit=1):
+                return json_response({'success': False, 'error': 'Tên đăng nhập đã tồn tại'}, 409)
+
+            customer = Customer.create({
+                'name': name,
                 'username': username,
-                'email': data.get('email'),
-                'phone': data.get('phone'),
-                'address': data.get('address'),
+                'email': (data.get('email') or '').strip() or False,
+                'phone': (data.get('phone') or '').strip() or False,
+                'address': (data.get('address') or '').strip() or False,
             })
-            
-            # Set password
             customer.set_password(password)
-            
-            # Generate token
             token = generate_token(customer.id, customer.username)
-            
-            return {
+
+            return json_response({
                 'success': True,
                 'message': 'Đăng ký thành công!',
                 'data': {
@@ -130,57 +121,33 @@ class CustomerAuthAPI(http.Controller):
                         'id': customer.id,
                         'name': customer.name,
                         'username': customer.username,
-                        'email': customer.email,
-                        'phone': customer.phone
+                        'email': customer.email or '',
+                        'phone': customer.phone or '',
+                        'address': customer.address or '',
                     },
                     'token': token,
-                    'expires_in': JWT_EXPIRATION_HOURS * 3600
-                }
-            }
-            
+                    'expires_in': JWT_EXPIRATION_HOURS * 3600,
+                },
+            }, 201)
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return json_response({'success': False, 'error': str(e)}, 500)
 
-    @http.route('/api/auth/login', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+    @http.route('/api/auth/login', type='http', auth='public', methods=['POST'], csrf=False, cors='*')
     def login(self, **kwargs):
-        """Login with username and password"""
         try:
-            data = request.jsonrequest or {}
-            
-            username = data.get('username', '').strip().lower()
-            password = data.get('password', '')
-            
+            data = get_json_body()
+            username = str(data.get('username') or '').strip().lower()
+            password = str(data.get('password') or '')
+
             if not username or not password:
-                return {
-                    'success': False,
-                    'error': 'Vui lòng nhập tên đăng nhập và mật khẩu'
-                }
-            
-            # Find customer by username
-            customer = request.env['khach_hang.customer'].sudo().search([
-                ('username', '=', username)
-            ], limit=1)
-            
-            if not customer:
-                return {
-                    'success': False,
-                    'error': 'Tên đăng nhập hoặc mật khẩu không đúng'
-                }
-            
-            # Verify password
-            if not customer._verify_password(password):
-                return {
-                    'success': False,
-                    'error': 'Tên đăng nhập hoặc mật khẩu không đúng'
-                }
-            
-            # Generate token
+                return json_response({'success': False, 'error': 'Vui lòng nhập tên đăng nhập và mật khẩu'}, 400)
+
+            customer = request.env['khach_hang.customer'].sudo().search([('username', '=', username)], limit=1)
+            if not customer or not customer._verify_password(password):
+                return json_response({'success': False, 'error': 'Tên đăng nhập hoặc mật khẩu không đúng'}, 401)
+
             token = generate_token(customer.id, customer.username)
-            
-            return {
+            return json_response({
                 'success': True,
                 'message': 'Đăng nhập thành công!',
                 'data': {
@@ -188,153 +155,117 @@ class CustomerAuthAPI(http.Controller):
                         'id': customer.id,
                         'name': customer.name,
                         'username': customer.username,
-                        'email': customer.email,
-                        'phone': customer.phone
+                        'email': customer.email or '',
+                        'phone': customer.phone or '',
+                        'address': customer.address or '',
                     },
                     'token': token,
-                    'expires_in': JWT_EXPIRATION_HOURS * 3600
-                }
-            }
-            
+                    'expires_in': JWT_EXPIRATION_HOURS * 3600,
+                },
+            })
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return json_response({'success': False, 'error': str(e)}, 500)
 
-    @http.route('/api/auth/me', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+    @http.route('/api/auth/me', type='http', auth='public', methods=['POST', 'GET'], csrf=False, cors='*')
     def get_profile(self, **kwargs):
-        """Get current customer profile (requires authentication)"""
-        try:
-            customer = get_current_customer()
-            if not customer:
-                return {
-                    'success': False,
-                    'error': 'Unauthorized. Vui lòng đăng nhập.'
-                }
-            
-            return {
-                'success': True,
-                'data': {
-                    'id': customer.id,
-                    'name': customer.name,
-                    'username': customer.username,
-                    'email': customer.email,
-                    'phone': customer.phone,
-                    'address': customer.address,
-                    'order_count': customer.order_count
-                }
-            }
-            
-        except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+        customer = get_current_customer()
+        if not customer:
+            return json_response({'success': False, 'error': 'Unauthorized. Vui lòng đăng nhập.'}, 401)
+        return json_response({
+            'success': True,
+            'data': {
+                'id': customer.id,
+                'name': customer.name,
+                'username': customer.username,
+                'email': customer.email or '',
+                'phone': customer.phone or '',
+                'address': customer.address or '',
+                'order_count': customer.order_count,
+            },
+        })
 
-    @http.route('/api/auth/update-profile', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+    @http.route('/api/auth/update-profile', type='http', auth='public', methods=['POST', 'PUT'], csrf=False, cors='*')
     def update_profile(self, **kwargs):
-        """Update current customer profile (requires authentication)"""
         try:
             customer = get_current_customer()
             if not customer:
-                return {
-                    'success': False,
-                    'error': 'Unauthorized. Vui lòng đăng nhập.'
-                }
-            
-            data = request.jsonrequest or {}
-            
+                return json_response({'success': False, 'error': 'Unauthorized. Vui lòng đăng nhập.'}, 401)
+
+            data = get_json_body()
             update_vals = {}
-            for field in ['name', 'email', 'phone', 'address']:
+            for field in ('name', 'email', 'phone', 'address'):
                 if field in data:
-                    update_vals[field] = data[field]
-            
+                    val = str(data[field]).strip() if data[field] is not None else ''
+                    if field == 'name' and not val:
+                        return json_response({'success': False, 'error': 'Họ và tên không được để trống'}, 400)
+                    update_vals[field] = val or False
             if update_vals:
                 customer.write(update_vals)
-            
-            return {
+
+            return json_response({
                 'success': True,
                 'message': 'Cập nhật thông tin thành công!',
                 'data': {
                     'id': customer.id,
                     'name': customer.name,
                     'username': customer.username,
-                    'email': customer.email,
-                    'phone': customer.phone,
-                    'address': customer.address
-                }
-            }
-            
+                    'email': customer.email or '',
+                    'phone': customer.phone or '',
+                    'address': customer.address or '',
+                },
+            })
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return json_response({'success': False, 'error': str(e)}, 500)
 
-    @http.route('/api/auth/change-password', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+    @http.route('/api/auth/change-password', type='http', auth='public', methods=['POST'], csrf=False, cors='*')
     def change_password(self, **kwargs):
-        """Change password for current customer (requires authentication)"""
         try:
             customer = get_current_customer()
             if not customer:
-                return {
-                    'success': False,
-                    'error': 'Unauthorized. Vui lòng đăng nhập.'
-                }
-            
-            data = request.jsonrequest or {}
-            
-            old_password = data.get('old_password', '')
-            new_password = data.get('new_password', '')
-            
-            if not old_password or not new_password:
-                return {
-                    'success': False,
-                    'error': 'Vui lòng nhập mật khẩu cũ và mật khẩu mới'
-                }
-            
-            # Verify old password
-            if not customer._verify_password(old_password):
-                return {
-                    'success': False,
-                    'error': 'Mật khẩu cũ không đúng'
-                }
-            
-            # Validate new password
-            if len(new_password) < 6:
-                return {
-                    'success': False,
-                    'error': 'Mật khẩu mới phải có ít nhất 6 ký tự'
-                }
-            
-            # Set new password
-            customer.set_password(new_password)
-            
-            return {
-                'success': True,
-                'message': 'Đổi mật khẩu thành công!'
-            }
-            
-        except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+                return json_response({'success': False, 'error': 'Unauthorized. Vui lòng đăng nhập.'}, 401)
 
-    @http.route('/api/auth/my-orders', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+            data = get_json_body()
+            old_password = str(data.get('old_password') or '')
+            new_password = str(data.get('new_password') or '')
+
+            if not old_password or not new_password:
+                return json_response({'success': False, 'error': 'Vui lòng nhập mật khẩu cũ và mật khẩu mới'}, 400)
+            if not customer._verify_password(old_password):
+                return json_response({'success': False, 'error': 'Mật khẩu cũ không đúng'}, 400)
+            if len(new_password) < 6:
+                return json_response({'success': False, 'error': 'Mật khẩu mới phải có ít nhất 6 ký tự'}, 400)
+
+            customer.set_password(new_password)
+            return json_response({'success': True, 'message': 'Đổi mật khẩu thành công!'})
+        except Exception as e:
+            return json_response({'success': False, 'error': str(e)}, 500)
+
+    @http.route('/api/auth/my-orders', type='http', auth='public', methods=['POST', 'GET'], csrf=False, cors='*')
     def get_my_orders(self, **kwargs):
-        """Get orders for current customer (requires authentication)"""
         try:
             customer = get_current_customer()
             if not customer:
-                return {
-                    'success': False,
-                    'error': 'Unauthorized. Vui lòng đăng nhập.'
-                }
-            
+                return json_response({'success': False, 'error': 'Unauthorized. Vui lòng đăng nhập.'}, 401)
+
             orders = []
             for order in customer.order_ids:
+                if order.order_line_ids:
+                    products = [{
+                        'id': line.product_id.id,
+                        'name': line.product_id.name,
+                        'price': line.unit_price,
+                        'quantity': line.quantity,
+                        'subtotal': line.subtotal,
+                    } for line in order.order_line_ids]
+                else:
+                    products = [{
+                        'id': p.id,
+                        'name': p.name,
+                        'price': p.price,
+                        'quantity': 1,
+                        'subtotal': p.price,
+                    } for p in order.product_ids]
+
                 orders.append({
                     'id': order.id,
                     'name': order.name,
@@ -342,43 +273,19 @@ class CustomerAuthAPI(http.Controller):
                     'state': order.state,
                     'date_order': order.date_order.isoformat() if order.date_order else None,
                     'delivery_date': order.delivery_date.isoformat() if order.delivery_date else None,
-                    'products': [{'id': p.id, 'name': p.name, 'price': p.price} for p in order.product_ids]
+                    'products': products,
                 })
-            
-            return {
-                'success': True,
-                'data': orders
-            }
-            
+            return json_response({'success': True, 'data': orders})
         except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return json_response({'success': False, 'error': str(e)}, 500)
 
-    @http.route('/api/auth/verify', type='jsonrpc', auth='none', methods=['POST'], csrf=False, cors='*')
+    @http.route('/api/auth/verify', type='http', auth='public', methods=['POST', 'GET'], csrf=False, cors='*')
     def verify_token_endpoint(self, **kwargs):
-        """Verify if token is still valid"""
-        try:
-            customer = get_current_customer()
-            if not customer:
-                return {
-                    'success': False,
-                    'valid': False,
-                    'error': 'Token không hợp lệ hoặc đã hết hạn'
-                }
-            
-            return {
-                'success': True,
-                'valid': True,
-                'data': {
-                    'customer_id': customer.id,
-                    'username': customer.username
-                }
-            }
-            
-        except Exception as e:
-            return {
-                'success': False,
-                'error': str(e)
-            }
+        customer = get_current_customer()
+        if not customer:
+            return json_response({'success': False, 'valid': False, 'error': 'Token không hợp lệ hoặc đã hết hạn'}, 401)
+        return json_response({
+            'success': True,
+            'valid': True,
+            'data': {'customer_id': customer.id, 'username': customer.username},
+        })

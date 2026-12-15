@@ -1,382 +1,696 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Product Categories - Loại dự án -->
-    <record id="category_website" model="khach_hang.product.category">
-        <field name="name">Website</field>
-        <field name="description">Các dự án website hoàn chỉnh</field>
-    </record>
-    
-    <record id="category_mobile_app" model="khach_hang.product.category">
-        <field name="name">Mobile App</field>
-        <field name="description">Ứng dụng di động iOS/Android</field>
-    </record>
-    
-    <record id="category_ecommerce" model="khach_hang.product.category">
-        <field name="name">E-Commerce</field>
-        <field name="description">Hệ thống thương mại điện tử</field>
-    </record>
-    
-    <record id="category_erp" model="khach_hang.product.category">
-        <field name="name">ERP</field>
-        <field name="description">Hệ thống quản lý doanh nghiệp</field>
-    </record>
-    
-    <record id="category_crm" model="khach_hang.product.category">
-        <field name="name">CRM</field>
-        <field name="description">Hệ thống quản lý khách hàng</field>
-    </record>
+    <data noupdate="1">
+        <!-- 1. Danh mục Sản phẩm -->
+        <record id="category_website" model="khach_hang.product.category">
+            <field name="name">Website</field>
+            <field name="description">Các hệ thống website doanh nghiệp, cổng thông tin và đặt lịch trực tuyến</field>
+        </record>
+        <record id="category_mobile_app" model="khach_hang.product.category">
+            <field name="name">Mobile App</field>
+            <field name="description">Ứng dụng di động đa nền tảng iOS và Android</field>
+        </record>
+        <record id="category_ecommerce" model="khach_hang.product.category">
+            <field name="name">E-Commerce</field>
+            <field name="description">Giải pháp thương mại điện tử đa kênh tích hợp thanh toán và vận chuyển</field>
+        </record>
+        <record id="category_erp" model="khach_hang.product.category">
+            <field name="name">ERP</field>
+            <field name="description">Hệ thống hoạch định nguồn lực doanh nghiệp: kho vận, kế toán, bán hàng, nhân sự</field>
+        </record>
+        <record id="category_crm" model="khach_hang.product.category">
+            <field name="name">CRM</field>
+            <field name="description">Giải pháp quản trị quan hệ khách hàng và tự động hóa bán hàng</field>
+        </record>
 
-    <!-- Products - Các dự án lập trình -->
-    <record id="product_ecommerce_fashion" model="khach_hang.product">
-        <field name="name">Website Thương Mại Điện Tử - Thời Trang</field>
-        <field name="price">15000000</field>
-        <field name="description">Website bán hàng thời trang hoàn chỉnh với giỏ hàng, thanh toán online, quản lý đơn hàng. Tech stack: React, Node.js, MongoDB</field>
-        <field name="category_id" ref="category_ecommerce"/>
-        <field name="stock_quantity">5</field>
-        <field name="stock_alert_threshold">2</field>
-    </record>
-    
-    <record id="product_restaurant_website" model="khach_hang.product">
-        <field name="name">Website Nhà Hàng - Đặt Bàn Online</field>
-        <field name="price">8000000</field>
-        <field name="description">Website nhà hàng với tính năng đặt bàn, xem menu, đánh giá. Tech stack: Vue.js, Laravel, MySQL</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">8</field>
-        <field name="stock_alert_threshold">3</field>
-    </record>
-    
-    <record id="product_real_estate_portal" model="khach_hang.product">
-        <field name="name">Portal Bất Động Sản</field>
-        <field name="price">20000000</field>
-        <field name="description">Nền tảng mua bán, cho thuê bất động sản với tìm kiếm nâng cao, bản đồ. Tech stack: Next.js, Django, PostgreSQL</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">3</field>
-        <field name="stock_alert_threshold">1</field>
-    </record>
-    
-    <record id="product_food_delivery_app" model="khach_hang.product">
-        <field name="name">App Giao Đồ Ăn (iOS + Android)</field>
-        <field name="price">35000000</field>
-        <field name="description">Ứng dụng giao đồ ăn hoàn chỉnh cho khách hàng, nhà hàng và shipper. Tech stack: React Native, Node.js, Firebase</field>
-        <field name="category_id" ref="category_mobile_app"/>
-        <field name="stock_quantity">2</field>
-        <field name="stock_alert_threshold">1</field>
-    </record>
-    
-    <record id="product_fitness_app" model="khach_hang.product">
-        <field name="name">App Tập Luyện Thể Hình</field>
-        <field name="price">12000000</field>
-        <field name="description">Ứng dụng tập gym với video hướng dẫn, theo dõi tiến độ, lịch tập. Tech stack: Flutter, Firebase</field>
-        <field name="category_id" ref="category_mobile_app"/>
-        <field name="stock_quantity">6</field>
-        <field name="stock_alert_threshold">2</field>
-    </record>
-    
-    <record id="product_learning_platform" model="khach_hang.product">
-        <field name="name">Nền Tảng Học Online (LMS)</field>
-        <field name="price">25000000</field>
-        <field name="description">Hệ thống quản lý học tập với video bài giảng, bài tập, thi online. Tech stack: React, Node.js, MongoDB, AWS</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">4</field>
-        <field name="stock_alert_threshold">2</field>
-    </record>
-    
-    <record id="product_crm_system" model="khach_hang.product">
-        <field name="name">Hệ Thống CRM Quản Lý Khách Hàng</field>
-        <field name="price">18000000</field>
-        <field name="description">CRM đầy đủ tính năng: quản lý lead, cơ hội, báo cáo, tích hợp email. Tech stack: Angular, .NET Core, SQL Server</field>
-        <field name="category_id" ref="category_crm"/>
-        <field name="stock_quantity">7</field>
-        <field name="stock_alert_threshold">3</field>
-    </record>
-    
-    <record id="product_inventory_erp" model="khach_hang.product">
-        <field name="name">ERP Quản Lý Kho Hàng</field>
-        <field name="price">22000000</field>
-        <field name="description">Hệ thống ERP quản lý kho, nhập xuất, báo cáo tồn kho. Tech stack: Vue.js, Python Django, PostgreSQL</field>
-        <field name="category_id" ref="category_erp"/>
-        <field name="stock_quantity">5</field>
-        <field name="stock_alert_threshold">2</field>
-    </record>
-    
-    <record id="product_hotel_booking" model="khach_hang.product">
-        <field name="name">Website Đặt Phòng Khách Sạn</field>
-        <field name="price">16000000</field>
-        <field name="description">Hệ thống đặt phòng khách sạn với lịch phòng, thanh toán, quản lý booking. Tech stack: React, Node.js, MySQL</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">6</field>
-        <field name="stock_alert_threshold">2</field>
-    </record>
-    
-    <record id="product_social_network" model="khach_hang.product">
-        <field name="name">Mạng Xã Hội Mini</field>
-        <field name="price">30000000</field>
-        <field name="description">Mạng xã hội với newsfeed, chat realtime, nhóm, sự kiện. Tech stack: React, Node.js, Socket.io, MongoDB</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">2</field>
-        <field name="stock_alert_threshold">1</field>
-    </record>
-    
-    <record id="product_pos_system" model="khach_hang.product">
-        <field name="name">Hệ Thống POS Bán Hàng</field>
-        <field name="price">14000000</field>
-        <field name="description">Phần mềm quản lý bán hàng tại quầy với in hóa đơn, quản lý kho. Tech stack: Electron, React, SQLite</field>
-        <field name="category_id" ref="category_erp"/>
-        <field name="stock_quantity">10</field>
-        <field name="stock_alert_threshold">4</field>
-    </record>
-    
-    <record id="product_task_management" model="khach_hang.product">
-        <field name="name">App Quản Lý Công Việc (Task Manager)</field>
-        <field name="price">9000000</field>
-        <field name="description">Ứng dụng quản lý task, dự án, team collaboration. Tech stack: React Native, Firebase</field>
-        <field name="category_id" ref="category_mobile_app"/>
-        <field name="stock_quantity">8</field>
-        <field name="stock_alert_threshold">3</field>
-    </record>
-    
-    <record id="product_blog_cms" model="khach_hang.product">
-        <field name="name">CMS Quản Lý Blog/Tin Tức</field>
-        <field name="price">7000000</field>
-        <field name="description">Hệ thống quản lý nội dung blog với editor WYSIWYG, SEO. Tech stack: Next.js, Strapi, PostgreSQL</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">12</field>
-        <field name="stock_alert_threshold">5</field>
-    </record>
-    
-    <record id="product_appointment_booking" model="khach_hang.product">
-        <field name="name">Hệ Thống Đặt Lịch Hẹn</field>
-        <field name="price">10000000</field>
-        <field name="description">Phần mềm đặt lịch hẹn cho spa, phòng khám, salon. Tech stack: Vue.js, Laravel, MySQL</field>
-        <field name="category_id" ref="category_website"/>
-        <field name="stock_quantity">9</field>
-        <field name="stock_alert_threshold">3</field>
-    </record>
-    
-    <record id="product_accounting_software" model="khach_hang.product">
-        <field name="name">Phần Mềm Kế Toán Doanh Nghiệp</field>
-        <field name="price">28000000</field>
-        <field name="description">Phần mềm kế toán đầy đủ: sổ sách, báo cáo tài chính, thuế. Tech stack: Angular, Java Spring Boot, Oracle</field>
-        <field name="category_id" ref="category_erp"/>
-        <field name="stock_quantity">3</field>
-        <field name="stock_alert_threshold">1</field>
-    </record>
+        <!-- 2. Sản phẩm (15 gói giải pháp, bao gồm một số SP dưới ngưỡng cảnh báo tồn kho) -->
+        <record id="product_ecommerce_fashion" model="khach_hang.product">
+            <field name="name">Website Thương Mại Điện Tử - Thời Trang</field>
+            <field name="price">15000000</field>
+            <field name="description">Website bán hàng thời trang hoàn chỉnh với giỏ hàng, thanh toán VNPay/MoMo, đồng bộ vận chuyển GHN.</field>
+            <field name="category_id" ref="category_ecommerce"/>
+            <field name="stock_quantity">5</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
+        <record id="product_restaurant_website" model="khach_hang.product">
+            <field name="name">Website Nhà Hàng - Đặt Bàn Online</field>
+            <field name="price">8000000</field>
+            <field name="description">Website nhà hàng hỗ trợ đặt bàn theo chi nhánh, thực đơn điện tử và đánh giá thực khách.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">8</field>
+            <field name="stock_alert_threshold">3</field>
+        </record>
+        <record id="product_real_estate_portal" model="khach_hang.product">
+            <field name="name">Portal Bất Động Sản</field>
+            <field name="price">20000000</field>
+            <field name="description">Cổng thông tin mua bán, cho thuê bất động sản kèm tìm kiếm nâng cao và bản đồ dự án.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">1</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
+        <record id="product_food_delivery_app" model="khach_hang.product">
+            <field name="name">App Giao Đồ Ăn (iOS + Android)</field>
+            <field name="price">35000000</field>
+            <field name="description">Hệ sinh thái ứng dụng đặt món dành cho khách hàng, đối tác nhà hàng và tài xế giao nhận.</field>
+            <field name="category_id" ref="category_mobile_app"/>
+            <field name="stock_quantity">2</field>
+            <field name="stock_alert_threshold">3</field>
+        </record>
+        <record id="product_fitness_app" model="khach_hang.product">
+            <field name="name">App Tập Luyện Thể Hình</field>
+            <field name="price">12000000</field>
+            <field name="description">Ứng dụng quản lý hội viên phòng gym, lộ trình tập luyện và điểm danh QR Code.</field>
+            <field name="category_id" ref="category_mobile_app"/>
+            <field name="stock_quantity">6</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
+        <record id="product_learning_platform" model="khach_hang.product">
+            <field name="name">Nền Tảng Học Online (LMS)</field>
+            <field name="price">25000000</field>
+            <field name="description">Hệ thống đào tạo trực tuyến với bài giảng video, ngân hàng đề thi và chứng chỉ điện tử.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">4</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
+        <record id="product_crm_system" model="khach_hang.product">
+            <field name="name">Hệ Thống CRM Quản Lý Khách Hàng</field>
+            <field name="price">18000000</field>
+            <field name="description">Phần mềm CRM quản lý phễu bán hàng, chăm sóc khách hàng, phân tích rủi ro rời bỏ và báo cáo KPI.</field>
+            <field name="category_id" ref="category_crm"/>
+            <field name="stock_quantity">7</field>
+            <field name="stock_alert_threshold">3</field>
+        </record>
+        <record id="product_inventory_erp" model="khach_hang.product">
+            <field name="name">ERP Quản Lý Kho Hàng</field>
+            <field name="price">22000000</field>
+            <field name="description">Hệ thống ERP quản lý xuất nhập tồn theo lô/mã vạch, cảnh báo định mức tồn kho tự động.</field>
+            <field name="category_id" ref="category_erp"/>
+            <field name="stock_quantity">2</field>
+            <field name="stock_alert_threshold">3</field>
+        </record>
+        <record id="product_hotel_booking" model="khach_hang.product">
+            <field name="name">Website Đặt Phòng Khách Sạn</field>
+            <field name="price">16000000</field>
+            <field name="description">Hệ thống quản lý đặt phòng trực tuyến đồng bộ lịch phòng trống, giá theo mùa và thanh toán thẻ.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">6</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
+        <record id="product_social_network" model="khach_hang.product">
+            <field name="name">Mạng Xã Hội Doanh Nghiệp Nội Bộ</field>
+            <field name="price">30000000</field>
+            <field name="description">Cổng truyền thông nội bộ hỗ trợ bảng tin, nhóm phòng ban, trao đổi thời gian thực và sự kiện.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">2</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
+        <record id="product_pos_system" model="khach_hang.product">
+            <field name="name">Hệ Thống POS Bán Hàng</field>
+            <field name="price">14000000</field>
+            <field name="description">Phần mềm bán hàng tại quầy hỗ trợ in hóa đơn nhiệt, quét mã vạch và đồng bộ tồn kho.</field>
+            <field name="category_id" ref="category_erp"/>
+            <field name="stock_quantity">10</field>
+            <field name="stock_alert_threshold">4</field>
+        </record>
+        <record id="product_task_management" model="khach_hang.product">
+            <field name="name">App Quản Lý Công Việc (Task Manager)</field>
+            <field name="price">9000000</field>
+            <field name="description">Ứng dụng điều phối công việc Kanban, theo dõi tiến độ dự án và cảnh báo hạn chót tự động.</field>
+            <field name="category_id" ref="category_mobile_app"/>
+            <field name="stock_quantity">8</field>
+            <field name="stock_alert_threshold">3</field>
+        </record>
+        <record id="product_blog_cms" model="khach_hang.product">
+            <field name="name">CMS Quản Lý Cổng Tin Tức</field>
+            <field name="price">7000000</field>
+            <field name="description">Hệ thống quản trị nội dung tối ưu SEO, quy trình kiểm duyệt bài viết nhiều cấp.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">12</field>
+            <field name="stock_alert_threshold">5</field>
+        </record>
+        <record id="product_appointment_booking" model="khach_hang.product">
+            <field name="name">Hệ Thống Đặt Lịch Hẹn Spa &amp; Phòng Khám</field>
+            <field name="price">10000000</field>
+            <field name="description">Phần mềm quản lý lịch hẹn khách hàng, điều phối kỹ thuật viên và nhắc lịch tự động.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">9</field>
+            <field name="stock_alert_threshold">3</field>
+        </record>
+        <record id="product_accounting_software" model="khach_hang.product">
+            <field name="name">Phần Mềm Kế Toán Doanh Nghiệp</field>
+            <field name="price">28000000</field>
+            <field name="description">Phần mềm kế toán chuẩn Thông tư 200/133, báo cáo tài chính và kết nối hóa đơn điện tử.</field>
+            <field name="category_id" ref="category_erp"/>
+            <field name="stock_quantity">3</field>
+            <field name="stock_alert_threshold">2</field>
+        </record>
 
-    <!-- Customers - Khách hàng mua dự án -->
-    <record id="customer_startup_tech" model="khach_hang.customer">
-        <field name="name">Công Ty TNHH Tech Startup</field>
-        <field name="email">contact@techstartup.vn</field>
-        <field name="phone">0901234567</field>
-        <field name="address">123 Đường Lê Lợi, Quận 1, TP.HCM</field>
-        <field name="username">techstartup</field>
-    </record>
-    
-    <record id="customer_restaurant_chain" model="khach_hang.customer">
-        <field name="name">Chuỗi Nhà Hàng Hương Việt</field>
-        <field name="email">info@huongviet.com</field>
-        <field name="phone">0912345678</field>
-        <field name="address">456 Đường Nguyễn Huệ, Quận 1, TP.HCM</field>
-        <field name="username">huongviet</field>
-    </record>
-    
-    <record id="customer_real_estate_company" model="khach_hang.customer">
-        <field name="name">Công Ty Bất Động Sản Vina Land</field>
-        <field name="email">sales@vinaland.vn</field>
-        <field name="phone">0923456789</field>
-        <field name="address">789 Đường Trần Hưng Đạo, Quận 5, TP.HCM</field>
-        <field name="username">vinaland</field>
-    </record>
-    
-    <record id="customer_education_center" model="khach_hang.customer">
-        <field name="name">Trung Tâm Đào Tạo Edu Pro</field>
-        <field name="email">admin@edupro.edu.vn</field>
-        <field name="phone">0934567890</field>
-        <field name="address">321 Đường Võ Văn Tần, Quận 3, TP.HCM</field>
-        <field name="username">edupro</field>
-    </record>
-    
-    <record id="customer_fitness_gym" model="khach_hang.customer">
-        <field name="name">Phòng Gym Fitness Pro</field>
-        <field name="email">contact@fitnesspro.vn</field>
-        <field name="phone">0945678901</field>
-        <field name="address">654 Đường Cách Mạng Tháng 8, Quận 10, TP.HCM</field>
-        <field name="username">fitnesspro</field>
-    </record>
-    
-    <record id="customer_hotel_group" model="khach_hang.customer">
-        <field name="name">Tập Đoàn Khách Sạn Golden</field>
-        <field name="email">booking@goldenhotel.vn</field>
-        <field name="phone">0956789012</field>
-        <field name="address">987 Đường Lý Thường Kiệt, Quận 11, TP.HCM</field>
-        <field name="username">goldenhotel</field>
-    </record>
-    
-    <record id="customer_retail_store" model="khach_hang.customer">
-        <field name="name">Cửa Hàng Bán Lẻ MiniMart</field>
-        <field name="email">manager@minimart.vn</field>
-        <field name="phone">0967890123</field>
-        <field name="address">147 Đường Hai Bà Trưng, Quận 3, TP.HCM</field>
-        <field name="username">minimart</field>
-    </record>
-    
-    <record id="customer_spa_salon" model="khach_hang.customer">
-        <field name="name">Spa &amp; Salon Beauty Queen</field>
-        <field name="email">info@beautyqueen.vn</field>
-        <field name="phone">0978901234</field>
-        <field name="address">258 Đường Điện Biên Phủ, Quận Bình Thạnh, TP.HCM</field>
-        <field name="username">beautyqueen</field>
-    </record>
-    
-    <record id="customer_accounting_firm" model="khach_hang.customer">
-        <field name="name">Công Ty Kế Toán ACC Solutions</field>
-        <field name="email">contact@accsolutions.vn</field>
-        <field name="phone">0989012345</field>
-        <field name="address">369 Đường Xô Viết Nghệ Tĩnh, Quận Bình Thạnh, TP.HCM</field>
-        <field name="username">accsolutions</field>
-    </record>
-    
-    <record id="customer_ecommerce_fashion" model="khach_hang.customer">
-        <field name="name">Shop Thời Trang Online FashionHub</field>
-        <field name="email">support@fashionhub.vn</field>
-        <field name="phone">0990123456</field>
-        <field name="address">741 Đường Phan Văn Trị, Quận Gò Vấp, TP.HCM</field>
-        <field name="username">fashionhub</field>
-    </record>
+        <!-- 3. 10 Khách hàng doanh nghiệp Việt Nam chân thực (kèm nhân viên phụ trách từ QLNS) -->
+        <record id="customer_startup_tech" model="khach_hang.customer">
+            <field name="name">Công ty TNHH Công nghệ Tech Startup Việt Nam</field>
+            <field name="email">lienhe@techstartup.vn</field>
+            <field name="phone">0904218365</field>
+            <field name="address">Số 18 Tôn Thất Thuyết, Quận Cầu Giấy, TP. Hà Nội</field>
+            <field name="username">techstartup</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0004"/>
+        </record>
+        <record id="customer_restaurant_chain" model="khach_hang.customer">
+            <field name="name">Công ty TNHH Ẩm thực Chuỗi Nhà hàng Hương Việt</field>
+            <field name="email">vanhanh@huongvietfood.vn</field>
+            <field name="phone">0913842790</field>
+            <field name="address">Số 86 Lý Thường Kiệt, Quận Hoàn Kiếm, TP. Hà Nội</field>
+            <field name="username">huongviet</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0005"/>
+        </record>
+        <record id="customer_real_estate_company" model="khach_hang.customer">
+            <field name="name">Công ty Cổ phần Bất động sản Vina Land</field>
+            <field name="email">kinhdoanh@vinalandgroup.vn</field>
+            <field name="phone">0908573921</field>
+            <field name="address">Số 215 Nguyễn Văn Hưởng, TP. Thủ Đức, TP. Hồ Chí Minh</field>
+            <field name="username">vinaland</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0004"/>
+        </record>
+        <record id="customer_education_center" model="khach_hang.customer">
+            <field name="name">Trung tâm Đào tạo Quốc tế Edu Pro</field>
+            <field name="email">daotao@edupro.edu.vn</field>
+            <field name="phone">0975381642</field>
+            <field name="address">Số 142 Xuân Thủy, Quận Cầu Giấy, TP. Hà Nội</field>
+            <field name="username">edupro</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0006"/>
+        </record>
+        <record id="customer_fitness_gym" model="khach_hang.customer">
+            <field name="name">Hệ thống Phòng tập Fitness Pro Center</field>
+            <field name="email">cskh@fitnesspro.vn</field>
+            <field name="phone">0938629145</field>
+            <field name="address">Số 302 Nguyễn Chí Thanh, Quận Đống Đa, TP. Hà Nội</field>
+            <field name="username">fitnesspro</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0007"/>
+        </record>
+        <record id="customer_hotel_group" model="khach_hang.customer">
+            <field name="name">Công ty Cổ phần Khách sạn Golden Coast Đà Nẵng</field>
+            <field name="email">datphong@goldencoasthotel.vn</field>
+            <field name="phone">0905814392</field>
+            <field name="address">Số 168 Võ Nguyên Giáp, Quận Sơn Trà, TP. Đà Nẵng</field>
+            <field name="username">goldenhotel</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0005"/>
+        </record>
+        <record id="customer_retail_store" model="khach_hang.customer">
+            <field name="name">Hệ thống Bán lẻ Thực phẩm MiniMart Việt Nam</field>
+            <field name="email">quanly@minimartvn.vn</field>
+            <field name="phone">0964729518</field>
+            <field name="address">Số 54 Lạch Tray, Quận Ngô Quyền, TP. Hải Phòng</field>
+            <field name="username">minimart</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0007"/>
+        </record>
+        <record id="customer_spa_salon" model="khach_hang.customer">
+            <field name="name">Hệ thống Thẩm mỹ &amp; Spa Beauty Queen</field>
+            <field name="email">lienhe@beautyqueenspa.vn</field>
+            <field name="phone">0918463927</field>
+            <field name="address">Số 248 Hai Bà Trưng, Quận 1, TP. Hồ Chí Minh</field>
+            <field name="username">beautyqueen</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0006"/>
+        </record>
+        <record id="customer_accounting_firm" model="khach_hang.customer">
+            <field name="name">Công ty TNHH Dịch vụ Kế toán ACC Solutions</field>
+            <field name="email">tuvan@accsolutions.vn</field>
+            <field name="phone">0983916240</field>
+            <field name="address">Số 75 Điện Biên Phủ, Quận Bình Thạnh, TP. Hồ Chí Minh</field>
+            <field name="username">accsolutions</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0004"/>
+        </record>
+        <record id="customer_ecommerce_fashion" model="khach_hang.customer">
+            <field name="name">Công ty TNHH Thời trang FashionHub Việt Nam</field>
+            <field name="email">hotro@fashionhub.vn</field>
+            <field name="phone">0937518402</field>
+            <field name="address">Số 119 Bà Triệu, Quận Hai Bà Trưng, TP. Hà Nội</field>
+            <field name="username">fashionhub</field>
+            <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0005"/>
+        </record>
 
-    <!-- Orders - Đơn hàng mua dự án -->
-    <record id="order_001" model="khach_hang.order">
-        <field name="name">ORD001</field>
-        <field name="customer_id" ref="customer_ecommerce_fashion"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_ecommerce_fashion')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=15)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d')"/>
-        <field name="state">done</field>
-    </record>
-    
-    <record id="order_002" model="khach_hang.order">
-        <field name="name">ORD002</field>
-        <field name="customer_id" ref="customer_restaurant_chain"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_restaurant_website'), ref('product_pos_system')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=12)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
-        <field name="state">done</field>
-    </record>
-    
-    <record id="order_003" model="khach_hang.order">
-        <field name="name">ORD003</field>
-        <field name="customer_id" ref="customer_real_estate_company"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_real_estate_portal')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=5)).strftime('%Y-%m-%d')"/>
-        <field name="state">shipping</field>
-    </record>
-    
-    <record id="order_004" model="khach_hang.order">
-        <field name="name">ORD004</field>
-        <field name="customer_id" ref="customer_education_center"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_learning_platform')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=8)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=7)).strftime('%Y-%m-%d')"/>
-        <field name="state">confirmed</field>
-    </record>
-    
-    <record id="order_005" model="khach_hang.order">
-        <field name="name">ORD005</field>
-        <field name="customer_id" ref="customer_fitness_gym"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_fitness_app')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d')"/>
-        <field name="state">confirmed</field>
-    </record>
-    
-    <record id="order_006" model="khach_hang.order">
-        <field name="name">ORD006</field>
-        <field name="customer_id" ref="customer_hotel_group"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_hotel_booking')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=12)).strftime('%Y-%m-%d')"/>
-        <field name="state">confirmed</field>
-    </record>
-    
-    <record id="order_007" model="khach_hang.order">
-        <field name="name">ORD007</field>
-        <field name="customer_id" ref="customer_startup_tech"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_food_delivery_app')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=3)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=15)).strftime('%Y-%m-%d')"/>
-        <field name="state">draft</field>
-    </record>
-    
-    <record id="order_008" model="khach_hang.order">
-        <field name="name">ORD008</field>
-        <field name="customer_id" ref="customer_retail_store"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_inventory_erp'), ref('product_pos_system')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=14)).strftime('%Y-%m-%d')"/>
-        <field name="state">draft</field>
-    </record>
-    
-    <record id="order_009" model="khach_hang.order">
-        <field name="name">ORD009</field>
-        <field name="customer_id" ref="customer_spa_salon"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_appointment_booking')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=8)).strftime('%Y-%m-%d')"/>
-        <field name="state">draft</field>
-    </record>
-    
-    <record id="order_010" model="khach_hang.order">
-        <field name="name">ORD010</field>
-        <field name="customer_id" ref="customer_accounting_firm"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_accounting_software')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=20)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
-        <field name="state">done</field>
-    </record>
-    
-    <record id="order_011" model="khach_hang.order">
-        <field name="name">ORD011</field>
-        <field name="customer_id" ref="customer_startup_tech"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_crm_system'), ref('product_task_management')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=7)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=3)).strftime('%Y-%m-%d')"/>
-        <field name="state">shipping</field>
-    </record>
-    
-    <record id="order_012" model="khach_hang.order">
-        <field name="name">ORD012</field>
-        <field name="customer_id" ref="customer_education_center"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_blog_cms')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=18)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() - timedelta(days=8)).strftime('%Y-%m-%d')"/>
-        <field name="state">done</field>
-    </record>
-    
-    <record id="order_013" model="khach_hang.order">
-        <field name="name">ORD013</field>
-        <field name="customer_id" ref="customer_startup_tech"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_social_network')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=20)).strftime('%Y-%m-%d')"/>
-        <field name="state">confirmed</field>
-    </record>
-    
-    <record id="order_014" model="khach_hang.order">
-        <field name="name">ORD014</field>
-        <field name="customer_id" ref="customer_restaurant_chain"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_food_delivery_app')])]"/>
-        <field name="date_order" eval="(DateTime.now() - timedelta(days=25)).strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() - timedelta(days=15)).strftime('%Y-%m-%d')"/>
-        <field name="state">cancel</field>
-    </record>
-    
-    <record id="order_015" model="khach_hang.order">
-        <field name="name">ORD015</field>
-        <field name="customer_id" ref="customer_hotel_group"/>
-        <field name="product_ids" eval="[(6, 0, [ref('product_crm_system')])]"/>
-        <field name="date_order" eval="DateTime.now().strftime('%Y-%m-%d %H:%M:%S')"/>
-        <field name="delivery_date" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d')"/>
-        <field name="state">draft</field>
-    </record>
+        <!-- Đặt mật khẩu mặc định '123456' cho các tài khoản khách hàng mẫu trên Web Portal -->
+        <function model="khach_hang.customer" name="set_password">
+            <value eval="[ref('customer_startup_tech')]"/>
+            <value>123456</value>
+        </function>
+        <function model="khach_hang.customer" name="set_password">
+            <value eval="[ref('customer_restaurant_chain')]"/>
+            <value>123456</value>
+        </function>
+        <function model="khach_hang.customer" name="set_password">
+            <value eval="[ref('customer_real_estate_company')]"/>
+            <value>123456</value>
+        </function>
+        <function model="khach_hang.customer" name="set_password">
+            <value eval="[ref('customer_ecommerce_fashion')]"/>
+            <value>123456</value>
+        </function>
 
+        <!-- 4. 15 Đơn hàng có chi tiết dòng sản phẩm & nhân viên phụ trách -->
+        <record id="order_001" model="khach_hang.order">
+            <field name="name">ORD001</field>
+            <field name="customer_id" ref="customer_ecommerce_fashion"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="product_ids" eval="[Command.set([ref('product_ecommerce_fashion')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_ecommerce_fashion'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=25)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="van_ban_di_id" ref="quan_ly_van_ban.vbdi_01"/>
+            <field name="state">done</field>
+        </record>
+        <record id="order_002" model="khach_hang.order">
+            <field name="name">ORD002</field>
+            <field name="customer_id" ref="customer_restaurant_chain"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="product_ids" eval="[Command.set([ref('product_restaurant_website'), ref('product_pos_system')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_restaurant_website'), 'quantity': 1}), Command.create({'product_id': ref('product_pos_system'), 'quantity': 2})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=20)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="van_ban_di_id" ref="quan_ly_van_ban.vbdi_02"/>
+            <field name="state">done</field>
+        </record>
+        <record id="order_003" model="khach_hang.order">
+            <field name="name">ORD003</field>
+            <field name="customer_id" ref="customer_real_estate_company"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="product_ids" eval="[Command.set([ref('product_real_estate_portal')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_real_estate_portal'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=12)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">shipping</field>
+        </record>
+        <record id="order_004" model="khach_hang.order">
+            <field name="name">ORD004</field>
+            <field name="customer_id" ref="customer_education_center"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0006"/>
+            <field name="product_ids" eval="[Command.set([ref('product_learning_platform')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_learning_platform'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=7)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="van_ban_di_id" ref="quan_ly_van_ban.vbdi_04"/>
+            <field name="state">confirmed</field>
+        </record>
+        <record id="order_005" model="khach_hang.order">
+            <field name="name">ORD005</field>
+            <field name="customer_id" ref="customer_fitness_gym"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0007"/>
+            <field name="product_ids" eval="[Command.set([ref('product_fitness_app')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_fitness_app'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=8)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">confirmed</field>
+        </record>
+        <record id="order_006" model="khach_hang.order">
+            <field name="name">ORD006</field>
+            <field name="customer_id" ref="customer_hotel_group"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="product_ids" eval="[Command.set([ref('product_hotel_booking')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_hotel_booking'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=12)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">confirmed</field>
+        </record>
+        <record id="order_007" model="khach_hang.order">
+            <field name="name">ORD007</field>
+            <field name="customer_id" ref="customer_startup_tech"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="product_ids" eval="[Command.set([ref('product_food_delivery_app')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_food_delivery_app'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=3)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=15)).strftime('%Y-%m-%d')"/>
+            <field name="state">draft</field>
+        </record>
+        <record id="order_008" model="khach_hang.order">
+            <field name="name">ORD008</field>
+            <field name="customer_id" ref="customer_retail_store"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0007"/>
+            <field name="product_ids" eval="[Command.set([ref('product_inventory_erp'), ref('product_pos_system')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_inventory_erp'), 'quantity': 1}), Command.create({'product_id': ref('product_pos_system'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=14)).strftime('%Y-%m-%d')"/>
+            <field name="state">draft</field>
+        </record>
+        <record id="order_009" model="khach_hang.order">
+            <field name="name">ORD009</field>
+            <field name="customer_id" ref="customer_spa_salon"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0006"/>
+            <field name="product_ids" eval="[Command.set([ref('product_appointment_booking')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_appointment_booking'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=8)).strftime('%Y-%m-%d')"/>
+            <field name="state">draft</field>
+        </record>
+        <record id="order_010" model="khach_hang.order">
+            <field name="name">ORD010</field>
+            <field name="customer_id" ref="customer_accounting_firm"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="product_ids" eval="[Command.set([ref('product_accounting_software')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_accounting_software'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=45)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() - timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">done</field>
+        </record>
+        <record id="order_011" model="khach_hang.order">
+            <field name="name">ORD011</field>
+            <field name="customer_id" ref="customer_startup_tech"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="product_ids" eval="[Command.set([ref('product_crm_system'), ref('product_task_management')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_crm_system'), 'quantity': 1}), Command.create({'product_id': ref('product_task_management'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=7)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=3)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">shipping</field>
+        </record>
+        <record id="order_012" model="khach_hang.order">
+            <field name="name">ORD012</field>
+            <field name="customer_id" ref="customer_education_center"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0006"/>
+            <field name="product_ids" eval="[Command.set([ref('product_blog_cms')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_blog_cms'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=75)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() - timedelta(days=60)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">done</field>
+        </record>
+        <record id="order_013" model="khach_hang.order">
+            <field name="name">ORD013</field>
+            <field name="customer_id" ref="customer_startup_tech"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="product_ids" eval="[Command.set([ref('product_social_network')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_social_network'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=20)).strftime('%Y-%m-%d')"/>
+            <field name="stock_deducted" eval="True"/>
+            <field name="state">confirmed</field>
+        </record>
+        <record id="order_014" model="khach_hang.order">
+            <field name="name">ORD014</field>
+            <field name="customer_id" ref="customer_spa_salon"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0006"/>
+            <field name="product_ids" eval="[Command.set([ref('product_food_delivery_app')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_food_delivery_app'), 'quantity': 1})]"/>
+            <field name="date_order" eval="(DateTime.now() - timedelta(days=40)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() - timedelta(days=25)).strftime('%Y-%m-%d')"/>
+            <field name="state">cancel</field>
+        </record>
+        <record id="order_015" model="khach_hang.order">
+            <field name="name">ORD015</field>
+            <field name="customer_id" ref="customer_hotel_group"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="product_ids" eval="[Command.set([ref('product_crm_system')])]"/>
+            <field name="order_line_ids" eval="[Command.create({'product_id': ref('product_crm_system'), 'quantity': 1})]"/>
+            <field name="date_order" eval="DateTime.now().strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="delivery_date" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="state">draft</field>
+        </record>
+
+        <!-- 5. 10 Hóa đơn công nợ (Đã thu, Chưa thu, Quá hạn) -->
+        <record id="inv_001" model="khach_hang.invoice">
+            <field name="name">INV-ORD001</field>
+            <field name="order_id" ref="order_001"/>
+            <field name="customer_id" ref="customer_ecommerce_fashion"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="amount_total">15000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=24)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() - timedelta(days=9)).strftime('%Y-%m-%d')"/>
+            <field name="paid_date" eval="(DateTime.now() - timedelta(days=12)).strftime('%Y-%m-%d')"/>
+            <field name="state">paid</field>
+        </record>
+        <record id="inv_002" model="khach_hang.invoice">
+            <field name="name">INV-ORD002</field>
+            <field name="order_id" ref="order_002"/>
+            <field name="customer_id" ref="customer_restaurant_chain"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="amount_total">36000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=19)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d')"/>
+            <field name="paid_date" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d')"/>
+            <field name="state">paid</field>
+        </record>
+        <record id="inv_003" model="khach_hang.invoice">
+            <field name="name">INV-ORD003</field>
+            <field name="order_id" ref="order_003"/>
+            <field name="customer_id" ref="customer_real_estate_company"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="amount_total">20000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=12)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() + timedelta(days=3)).strftime('%Y-%m-%d')"/>
+            <field name="state">unpaid</field>
+        </record>
+        <record id="inv_004" model="khach_hang.invoice">
+            <field name="name">INV-ORD004</field>
+            <field name="order_id" ref="order_004"/>
+            <field name="customer_id" ref="customer_education_center"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0006"/>
+            <field name="amount_total">25000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() + timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="state">unpaid</field>
+        </record>
+        <record id="inv_005" model="khach_hang.invoice">
+            <field name="name">INV-ORD005</field>
+            <field name="order_id" ref="order_005"/>
+            <field name="customer_id" ref="customer_fitness_gym"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0007"/>
+            <field name="amount_total">12000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=22)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() - timedelta(days=7)).strftime('%Y-%m-%d')"/>
+            <field name="state">overdue</field>
+        </record>
+        <record id="inv_006" model="khach_hang.invoice">
+            <field name="name">INV-ORD006</field>
+            <field name="order_id" ref="order_006"/>
+            <field name="customer_id" ref="customer_hotel_group"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0005"/>
+            <field name="amount_total">16000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() + timedelta(days=9)).strftime('%Y-%m-%d')"/>
+            <field name="state">unpaid</field>
+        </record>
+        <record id="inv_010" model="khach_hang.invoice">
+            <field name="name">INV-ORD010</field>
+            <field name="order_id" ref="order_010"/>
+            <field name="customer_id" ref="customer_accounting_firm"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="amount_total">28000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=44)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() - timedelta(days=29)).strftime('%Y-%m-%d')"/>
+            <field name="paid_date" eval="(DateTime.now() - timedelta(days=30)).strftime('%Y-%m-%d')"/>
+            <field name="state">paid</field>
+        </record>
+        <record id="inv_011" model="khach_hang.invoice">
+            <field name="name">INV-ORD011</field>
+            <field name="order_id" ref="order_011"/>
+            <field name="customer_id" ref="customer_startup_tech"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="amount_total">27000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=7)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() + timedelta(days=8)).strftime('%Y-%m-%d')"/>
+            <field name="state">unpaid</field>
+        </record>
+        <record id="inv_012" model="khach_hang.invoice">
+            <field name="name">INV-ORD012</field>
+            <field name="order_id" ref="order_012"/>
+            <field name="customer_id" ref="customer_education_center"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0006"/>
+            <field name="amount_total">7000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=74)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() - timedelta(days=59)).strftime('%Y-%m-%d')"/>
+            <field name="paid_date" eval="(DateTime.now() - timedelta(days=61)).strftime('%Y-%m-%d')"/>
+            <field name="state">paid</field>
+        </record>
+        <record id="inv_013" model="khach_hang.invoice">
+            <field name="name">INV-ORD013</field>
+            <field name="order_id" ref="order_013"/>
+            <field name="customer_id" ref="customer_startup_tech"/>
+            <field name="salesperson_id" ref="nhan_su.nv_0004"/>
+            <field name="amount_total">30000000</field>
+            <field name="invoice_date" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d')"/>
+            <field name="due_date" eval="(DateTime.now() + timedelta(days=11)).strftime('%Y-%m-%d')"/>
+            <field name="state">unpaid</field>
+        </record>
+
+        <!-- 6. 8 Phản hồi khách hàng (đã phân tích cảm xúc mẫu) -->
+        <record id="fb_01" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_ecommerce_fashion"/>
+            <field name="question">Website thời trang chạy rất mượt, tốc độ tải trang nhanh và đội kỹ thuật hỗ trợ nhiệt tình.</field>
+            <field name="supporter" ref="nhan_su.user_nv0002"/>
+            <field name="answer">Cảm ơn quý công ty FashionHub đã tin tưởng đồng hành cùng DaiNam Digital Solutions!</field>
+            <field name="sentiment">positive</field>
+            <field name="sentiment_score">0.92</field>
+            <field name="sentiment_reason">Khách hàng đánh giá cao tốc độ hệ thống và thái độ hỗ trợ.</field>
+        </record>
+        <record id="fb_02" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_restaurant_chain"/>
+            <field name="question">Hệ thống POS in hóa đơn ổn định, đề xuất bổ sung thêm báo cáo doanh thu theo ca làm việc.</field>
+            <field name="supporter" ref="nhan_su.user_nv0002"/>
+            <field name="answer">Đội ngũ kỹ thuật đã ghi nhận yêu cầu và sẽ cập nhật trong bản nâng cấp cuối tháng này.</field>
+            <field name="sentiment">positive</field>
+            <field name="sentiment_score">0.78</field>
+            <field name="sentiment_reason">Hài lòng về độ ổn định và có đóng góp tích cực.</field>
+        </record>
+        <record id="fb_03" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_spa_salon"/>
+            <field name="question">Tiến độ phản hồi báo giá hơi chậm, chúng tôi cần chốt sớm kế hoạch triển khai hệ thống đặt lịch trước tuần sau.</field>
+            <field name="supporter" ref="nhan_su.user_nv0001"/>
+            <field name="answer">Xin lỗi quý khách về sự chậm trễ, chuyên viên phụ trách đã gửi lại lộ trình chi tiết qua email.</field>
+            <field name="sentiment">negative</field>
+            <field name="sentiment_score">-0.75</field>
+            <field name="sentiment_reason">Khách hàng không hài lòng về tốc độ phản hồi báo giá.</field>
+        </record>
+        <record id="fb_04" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_spa_salon"/>
+            <field name="question">Đơn hàng ứng dụng giao nhận trước đó bị hủy do chưa thống nhất được thời gian bàn giao.</field>
+            <field name="sentiment">negative</field>
+            <field name="sentiment_score">-0.82</field>
+            <field name="sentiment_reason">Phàn nàn về lịch bàn giao dẫn tới hủy đơn cũ.</field>
+        </record>
+        <record id="fb_05" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_education_center"/>
+            <field name="question">Khi nào hoàn thành tính năng xuất chứng chỉ PDF hàng loạt cho học viên trên hệ thống LMS?</field>
+            <field name="supporter" ref="nhan_su.user_nv0002"/>
+            <field name="answer">Tính năng đang trong giai đoạn kiểm thử UAT và dự kiến bàn giao vào thứ Sáu tuần này.</field>
+            <field name="sentiment">neutral</field>
+            <field name="sentiment_score">0.05</field>
+            <field name="sentiment_reason">Câu hỏi kiểm tra tiến độ trung tính.</field>
+        </record>
+        <record id="fb_06" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_accounting_firm"/>
+            <field name="question">Phần mềm kế toán đối chiếu công nợ rõ ràng, kế toán viên dễ làm quen chỉ sau 2 buổi hướng dẫn.</field>
+            <field name="supporter" ref="nhan_su.user_nv0001"/>
+            <field name="answer">Cảm ơn ACC Solutions đã phản hồi tích cực!</field>
+            <field name="sentiment">positive</field>
+            <field name="sentiment_score">0.88</field>
+            <field name="sentiment_reason">Đánh giá tốt về tính dễ sử dụng và đào tạo.</field>
+        </record>
+        <record id="fb_07" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_fitness_gym"/>
+            <field name="question">Ứng dụng hội viên có một số lỗi hiển thị thông báo trên iOS 18, mong sớm khắc phục.</field>
+            <field name="sentiment">negative</field>
+            <field name="sentiment_score">-0.55</field>
+            <field name="sentiment_reason">Báo lỗi kỹ thuật cần khắc phục sớm trên iOS.</field>
+        </record>
+        <record id="fb_08" model="khach_hang.feedback">
+            <field name="customer_id" ref="customer_hotel_group"/>
+            <field name="question">Cần tư vấn thêm gói kết nối kênh đặt phòng Booking.com và Agoda vào website khách sạn.</field>
+            <field name="sentiment">neutral</field>
+            <field name="sentiment_score">0.15</field>
+            <field name="sentiment_reason">Nhu cầu hỏi thêm thông tin mở rộng tính năng.</field>
+        </record>
+
+        <!-- 7. 6 Khách hàng tiềm năng chân thực -->
+        <record id="lead_01" model="khach_hang.potential_customer">
+            <field name="name">Công ty Cổ phần Logistics Hải Âu</field>
+            <field name="product_type">software</field>
+            <field name="contact_info">minh.tran@haiaulogistics.vn</field>
+            <field name="source">referral</field>
+            <field name="interest_level">high</field>
+            <field name="contact_date" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
+            <field name="potential_value">65000000</field>
+            <field name="notes">Quan tâm giải pháp ERP quản lý kho bãi và điều phối đội xe vận tải Bắc - Nam.</field>
+        </record>
+        <record id="lead_02" model="khach_hang.potential_customer">
+            <field name="name">Hệ thống Nha khoa Quốc tế Việt Đức</field>
+            <field name="product_type">software</field>
+            <field name="contact_info">0912485930</field>
+            <field name="source">advertising</field>
+            <field name="interest_level">high</field>
+            <field name="contact_date" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d')"/>
+            <field name="potential_value">38000000</field>
+            <field name="notes">Cần hệ thống đặt lịch khám, quản lý hồ sơ bệnh án điện tử và CRM nhắc lịch tái khám.</field>
+        </record>
+        <record id="lead_03" model="khach_hang.potential_customer">
+            <field name="name">Công ty TNHH Nội thất Hòa Phát Home</field>
+            <field name="product_type">software</field>
+            <field name="contact_info">kinhdoanh@hoaphathome.vn</field>
+            <field name="source">self_search</field>
+            <field name="interest_level">medium</field>
+            <field name="contact_date" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d')"/>
+            <field name="potential_value">42000000</field>
+            <field name="notes">Tìm hiểu website thương mại điện tử có tính năng xem sản phẩm 3D và đặt hàng theo kích thước.</field>
+        </record>
+        <record id="lead_04" model="khach_hang.potential_customer">
+            <field name="name">Công ty Cổ phần Nông sản Sạch Tây Nguyên</field>
+            <field name="product_type">food</field>
+            <field name="contact_info">0984619205</field>
+            <field name="source">referral</field>
+            <field name="interest_level">medium</field>
+            <field name="contact_date" eval="(DateTime.now() - timedelta(days=9)).strftime('%Y-%m-%d')"/>
+            <field name="potential_value">28000000</field>
+            <field name="notes">Nhu cầu quản lý truy xuất nguồn gốc nông sản và phân phối đại lý toàn quốc.</field>
+        </record>
+        <record id="lead_05" model="khach_hang.potential_customer">
+            <field name="name">Chuỗi Cửa hàng Thời trang Nam Aristino Studio</field>
+            <field name="product_type">clothing</field>
+            <field name="contact_info">vanhanh@aristinostudio.vn</field>
+            <field name="source">advertising</field>
+            <field name="interest_level">high</field>
+            <field name="contact_date" eval="(DateTime.now() - timedelta(days=1)).strftime('%Y-%m-%d')"/>
+            <field name="potential_value">52000000</field>
+            <field name="notes">Đề xuất tích hợp POS 12 showroom với kho trung tâm và chương trình tích điểm thành viên.</field>
+        </record>
+        <record id="lead_06" model="khach_hang.potential_customer">
+            <field name="name">Công ty TNHH Thiết bị Điện tử Ánh Dương</field>
+            <field name="product_type">electronics</field>
+            <field name="contact_info">0903751846</field>
+            <field name="source">self_search</field>
+            <field name="interest_level">low</field>
+            <field name="contact_date" eval="(DateTime.now() - timedelta(days=14)).strftime('%Y-%m-%d')"/>
+            <field name="potential_value">18000000</field>
+            <field name="notes">Tham khảo phần mềm quản lý bảo hành điện tử bằng mã QR.</field>
+        </record>
+
+        <!-- 8. 8 Hoạt động chăm sóc khách hàng -->
+        <record id="care_01" model="khach_hang.care_activity">
+            <field name="customer_id" ref="customer_ecommerce_fashion"/>
+            <field name="nhan_vien_id" ref="nhan_su.nv_0005"/>
+            <field name="care_date" eval="(DateTime.now() - timedelta(days=8)).strftime('%Y-%m-%d')"/>
+            <field name="contact_method">phone</field>
+            <field name="notes">Gọi điện kiểm tra vận hành website sau bàn giao, khách hàng hài lòng 100%.</field>
+        </record>
+        <record id="care_02" model="khach_hang.care_activity">
+            <field name="customer_id" ref="customer_restaurant_chain"/>
+            <field name="nhan_vien_id" ref="nhan_su.nv_0009"/>
+            <field name="care_date" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="contact_method">direct</field>
+            <field name="notes">Đến trực tiếp chi nhánh Lý Thường Kiệt đào tạo nhân viên thu ngân dùng máy in bill POS.</field>
+        </record>
+        <record id="care_03" model="khach_hang.care_activity">
+            <field name="customer_id" ref="customer_real_estate_company"/>
+            <field name="nhan_vien_id" ref="nhan_su.nv_0004"/>
+            <field name="care_date" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d')"/>
+            <field name="contact_method">email</field>
+            <field name="notes">Gửi tài liệu demo giai đoạn 2 Portal Bất động sản và lịch họp kỹ thuật.</field>
+        </record>
+        <record id="care_04" model="khach_hang.care_activity">
+            <field name="customer_id" ref="customer_spa_salon"/>
+            <field name="nhan_vien_id" ref="nhan_su.nv_0006"/>
+            <field name="care_date" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
+            <field name="contact_method">phone</field>
+            <field name="notes">Liên hệ xin lỗi về tiến độ báo giá và đề xuất gói ưu đãi bảo trì 6 tháng cho hệ thống đặt lịch.</field>
+        </record>
+        <record id="care_05" model="khach_hang.care_activity">
+            <field name="customer_id" ref="customer_startup_tech"/>
+            <field name="nhan_vien_id" ref="nhan_su.nv_0004"/>
+            <field name="care_date" eval="(DateTime.now() - timedelta(days=3)).strftime('%Y-%m-%d')"/>
+            <field name="contact_method">direct</field>
+            <field name="notes">Họp thống nhất yêu cầu kỹ thuật cho dự án CRM và Mạng xã hội nội bộ.</field>
+        </record>
+        <record id="care_06" model="khach_hang.care_activity">
+            <field name="customer_id" ref="customer_fitness_gym"/>
+            <field name="nhan_vien_id" ref="nhan_su.nv_0007"/>
+            <field name="care_date" eval="(DateTime.now() - timedelta(days=1)).strftime('%Y-%m-%d')"/>
+            <field name="contact_method">email</field>
+            <field name="notes">Gửi bản cập nhật vá lỗi hiển thị thông báo trên iOS 18 và nhắc thanh toán hóa đơn INV-ORD005.</field>
+        </record>
+
+        <!-- Tự động tính điểm Churn Risk cho 10 khách hàng mẫu ngay sau khi nạp dữ liệu -->
+        <function model="khach_hang.customer" name="_cron_compute_churn_risk"/>
+    </data>
 </odoo>

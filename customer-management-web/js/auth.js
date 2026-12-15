@@ -34,7 +34,7 @@ class AuthService {
         localStorage.removeItem(this.userKey);
     }
 
-    // API request for Odoo type='json' endpoints
+    // API request for REST/JSON endpoints
     async authRequest(endpoint, data = null) {
         const headers = {
             'Content-Type': 'application/json',
@@ -51,18 +51,19 @@ class AuthService {
             headers,
             body: JSON.stringify(data || {})
         });
-        
-        const result = await response.json();
-        
-        // Odoo type='json' wraps response in 'result' key
-        if (result.error) {
-            return { 
-                success: false, 
-                error: result.error.data?.message || result.error.message || 'Có lỗi xảy ra' 
+
+        const result = await response.json().catch(() => ({}));
+        if (result.error && typeof result.error === 'object') {
+            return {
+                success: false,
+                error: result.error.data?.message || result.error.message || 'Có lỗi xảy ra'
             };
         }
-        
-        return result.result || result;
+        const payload = result.result !== undefined ? result.result : result;
+        if (!response.ok && payload.success !== false) {
+            return { success: false, error: payload.error || `HTTP ${response.status}` };
+        }
+        return payload;
     }
 
     // Register new customer
@@ -190,7 +191,7 @@ function updateAuthUI() {
         if (userBtn) {
             userBtn.innerHTML = `
                 <i class="fas fa-user-circle"></i>
-                <span class="user-name">${user.name.split(' ')[0]}</span>
+                <span class="user-name">${escapeHtml((user.name || '').split(' ')[0])}</span>
             `;
             userBtn.onclick = function(e) {
                 e.preventDefault();
@@ -208,8 +209,8 @@ function updateAuthUI() {
                 <div class="dropdown-header">
                     <i class="fas fa-user-circle"></i>
                     <div>
-                        <strong>${user.name}</strong>
-                        <small>@${user.username}</small>
+                        <strong>${escapeHtml(user.name)}</strong>
+                        <small>@${escapeHtml(user.username)}</small>
                     </div>
                 </div>
                 <div class="dropdown-divider"></div>

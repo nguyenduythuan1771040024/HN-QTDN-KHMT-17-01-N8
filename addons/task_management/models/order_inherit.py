@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-from odoo import models, fields, api
-import logging
 from datetime import date
+import logging
+from odoo import models, fields, api
 
 _logger = logging.getLogger(__name__)
 
@@ -58,17 +58,26 @@ class OrderTaskIntegration(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         orders = super().create(vals_list)
+        if self.env.context.get('install_mode') or self.env.context.get('skip_auto_task'):
+            return orders
         Task = self.env['task.management.task']
+        today = date.today()
         for order in orders:
             nv = order.salesperson_id or self._find_available_nhan_vien()
             if nv and not order.salesperson_id:
                 order.salesperson_id = nv.id
+            start_dt = min(today, order.delivery_date) if order.delivery_date else today
             Task.create({
                 'name': f"Xử lý đơn hàng: {order.name}",
-                'description': f"<p>Đơn hàng <b>{order.name}</b> — Khách hàng: {order.customer_id.name if order.customer_id else 'N/A'} — Tổng: {order.total_amount:,.0f} ₫</p>",
+                'description': (
+                    f"<p>Đơn hàng <b>{order.name}</b> — Khách hàng: "
+                    f"{order.customer_id.name if order.customer_id else 'N/A'} — "
+                    f"Tổng: {order.total_amount:,.0f} ₫</p>"
+                ),
                 'partner_id': order.customer_id.id if order.customer_id else False,
                 'order_id': order.id,
                 'nhan_vien_id': nv.id if nv else False,
+                'start_date': start_dt,
                 'deadline': order.delivery_date,
                 'priority': self._suggest_priority(order),
                 'state': 'todo',

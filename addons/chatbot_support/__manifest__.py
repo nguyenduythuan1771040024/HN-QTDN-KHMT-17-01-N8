@@ -16,7 +16,7 @@
     'version': '1.0',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'customer_management'],
+    'depends': ['base', 'mail', 'customer_management', 'task_management'],
     
     'data': [
         'security/ir.access.csv',

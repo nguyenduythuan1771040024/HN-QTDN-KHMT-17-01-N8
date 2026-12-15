@@ -4,10 +4,11 @@
     'category': 'Tools',
     'summary': 'Chatbot AI & OCR tích hợp Odoo 20 (Tool Calling, Biểu đồ, Xuất Excel, OCR-to-Record)',
     'author': 'FIT-DNU',
-    'depends': ['base', 'web', 'nhan_su', 'quan_ly_van_ban', 'ai_governance'],
+    'depends': ['base', 'base_setup', 'web', 'nhan_su', 'quan_ly_van_ban', 'ai_governance'],
     'data': [
         'security/ir.access.csv',
         'views/ai_assistant_views.xml',
+        'views/res_config_settings_view.xml',
     ],
     'assets': {
         'web.assets_backend': [

@@ -1,11 +1,5 @@
-#!/bin/bash
-
-# Install dependencies if needed
-if [ ! -d "node_modules" ]; then
-    echo "Installing dependencies..."
-    npm install
-fi
-
-# Start proxy server
-echo "Starting proxy server..."
-npm start
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+echo "Starting customer-management-web proxy server on http://localhost:${WEB_PORT:-3000}..."
+exec python3 py_proxy.py

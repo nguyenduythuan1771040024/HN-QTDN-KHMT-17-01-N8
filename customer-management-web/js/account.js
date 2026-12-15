@@ -97,28 +97,28 @@ async function loadOrders() {
             <div class="order-item">
                 <div class="order-header">
                     <div class="order-info">
-                        <h4>${order.name}</h4>
+                        <h4>${escapeHtml(order.name)}</h4>
                         <span class="order-date">
                             <i class="fas fa-calendar"></i>
-                            ${formatDate(order.date_order)}
+                            ${escapeHtml(formatDate(order.date_order))}
                         </span>
                     </div>
-                    <span class="order-status ${getStatusClass(order.state)}">
-                        ${getStatusText(order.state)}
+                    <span class="order-status ${escapeHtml(getStatusClass(order.state))}">
+                        ${escapeHtml(getStatusText(order.state))}
                     </span>
                 </div>
                 <div class="order-products">
-                    ${order.products.map(p => `
+                    ${(order.products || []).map(p => `
                         <div class="order-product">
-                            <span class="product-name">${p.name}</span>
-                            <span class="product-price">${formatPrice(p.price)}</span>
+                            <span class="product-name">${escapeHtml(p.name)}${p.quantity > 1 ? ` (x${Number(p.quantity)})` : ''}</span>
+                            <span class="product-price">${formatPrice(p.subtotal || p.price)}</span>
                         </div>
                     `).join('')}
                 </div>
                 <div class="order-footer">
                     <div class="order-delivery" ${order.delivery_date ? '' : 'style="visibility:hidden"'}>
                         <i class="fas fa-truck"></i>
-                        Dự kiến giao: ${order.delivery_date ? formatDate(order.delivery_date) : 'N/A'}
+                        Dự kiến giao: ${order.delivery_date ? escapeHtml(formatDate(order.delivery_date)) : 'N/A'}
                     </div>
                     <div class="order-total">
                         Tổng: <strong>${formatPrice(order.total_amount)}</strong>

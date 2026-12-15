@@ -46,10 +46,12 @@ class ChatbotConversation(models.Model):
     @api.depends('partner_id', 'create_date')
     def _compute_name(self):
         for record in self:
+            dt = record.create_date or record.start_time or fields.Datetime.now()
+            dt_str = dt.strftime('%d/%m/%Y %H:%M')
             if record.partner_id:
-                record.name = f"Chat với {record.partner_id.name} - {record.create_date.strftime('%d/%m/%Y %H:%M')}"
+                record.name = f"Chat với {record.partner_id.name} - {dt_str}"
             else:
-                record.name = f"Chat khách vãng lai - {record.create_date.strftime('%d/%m/%Y %H:%M')}"
+                record.name = f"Chat khách vãng lai - {dt_str}"
     
     @api.depends('message_ids')
     def _compute_message_count(self):
@@ -165,5 +167,3 @@ class ChatbotMessage(models.Model):
         default=False,
         help='True nếu đã được [F9] xử lý → tạo KB draft'
     )
-
-    create_date = fields.Datetime(string='Thời gian', default=fields.Datetime.now, required=True)

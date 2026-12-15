@@ -316,14 +316,33 @@ class AiToolRegistry(models.AbstractModel):
     def _tool_get_churn_insights(self, side_effects):
         if 'khach_hang.customer' not in self.env:
             return {'error': 'Module customer_management chưa cài.'}
+        guard = self.env['ai.security.guard']
         Cust = self.env['khach_hang.customer']
         high_risk = Cust.search([('churn_risk_label', 'in', ('high', 'medium'))], limit=15)
-        fb = self.env['khach_hang.feedback'].search([], limit=10)
+        fb = self.env['khach_hang.feedback'].search([], order='id desc', limit=10)
         return {
             'total_customers': Cust.search_count([]),
             'at_risk_count': len(high_risk),
-            'at_risk_customers': [{'name': c.name, 'risk': c.churn_risk_label} for c in high_risk],
-            'recent_feedbacks': [{'customer': f.customer_id.name, 'rating': f.rating, 'comment': (f.comment or '')[:100]} for f in fb],
+            'at_risk_customers': [
+                guard.redact_record_dict({
+                    'name': c.name,
+                    'phone': c.phone or '',
+                    'email': c.email or '',
+                    'risk': c.churn_risk_label,
+                    'score': c.churn_risk_score,
+                    'reason': c.churn_reason or '',
+                })
+                for c in high_risk
+            ],
+            'recent_feedbacks': [
+                {
+                    'customer': f.customer_id.name,
+                    'sentiment': f.sentiment or 'neutral',
+                    'sentiment_score': f.sentiment_score or 0.0,
+                    'question': (f.question or '')[:120],
+                }
+                for f in fb
+            ],
         }
 
     def _tool_prepare_ocr_record(self, args, side_effects):

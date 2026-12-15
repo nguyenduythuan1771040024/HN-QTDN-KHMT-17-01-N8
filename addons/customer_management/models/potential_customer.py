@@ -1,16 +1,18 @@
-from odoo import models, fields, api
+from odoo import models, fields
+
 
 class PotentialCustomer(models.Model):
     _name = 'khach_hang.potential_customer'
     _description = 'Khách Hàng Tiềm Năng'
-    _order = 'contact_date desc'  # Sắp xếp theo ngày liên hệ gần nhất
+    _order = 'contact_date desc, id desc'
 
     name = fields.Char(string='Tên', required=True)
     product_type = fields.Selection([
         ('electronics', 'Điện Tử'),
         ('clothing', 'Quần Áo'),
         ('food', 'Thực Phẩm'),
-    ], string='Loại Mặt Hàng')
+        ('software', 'Phần Mềm / Chuyển Đổi Số'),
+    ], string='Loại Mặt Hàng', default='software')
     contact_info = fields.Char(string='Thông Tin Liên Hệ')
     source = fields.Selection([
         ('advertising', 'Quảng Cáo'),
@@ -27,21 +29,24 @@ class PotentialCustomer(models.Model):
     potential_value = fields.Float(string='Giá Trị Tiềm Năng', default=0.0)
 
     def action_convert_to_customer(self):
-        """Chuyển đổi khách hàng tiềm năng thành khách hàng chính thức"""
+        """Chuyển đổi khách hàng tiềm năng thành khách hàng chính thức."""
+        last_customer = self.env['khach_hang.customer']
         for record in self:
-            customer = self.env['khach_hang.customer'].create({
+            contact = (record.contact_info or '').strip()
+            last_customer = self.env['khach_hang.customer'].create({
                 'name': record.name,
-                'email': record.contact_info if '@' in record.contact_info else False,
-                'phone': record.contact_info if '@' not in record.contact_info else False,
-                'address': record.notes or False,  # Tạm dùng ghi chú làm địa chỉ
+                'email': contact if '@' in contact else False,
+                'phone': contact if contact and '@' not in contact else False,
+                'address': record.notes or False,
             })
-            # Có thể thêm logic xóa hoặc đánh dấu khách hàng tiềm năng đã chuyển đổi
-            record.write({'notes': f'Đã chuyển thành khách hàng {customer.id}'})
+            record.write({'notes': f'Đã chuyển thành khách hàng #{last_customer.id}'})
+        if not last_customer:
+            return False
         return {
             'type': 'ir.actions.act_window',
             'name': 'Khách Hàng',
             'res_model': 'khach_hang.customer',
             'view_mode': 'form',
-            'res_id': customer.id,
+            'res_id': last_customer.id,
             'target': 'current',
         }

@@ -156,12 +156,15 @@ class ChatbotWidget {
     addMessage(text, type = 'bot') {
         const messagesContainer = document.getElementById('chatbot-messages');
         const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const safeText = (typeof escapeHtml === 'function' ? escapeHtml(text) : String(text || '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
+            .replace(/\n/g, '<br>');
 
         const messageHTML = `
-            <div class="chatbot-message ${type}">
+            <div class="chatbot-message ${type === 'user' ? 'user' : 'bot'}">
                 <div class="message-avatar">${type === 'bot' ? '🤖' : '👤'}</div>
                 <div class="message-content">
-                    ${text}
+                    ${safeText}
                     <div class="message-time">${time}</div>
                 </div>
             </div>
@@ -203,12 +206,15 @@ class ChatbotWidget {
 
     async apiCall(endpoint, data) {
         const url = `${this.config.apiUrl}${endpoint}`;
+        const headers = { 'Content-Type': 'application/json' };
+        const token = localStorage.getItem('customer_token');
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
 
         const response = await fetch(url, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers,
             body: JSON.stringify({
                 jsonrpc: '2.0',
                 method: 'call',
@@ -218,14 +224,14 @@ class ChatbotWidget {
         });
 
         const result = await response.json();
-        return result.result;
+        return result.result || result;
     }
 }
 
 // Auto-initialize chatbot when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
     window.chatbot = new ChatbotWidget({
-        apiUrl: 'http://localhost:3000',  // Use proxy server
+        apiUrl: '',  // Same-origin via proxy server
         autoOpen: false
     });
 });

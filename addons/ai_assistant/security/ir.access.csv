@@ -1,4 +1,7 @@
 id,name,model_id,group_id/id,operation,domain
-access_ai_chat_session,ai.chat.session,ai.chat.session,base.group_user,crud,
-access_ai_chat_message,ai.chat.message,ai.chat.message,base.group_user,crud,
-access_ai_export_cache,ai.export.cache,ai.export.cache,base.group_user,crud,
+access_ai_chat_session_user,ai.chat.session.user,ai.chat.session,base.group_user,crud,"[('user_id', '=', user.id)]"
+access_ai_chat_session_system,ai.chat.session.system,ai.chat.session,base.group_system,crud,
+access_ai_chat_message_user,ai.chat.message.user,ai.chat.message,base.group_user,crud,"[('session_id.user_id', '=', user.id)]"
+access_ai_chat_message_system,ai.chat.message.system,ai.chat.message,base.group_system,crud,
+access_ai_export_cache_user,ai.export.cache.user,ai.export.cache,base.group_user,crud,"[('create_uid', '=', user.id)]"
+access_ai_export_cache_system,ai.export.cache.system,ai.export.cache,base.group_system,crud,

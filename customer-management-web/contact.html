@@ -62,7 +62,7 @@
                         </div>
                         <div>
                             <h4>Địa Chỉ</h4>
-                            <p>123 Đường ABC, Phường XYZ<br>Quận 1, TP. Hồ Chí Minh</p>
+                            <p>Tầng 6, Tòa nhà Sông Đà, Phạm Hùng<br>Quận Nam Từ Liêm, TP. Hà Nội</p>
                         </div>
                     </div>
                     
@@ -72,7 +72,7 @@
                         </div>
                         <div>
                             <h4>Điện Thoại</h4>
-                            <p>+84 123 456 789<br>+84 987 654 321</p>
+                            <p>1900 636 828<br>024 7306 8288</p>
                         </div>
                     </div>
                     
@@ -82,7 +82,7 @@
                         </div>
                         <div>
                             <h4>Email</h4>
-                            <p>info@itproject.store<br>support@itproject.store</p>
+                            <p>cskh@dainamtech.vn<br>kinhdoanh@dainamtech.vn</p>
                         </div>
                     </div>
                     
@@ -228,9 +228,9 @@
                 <div class="footer-col">
                     <h4>Liên Hệ</h4>
                     <ul class="contact-info">
-                        <li><i class="fas fa-map-marker-alt"></i> 123 Đường ABC, Quận 1, TP.HCM</li>
-                        <li><i class="fas fa-phone"></i> +84 123 456 789</li>
-                        <li><i class="fas fa-envelope"></i> info@itproject.store</li>
+                        <li><i class="fas fa-map-marker-alt"></i> Tầng 6, Tòa nhà Sông Đà, Phạm Hùng, Nam Từ Liêm, Hà Nội</li>
+                        <li><i class="fas fa-phone"></i> 1900 636 828</li>
+                        <li><i class="fas fa-envelope"></i> cskh@dainamtech.vn</li>
                     </ul>
                 </div>
             </div>
@@ -410,29 +410,27 @@
             }
             
             try {
-                // Get customer_id if logged in
-                let customerId = 1;
+                let result;
                 if (typeof Auth !== 'undefined' && Auth.isLoggedIn()) {
-                    const user = Auth.getUser();
-                    if (user && user.id) {
-                        customerId = user.id;
-                    }
+                    result = await FeedbacksAPI.create({
+                        question: `[${service || 'Liên hệ'}] ${message}`
+                    });
+                } else {
+                    result = await PublicContactAPI.submit({
+                        name, email, phone, service, message
+                    });
                 }
-                
-                // Create feedback via API
-                const result = await FeedbacksAPI.create({
-                    customer_id: customerId,
-                    question: `[${service || 'Liên hệ'}] ${name} (${email}, ${phone}): ${message}`
-                });
-                
-                showToast('Gửi tin nhắn thành công! Chúng tôi sẽ liên hệ sớm.', 'success');
-                document.getElementById('contactMessage').value = '';
-                document.getElementById('contactService').value = '';
+
+                if (result && result.success) {
+                    showToast('Gửi tin nhắn thành công! Chúng tôi sẽ liên hệ sớm.', 'success');
+                    document.getElementById('contactMessage').value = '';
+                    document.getElementById('contactService').value = '';
+                } else {
+                    throw new Error(result?.error || 'Không thể gửi tin nhắn');
+                }
             } catch (error) {
                 console.error('Contact form error:', error);
-                // Still show success since the message intent was captured
-                showToast('Cảm ơn bạn đã liên hệ! Chúng tôi sẽ phản hồi sớm nhất.', 'success');
-                document.getElementById('contactMessage').value = '';
+                showToast(error.message || 'Gửi tin nhắn thất bại. Vui lòng thử lại!', 'error');
             }
             
             submitBtn.disabled = false;

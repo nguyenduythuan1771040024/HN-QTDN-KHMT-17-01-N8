@@ -1,34 +1,27 @@
 # -*- coding: utf-8 -*-
 {
-    'name': "quan_ly_van_ban",
-
-    'summary': """
-        Short (1 phrase/line) summary of the module's purpose, used as
-        subtitle on modules listing or apps.openerp.com""",
-
+    'name': "Quản Lý Văn Bản (QLVB)",
+    'summary': "Quản lý văn bản đến, văn bản đi, loại văn bản và lưu trữ hợp đồng ERP",
     'description': """
-        Long description of module's purpose
+        Phân hệ Quản lý Văn bản hành chính & hợp đồng:
+        - Quản lý Danh mục Loại văn bản
+        - Quản lý Văn bản đến / Văn bản đi kèm số hiệu, ngày ban hành, người xử lý, tệp đính kèm
+        - Quy trình duyệt văn bản và liên thông tự động hợp đồng từ Đơn hàng CRM
     """,
-
-    'author': "FIT-DNU",
-    'website': "https://ttdn1501.aiotlabdnu.xyz/web",
-
-    # Categories can be used to filter modules in modules listing
-    # Check https://github.com/odoo/odoo/blob/20.0/odoo/addons/base/data/ir_module_category_data.xml
-    # for the full list
-    'category': 'Uncategorized',
+    'author': "FIT-DNU / Nhóm 8 KHMT 17-01",
+    'website': "https://dainam.edu.vn",
+    'category': 'Productivity',
     'license': 'LGPL-3',
-    'version': '20.0.1.0.0',
-
-    # any module necessary for this one to work correctly
-    'depends': ['base'],
-
-    # always loaded
+    'version': '20.0.1.1.0',
+    'depends': ['base', 'mail', 'nhan_su'],
     'data': [
         'security/ir.access.csv',
         'views/van_ban_den.xml',
         'views/van_ban_di.xml',
         'views/loai_van_ban.xml',
         'views/menu.xml',
+        'data/demo_data.xml',
     ],
+    'application': True,
+    'installable': True,
 }

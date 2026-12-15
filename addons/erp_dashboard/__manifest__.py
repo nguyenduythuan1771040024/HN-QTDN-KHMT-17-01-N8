@@ -4,7 +4,7 @@
     'author': 'HN-QTDN-KHMT-17-01-N8',
     'category': 'Productivity',
     'summary': 'Executive Dashboard tổng hợp KPI xuyên suốt QLNS, QLVB, CRM/Kho/Công nợ & AI Governance',
-    'depends': ['base', 'web', 'nhan_su', 'quan_ly_van_ban', 'customer_management', 'ai_governance'],
+    'depends': ['base', 'web', 'nhan_su', 'quan_ly_van_ban', 'customer_management', 'task_management', 'ai_governance', 'ai_assistant'],
     'data': [
         'views/erp_dashboard_views.xml',
     ],

@@ -62,14 +62,21 @@ class AiAuditBackup(models.Model):
             raise UserError(f'Model {self.model_name} không tồn tại.')
         Target = self.env[self.model_name]
         rows = json.loads(self.snapshot_json or '[]')
+        skip_fields = {'create_uid', 'create_date', 'write_uid', 'write_date', 'display_name', '__last_update'}
+        writable_fields = {
+            f_name for f_name, f_obj in Target._fields.items()
+            if f_obj.store and f_name not in skip_fields and not (f_obj.compute and not f_obj.inverse)
+        }
         restored_count = 0
         for row in rows:
             rec_id = row.pop('id', None)
+            clean_row = {k: v for k, v in row.items() if k in writable_fields}
             existing = Target.browse(rec_id) if rec_id else Target.browse()
             if existing.exists():
-                existing.write(row)
+                if clean_row:
+                    existing.write(clean_row)
             else:
-                Target.create(row)
+                Target.create(clean_row)
             restored_count += 1
         super(AiAuditBackup, self).write({'restored': True})
         self.env['ai.audit.log'].sudo().create({

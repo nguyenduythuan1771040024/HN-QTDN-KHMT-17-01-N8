@@ -1,5 +1,6 @@
+from collections import defaultdict
 from odoo import models, fields, api
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class OrderLine(models.Model):
@@ -16,6 +17,12 @@ class OrderLine(models.Model):
     def _compute_subtotal(self):
         for line in self:
             line.subtotal = (line.quantity or 0) * (line.unit_price or 0.0)
+
+    @api.constrains('quantity')
+    def _check_quantity(self):
+        for line in self:
+            if (line.quantity or 0) < 1:
+                raise ValidationError('Số lượng sản phẩm trong đơn hàng phải lớn hơn hoặc bằng 1.')
 
 
 class Order(models.Model):
@@ -55,31 +62,33 @@ class Order(models.Model):
     def _compute_delivery_days(self):
         for record in self:
             if record.date_order and record.delivery_date:
-                order_date = fields.Date.from_string(record.date_order.date())
+                order_date = record.date_order.date() if hasattr(record.date_order, 'date') else fields.Date.from_string(record.date_order)
                 delivery_date = fields.Date.from_string(record.delivery_date)
                 record.delivery_days = (delivery_date - order_date).days
             else:
                 record.delivery_days = 0
 
     def _get_item_quantities(self):
+        """Gộp số lượng theo từng sản phẩm để kiểm tra & trừ tồn kho chính xác."""
         self.ensure_one()
-        items = []
+        totals = defaultdict(int)
         if self.order_line_ids:
             for line in self.order_line_ids:
-                items.append((line.product_id, max(line.quantity, 1)))
+                if line.product_id:
+                    totals[line.product_id] += max(line.quantity or 0, 1)
         else:
             for prod in self.product_ids:
-                items.append((prod, 1))
-        return items
+                totals[prod] += 1
+        return list(totals.items())
 
     def action_confirm(self):
         Invoice = self.env['khach_hang.invoice']
-        VBD = self.env['van_ban_di']
+        VBD = self.env['van_ban_di'] if 'van_ban_di' in self.env else None
         for record in self:
             if record.state != 'draft':
                 continue
             items = record._get_item_quantities()
-            # 1. Kiểm tra tồn kho trước khi trừ
+            # 1. Kiểm tra tồn kho gộp theo sản phẩm trước khi trừ
             if not record.stock_deducted and items:
                 for prod, qty in items:
                     if prod.stock_quantity < qty:
@@ -104,13 +113,22 @@ class Order(models.Model):
                 record.invoice_id = inv.id
 
             # 3. Tự động lưu chứng từ hợp đồng sang QLVB (van_ban_di)
-            if not record.van_ban_di_id and 'van_ban_di' in self.env:
-                doc = VBD.create({
+            if not record.van_ban_di_id and VBD is not None:
+                vbd_vals = {
                     'so_van_ban_di': f'HD-{record.id}',
                     'so_hieu_van_ban': f'HD/{record.name}',
                     'ten_van_ban': f'Hợp đồng đơn hàng {record.name} - {record.customer_id.name}',
                     'noi_nhan': record.customer_id.name,
-                })
+                }
+                if 'ngay_ban_hanh' in VBD._fields:
+                    vbd_vals['ngay_ban_hanh'] = fields.Date.context_today(record)
+                if 'nguoi_xu_ly_id' in VBD._fields and record.salesperson_id:
+                    vbd_vals['nguoi_xu_ly_id'] = record.salesperson_id.id
+                if 'loai_van_ban_id' in VBD._fields:
+                    loai_hd = self.env['loai_van_ban'].search([('ma_loai_van_ban', '=', 'HDKT')], limit=1)
+                    if loai_hd:
+                        vbd_vals['loai_van_ban_id'] = loai_hd.id
+                doc = VBD.create(vbd_vals)
                 record.van_ban_di_id = doc.id
 
             record.state = 'confirmed'

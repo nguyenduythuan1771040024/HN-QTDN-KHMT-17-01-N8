@@ -2,6 +2,7 @@ import io
 import csv
 import json
 import random
+import re
 from odoo import http
 from odoo.http import request
 from odoo.exceptions import AccessError
@@ -144,15 +145,16 @@ class AiAssistantController(http.Controller):
         if not records:
             return {'ok': False, 'message': 'Không tìm thấy bản ghi mục tiêu.'}
         try:
-            backup = guard.verify_admin_and_backup(operation, model_name, records, password, reason=reason)
-            if operation == 'write':
-                records.write(vals or {})
-                return {'ok': True, 'backup_id': backup.id, 'message': f'Đã cập nhật {len(records)} bản ghi (Backup #{backup.id}).'}
-            if operation == 'unlink':
-                count = len(records)
-                records.unlink()
-                return {'ok': True, 'backup_id': backup.id, 'message': f'Đã xóa {count} bản ghi (Backup #{backup.id}).'}
-            return {'ok': False, 'message': 'Thao tác không hợp lệ.'}
+            with request.env.cr.savepoint():
+                backup = guard.verify_admin_and_backup(operation, model_name, records, password, reason=reason)
+                if operation == 'write':
+                    records.write(vals or {})
+                    return {'ok': True, 'backup_id': backup.id, 'message': f'Đã cập nhật {len(records)} bản ghi (Backup #{backup.id}).'}
+                if operation == 'unlink':
+                    count = len(records)
+                    records.unlink()
+                    return {'ok': True, 'backup_id': backup.id, 'message': f'Đã xóa {count} bản ghi (Backup #{backup.id}).'}
+                return {'ok': False, 'message': 'Thao tác không hợp lệ.'}
         except Exception as e:
             return {'ok': False, 'message': str(e)}
 
@@ -163,7 +165,7 @@ class AiAssistantController(http.Controller):
         svc = request.env['ai.llm.service']
         if action == 'save':
             svc.save_config(base_url, api_key, model_name)
-        return svc.get_config()
+        return svc.get_public_config()
 
     @http.route('/ai_assistant/export/<string:token>', type='http', auth='user')
     def export_data(self, token, fmt='xlsx', **kwargs):
@@ -179,7 +181,8 @@ class AiAssistantController(http.Controller):
         )
         columns = json.loads(cache.columns_json)
         rows = json.loads(cache.rows_json)
-        filename = cache.title or 'bao_cao_ai'
+        raw_name = cache.title or 'bao_cao_ai'
+        filename = re.sub(r'[^a-zA-Z0-9_\-]', '_', raw_name)[:80] or 'bao_cao_ai'
 
         if fmt == 'csv':
             buf = io.StringIO()

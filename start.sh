@@ -52,32 +52,52 @@ if [[ ! -f $stamp || $(cat "$stamp") != "$requirements_hash" ]]; then
 fi
 
 config=odoo-wsl.conf
+default_database=${ODOO_DATABASE:-erp_nhom8}
+port=${ODOO_HTTP_PORT:-8069}
+if [[ ! $default_database =~ ^[a-z_][a-z0-9_]{0,62}$ || ! $port =~ ^[0-9]{1,5}$ ]] ||
+   ((10#$port < 1024 || 10#$port > 65535)); then
+    printf 'Set a valid ODOO_DATABASE name and ODOO_HTTP_PORT (1024-65535).\n' >&2
+    exit 2
+fi
+
 if [[ ! -e $config ]]; then
-    database=${ODOO_DATABASE:-ttdn_odoo20}
-    port=${ODOO_HTTP_PORT:-8069}
-    if [[ ! $database =~ ^[a-z_][a-z0-9_]{0,62}$ || ! $port =~ ^[0-9]{1,5}$ ]] ||
-       ((10#$port < 1024 || 10#$port > 65535)); then
-        printf 'Set a valid ODOO_DATABASE name and ODOO_HTTP_PORT (1024-65535).\n' >&2
-        exit 2
-    fi
     (umask 077; cat > "$config" <<EOF
 [options]
 addons_path = addons
-db_user = $db_user
-db_name = $database
+db_user = $db_use
+db_name = $default_database
 list_db = False
 http_interface = 127.0.0.1
 http_port = $port
 EOF
     )
+elif [[ -z ${ODOO_DATABASE:-} ]]; then
+    # Tự động chuyển cấu hình mặc định cũ (ttdn_odoo20) sang erp_nhom8 khi git pull,
+    # không xóa DB cũ trên máy người dùng để đảm bảo an toàn dữ liệu.
+    venv/bin/python -c '
+import configparser, sys
+path = sys.argv[1]
+c = configparser.ConfigParser()
+c.read(path)
+if c.has_section("options") and c.get("options", "db_name", fallback="").strip() == "ttdn_odoo20":
+    c.set("options", "db_name", "erp_nhom8")
+    with open(path, "w", encoding="utf-8") as f:
+        c.write(f)
+    print("Đã tự động chuyển odoo-wsl.conf từ db mặc định cũ (ttdn_odoo20) sang erp_nhom8.")
+' "$config"
 fi
 
 database=$(venv/bin/python -c 'import configparser, sys; c = configparser.ConfigParser(); c.read(sys.argv[1]); print(c.get("options", "db_name"))' "$config")
+required_modules="nhan_su,quan_ly_van_ban,customer_management,task_management,ai_governance,ai_assistant,erp_dashboard,chatbot_support,auto_backup,muk_web_theme"
 installed=$(psql -d "$database" -Atqc "SELECT count(*) FROM ir_module_module
-    WHERE state = 'installed' AND name IN ('nhan_su', 'quan_ly_van_ban', 'auto_backup', 'muk_web_theme')" 2>/dev/null || true)
-if [[ $installed != 4 ]]; then
+    WHERE state = 'installed' AND name IN (
+        'nhan_su', 'quan_ly_van_ban', 'customer_management', 'task_management',
+        'ai_governance', 'ai_assistant', 'erp_dashboard', 'chatbot_support',
+        'auto_backup', 'muk_web_theme'
+    )" 2>/dev/null || true)
+if [[ $installed != 10 ]]; then
     venv/bin/python odoo-bin.py -c "$config" -d "$database" \
-        -i nhan_su,quan_ly_van_ban,auto_backup,muk_web_theme \
+        -i "$required_modules" \
         --without-demo --stop-after-init
 fi
 

@@ -173,8 +173,8 @@ class AiSecurityGuard(models.AbstractModel):
             if any(sk in k.lower() for sk in SECRET_KEYS):
                 continue
             if not is_admin and policy.mask_pii_for_user:
-                if k == 'so_dien_thoai' and v:
-                    v = self.mask_phone(str(v))
+                if k in ('so_dien_thoai', 'phone', 'contact_info') and v:
+                    v = self.mask_email(str(v)) if '@' in str(v) else self.mask_phone(str(v))
                 elif k == 'email' and v:
                     v = self.mask_email(str(v))
             clean[k] = v
@@ -223,9 +223,14 @@ class AiSecurityGuard(models.AbstractModel):
                 self.log_event('security', model_name=model_name, record_ids=records.ids, summary=f'Admin sai mật khẩu ({fails}/3)', status='blocked')
                 raise AccessError(f'Mật khẩu Admin không chính xác ({fails}/3 lần).')
 
+        system_readonly = {'id', 'create_uid', 'create_date', 'write_uid', 'write_date', 'display_name', '__last_update'}
         export_fields = [
             f_name for f_name, f_obj in records._fields.items()
-            if f_obj.store and f_obj.type not in ('binary', 'one2many', 'many2many') and not any(sk in f_name.lower() for sk in SECRET_KEYS)
+            if f_obj.store
+            and f_name not in system_readonly
+            and not (f_obj.compute and not f_obj.inverse)
+            and f_obj.type not in ('binary', 'one2many', 'many2many')
+            and not any(sk in f_name.lower() for sk in SECRET_KEYS)
         ]
         snapshot = records.read(export_fields)
         for row in snapshot:

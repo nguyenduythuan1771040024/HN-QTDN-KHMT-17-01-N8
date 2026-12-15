@@ -23,14 +23,14 @@
 
 ## 📖 1. Giới thiệu
 
-Dự án **Hệ thống Quản trị Doanh nghiệp ERP (Nhóm 8 — Lớp KHMT 17-01)** được xây dựng, nâng cấp và tích hợp toàn diện trên nền tảng **Odoo 20.0 (OWL 3)** trong học phần **Thực tập doanh nghiệp** tại Khoa Công Nghệ Thông Tin — Trường Đại học Đại Nam.
+Dự án **Hệ thống Quản trị Doanh nghiệp ERP (Nhóm 8 — Lớp KHMT 17-01)** được xây dựng, chuẩn hóa và nâng cấp toàn diện lên nền tảng **Odoo 20.0 (OWL 3)** trong học phần **Thực tập doanh nghiệp** tại Khoa Công nghệ Thông tin — Trường Đại học Đại Nam.
 
 ### 🎯 Mục tiêu dự án
-- Chuẩn hóa và nâng cấp toàn bộ hệ thống quản trị khách hàng, công việc, nhân sự và văn bản lên **Odoo 20.0**.
+- Chuẩn hóa toàn bộ hệ thống quản trị khách hàng, công việc, nhân sự và văn bản lên **Odoo 20.0** (`ir.access.csv`, `models.Constraint`, `ir.config_parameter` mới, OWL 3).
 - Liên thông nghiệp vụ tự động giữa **Đơn hàng – Tồn kho – Hóa đơn/Công nợ – Văn bản hợp đồng – Giao việc KPI**.
 - Xây dựng **Trung Tâm Điều Hành ERP (Executive Bento Dashboard)** theo thời gian thực bằng OWL 3.
-- Tích hợp **Trợ lý AI & OCR** kèm tầng **Quản trị Bảo mật AI (AI Governance: DLP/PII Masking, Audit Log, Backup & Restore, Domain Gate)**.
-- Cung cấp **Cổng Web Khách hàng** (`customer-management-web`) kết nối trực tiếp tới Odoo 20.
+- Tích hợp **Trợ lý AI & OCR** kèm tầng **Quản trị Bảo mật AI (AI Governance: DLP/PII Masking, Audit Log bất biến, Backup & Restore, Domain Gate, Kill Switch)**.
+- Cung cấp **Cổng Web Khách hàng** (`customer-management-web`) kết nối trực tiếp tới Odoo 20 qua REST API có phân tách quyền JWT / Nhân viên ERP.
 
 ---
 
@@ -38,78 +38,48 @@ Dự án **Hệ thống Quản trị Doanh nghiệp ERP (Nhóm 8 — Lớp KHMT 
 
 ### 2.1. Các phân hệ ERP cốt lõi (Odoo 20)
 
-#### 📊 **Customer Management** (`addons/customer_management`)
-Module CRM & bán hàng cốt lõi, tự động hóa quy trình từ đơn hàng đến công nợ và kho vận.
-- ✅ Quản lý Khách hàng, Khách hàng tiềm năng, Danh mục & Sản phẩm (cảnh báo tồn kho thấp `is_low_stock`)
-- ✅ Quản lý Chi tiết dòng đơn hàng (`khach_hang.order.line`), Hóa đơn & Công nợ (`khach_hang.invoice`)
-- ✅ Gán Nhân viên phụ trách (`salesperson_id` liên kết `nhan_vien`)
-- ✅ **Tự động hóa khi xác nhận đơn (`action_confirm`)**: kiểm tra & trừ tồn kho (hoàn kho khi hủy), sinh Văn bản hợp đồng đi (`van_ban_di`), tự động tạo Công việc giao cho nhân viên
-- ✅ Bảo mật API: **JWT Secret** lưu trong `ir.config_parameter` & **401 Auth Guard** cho các route `/api/*` nhạy cảm
-
-#### 📋 **Task Management** (`addons/task_management`)
-Module quản lý công việc, tiến độ dự án và KPI nhân sự chuẩn Odoo 20.
-- ✅ Giao diện Kanban (`<t t-name="card">`), List, Form (`<chatter/>`), Graph & Pivot
-- ✅ Theo dõi giờ dự kiến/thực tế (`estimated_hours`, `actual_hours`), cảnh báo quá hạn (`is_overdue`)
-- ✅ Tự động tạo Task khi đơn hàng được xác nhận
-
-#### 👥 **Quản lý Nhân sự & Văn bản** (`addons/nhan_su`, `addons/quan_ly_van_ban`)
-- ✅ Bộ dữ liệu mẫu **1.000 nhân viên** (`NV0001`–`NV1000`) phục vụ thống kê và kiểm thử tải
-- ✅ Liên kết tài khoản đăng nhập (`user_id` → `res.users`), tạo tài khoản nhân viên 1-click (`nv0001`, `nv0002`)
-- ✅ Quản lý Văn bản đến / Văn bản đi và lưu trữ tự động hợp đồng phát sinh từ đơn hàng
-
-#### 📈 **Trung Tâm Điều Hành ERP** (`addons/erp_dashboard`)
-- ✅ Giao diện **Executive Bento Dashboard** (OWL 3) với Hero Banner & Quick Launch Dock 6 phím tắt
-- ✅ 6 thẻ KPI bấm mở trực tiếp từng phân hệ (Doanh thu, Công nợ, CRM, Công việc, Nhân sự/Văn bản, Tồn kho)
-- ✅ Biểu đồ Donut SVG phân bổ trạng thái đơn hàng, thanh thu hồi công nợ, tiến độ công việc & thống kê bảo mật AI
-
-#### 🤖 **Trợ lý AI, OCR & Quản trị Bảo mật AI** (`addons/ai_assistant`, `addons/ai_governance`, `addons/chatbot_support`)
-- ✅ Chatbot AI toàn màn hình & nút chat nổi, vẽ biểu đồ Chart.js, xuất Excel/CSV, OCR tài liệu ra thẻ xem trước
-- ✅ Local ERP Fallback Engine truy xuất trực tiếp dữ liệu ORM khi không dùng API ngoài
-- ✅ **AI Governance**: Che dữ liệu nhạy cảm PII/DLP, nhật ký bất biến (`ai.audit.log`), sao lưu & khôi phục 1-click kèm xác thực mật khẩu Admin (`ai.audit.backup`), cổng lọc chủ đề ERP 3 lớp, Cache 10 phút, Daily Quota & Kill Switch
-
----
+- **📊 Customer Management (`addons/customer_management`):** Khách hàng, Khách hàng tiềm năng, Sản phẩm & cảnh báo tồn kho thấp, Đơn hàng chi tiết (`khach_hang.order.line`), Hóa đơn/Công nợ (`khach_hang.invoice`), Phản hồi phân tích cảm xúc, Phát hiện rủi ro rời bỏ (`Churn Detection`), và REST API bảo mật JWT PBKDF2-SHA256 tách quyền Khách hàng / Nhân viên.
+- **📋 Task Management (`addons/task_management`):** Kanban (`<t t-name="card">`), List, Form (`<chatter/>`), Graph & Pivot, theo dõi giờ dự kiến/thực tế, tự động tạo & đồng bộ trạng thái Task theo Đơn hàng, Cron Escalation & cảnh báo Telegram.
+- **👥 Quản lý Nhân sự (`addons/nhan_su`):** Phòng ban, Chức vụ, Chứng chỉ, Lịch sử công tác, 30 nhân viên mẫu tên người Việt chân thực (`NV0001`–`NV0030`) kèm tài khoản đăng nhập mẫu (`nv0001`, `nv0002`) và script tùy chọn mở rộng lên 1.000 nhân viên (`scripts/seed_bulk_employees.py`).
+- **📄 Quản lý Văn bản (`addons/quan_ly_van_ban`):** Loại văn bản, Văn bản đến / Văn bản đi kèm quy trình duyệt, tệp đính kèm, chatter và tự động sinh hợp đồng đi khi xác nhận đơn hàng.
+- **📈 Trung Tâm Điều Hành ERP (`addons/erp_dashboard`):** Executive Bento Dashboard (OWL 3) tổng hợp doanh thu, công nợ, khách hàng/churn, tiến độ công việc, nhân sự/văn bản, tồn kho và thống kê AI Governance.
+- **🤖 Trợ lý AI, OCR, Quản trị Bảo mật AI & Chatbot CSKH (`addons/ai_assistant`, `addons/ai_governance`, `addons/chatbot_support`):**
+  - Chatbot AI nội bộ hỗ trợ Tool Calling, Chart.js, xuất Excel/CSV, Vision OCR và Local ERP ORM Engine (hoạt động ngay cả khi chưa nhập API key ngoài).
+  - Quản trị AI (DLP che SĐT/Email, Audit Log bất biến, Backup & Restore kèm xác thực mật khẩu Admin, Domain Gate, Cache 10 phút, Quota & Kill Switch).
+  - Cấu hình LLM ngay tại **Cài đặt → Trợ lý AI & OCR** (hoặc biến môi trường `AI_ASSISTANT_API_KEY`).
+  - Chatbot RAG hỗ trợ khách hàng công khai theo nguyên tắc Zero-Trust (chỉ truy xuất Knowledge Base, danh mục sản phẩm công khai và đơn hàng của chính khách đăng nhập JWT).
 
 ### 2.2. Cổng Web Khách hàng (`customer-management-web/`)
-- 🌐 Giao diện web cho khách hàng (`index.html`, `products.html`, `account.html`, `contact.html`, `about.html`)
-- 🔗 Kết nối trực tiếp với Odoo 20 qua `py_proxy.py` (cổng `3000`)
+- Giao diện khách hàng (`index.html`, `products.html`, `account.html`, `contact.html`, `about.html`) kết nối Odoo 20 qua `py_proxy.py` (cổng `3000`).
 
 ---
 
-## 🔧 3. Công nghệ sử dụng
+## 🚀 3. Hướng dẫn chạy nhanh trên Ubuntu / WSL2 (Database mặc định: `erp_nhom8`)
 
-<div align="center">
-
-### Hệ điều hành & Cơ sở dữ liệu
-[![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://ubuntu.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-
-### Backend Framework
-[![Odoo](https://img.shields.io/badge/Odoo_20-714B67?style=for-the-badge&logo=odoo&logoColor=white)](https://www.odoo.com/)
-[![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-
-### Frontend
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://html.spec.whatwg.org/)
-[![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://www.w3.org/Style/CSS/)
-
-</div>
-
----
-
-## 🚀 4. Hướng dẫn chạy nhanh (Ubuntu / WSL)
-
-### 4.1. Khởi động Odoo 20 ERP (`http://localhost:8069`)
+### 3.1. Khởi động Odoo 20 ERP (`http://localhost:8069`)
 ```bash
 ./start.sh
 ```
-- **Tài khoản quản trị:** `admin` / `admin`
-- **Tài khoản nhân viên mẫu:** `nv0001` / `123456` hoặc `nv0002` / `123456`
+Script `./start.sh` sẽ tự động:
+1. Cài đặt các gói hệ thống, khởi động PostgreSQL 16+, tạo môi trường ảo `venv` (Python 3.12) và cài `requirements.txt` (bao gồm `PyJWT`).
+2. Tạo cấu hình `odoo-wsl.conf` trỏ về database mặc định **`erp_nhom8`** *(nếu máy đã từng chạy bản cũ `ttdn_odoo20` rồi `git pull`, script tự động chuyển cấu hình sang `erp_nhom8` mà không xóa DB cũ)*.
+3. Tự động cài đủ cả **10 module** và nạp sẵn toàn bộ dữ liệu mẫu chân thực.
 
-### 4.2. Khởi động Cổng Web Khách hàng (`http://localhost:3000`)
+- **Quản lý server:** `./status.sh` · `./stop.sh` · `./restart.sh`
+- **Tài khoản quản trị ERP:** `admin` / `admin`
+- **Tài khoản nhân viên ERP mẫu:** `nv0001` / `123456` (Nguyễn Minh Quang) · `nv0002` / `123456` (Trần Thị Thu Hà)
+- **Mở rộng dữ liệu nhân sự lên 100 hoặc 1.000 nhân viên thật (tùy chọn):**
+```bash
+venv/bin/python scripts/seed_bulk_employees.py --target 100
+```
+
+### 3.2. Khởi động Cổng Web Khách hàng (`http://localhost:3000`)
 ```bash
 cd customer-management-web
-python3 py_proxy.py
+./start.sh
+# hoặc: python3 py_proxy.py
 ```
+- **Tài khoản khách hàng mẫu (Web Portal):** `techstartup` / `123456` · `huongviet` / `123456` · `vinaland` / `123456` · `fashionhub` / `123456` (hoặc tự đăng ký mới trực tiếp trên web).
 
 ---
 

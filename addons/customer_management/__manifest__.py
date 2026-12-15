@@ -8,6 +8,7 @@
     'depends': ['base', 'mail', 'nhan_su', 'quan_ly_van_ban'],
     'data': [
         'security/ir.access.csv',
+        'data/mail_template.xml',
         'views/customer_views.xml',
         'views/product_views.xml',
         'views/order_views.xml',

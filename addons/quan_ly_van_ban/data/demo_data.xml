@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 1. Loại văn bản -->
+        <record id="lvb_hdkt" model="loai_van_ban">
+            <field name="ma_loai_van_ban">HDKT</field>
+            <field name="ten_loai_van_ban">Hợp đồng kinh tế</field>
+        </record>
+        <record id="lvb_cvhc" model="loai_van_ban">
+            <field name="ma_loai_van_ban">CVHC</field>
+            <field name="ten_loai_van_ban">Công văn hành chính</field>
+        </record>
+        <record id="lvb_qdnb" model="loai_van_ban">
+            <field name="ma_loai_van_ban">QDNB</field>
+            <field name="ten_loai_van_ban">Quyết định nội bộ</field>
+        </record>
+        <record id="lvb_bbnt" model="loai_van_ban">
+            <field name="ma_loai_van_ban">BBNT</field>
+            <field name="ten_loai_van_ban">Biên bản nghiệm thu &amp; Bàn giao</field>
+        </record>
+        <record id="lvb_bg" model="loai_van_ban">
+            <field name="ma_loai_van_ban">BG</field>
+            <field name="ten_loai_van_ban">Báo giá dịch vụ phần mềm</field>
+        </record>
+
+        <!-- 2. Văn bản đến (8 văn bản chân thực) -->
+        <record id="vbd_01" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-001</field>
+            <field name="so_hieu_van_ban">142/CV-SKHDT</field>
+            <field name="ten_van_ban">Thông báo hướng dẫn kê khai báo cáo doanh nghiệp công nghệ số năm 2026</field>
+            <field name="noi_gui_den">Sở Kế hoạch và Đầu tư TP. Hà Nội</field>
+            <field name="loai_van_ban_id" ref="lvb_cvhc"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=24)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0012"/>
+            <field name="trich_yeu">Hướng dẫn nộp báo cáo định kỳ tình hình hoạt động và doanh thu dịch vụ phần mềm năm 2026.</field>
+            <field name="trang_thai">hoan_thanh</field>
+        </record>
+        <record id="vbd_02" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-002</field>
+            <field name="so_hieu_van_ban">318/TB-CTHN</field>
+            <field name="ten_van_ban">Thông báo cập nhật chuẩn hóa đơn điện tử khởi tạo từ máy tính tiền</field>
+            <field name="noi_gui_den">Cục Thuế Thành phố Hà Nội</field>
+            <field name="loai_van_ban_id" ref="lvb_cvhc"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=19)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0025"/>
+            <field name="trich_yeu">Triển khai nâng cấp định dạng XML hóa đơn điện tử theo Nghị định sửa đổi.</field>
+            <field name="trang_thai">hoan_thanh</field>
+        </record>
+        <record id="vbd_03" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-003</field>
+            <field name="so_hieu_van_ban">88/CV-VTS</field>
+            <field name="ten_van_ban">Đề nghị phối hợp tích hợp hạ tầng Cloud Server cho dự án ERP doanh nghiệp</field>
+            <field name="noi_gui_den">Tổng Công ty Giải pháp Doanh nghiệp Viettel</field>
+            <field name="loai_van_ban_id" ref="lvb_cvhc"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=14)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0002"/>
+            <field name="trich_yeu">Đề xuất gói hạ tầng máy chủ đám mây và dịch vụ sao lưu tự động cho khách hàng khối SME.</field>
+            <field name="trang_thai">dang_xu_ly</field>
+        </record>
+        <record id="vbd_04" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-004</field>
+            <field name="so_hieu_van_ban">56/YCBG-VNL</field>
+            <field name="ten_van_ban">Thư mời chào giá nâng cấp Portal Bất động sản giai đoạn 2</field>
+            <field name="noi_gui_den">Công ty Cổ phần Bất động sản Vina Land</field>
+            <field name="loai_van_ban_id" ref="lvb_bg"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=11)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0004"/>
+            <field name="trich_yeu">Yêu cầu bổ sung tính năng bản đồ quy hoạch tương tác và định giá tự động bất động sản.</field>
+            <field name="trang_thai">dang_xu_ly</field>
+        </record>
+        <record id="vbd_05" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-005</field>
+            <field name="so_hieu_van_ban">214/BBNT-FH</field>
+            <field name="ten_van_ban">Biên bản xác nhận nghiệm thu hoàn thành Website Thương mại điện tử</field>
+            <field name="noi_gui_den">Công ty TNHH Thời trang FashionHub Việt Nam</field>
+            <field name="loai_van_ban_id" ref="lvb_bbnt"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=7)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0003"/>
+            <field name="trich_yeu">Xác nhận nghiệm thu 100% hạng mục giỏ hàng, cổng thanh toán VNPay và vận chuyển GHN.</field>
+            <field name="trang_thai">hoan_thanh</field>
+        </record>
+        <record id="vbd_06" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-006</field>
+            <field name="so_hieu_van_ban">79/CV-BHXH</field>
+            <field name="ten_van_ban">Công văn đối chiếu dữ liệu đóng BHXH điện tử quý IV/2026</field>
+            <field name="noi_gui_den">Bảo hiểm Xã hội Quận Nam Từ Liêm</field>
+            <field name="loai_van_ban_id" ref="lvb_cvhc"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0012"/>
+            <field name="trich_yeu">Yêu cầu đối soát danh sách 30 lao động tham gia BHXH, BHYT tháng 12/2026.</field>
+            <field name="trang_thai">dang_xu_ly</field>
+        </record>
+        <record id="vbd_07" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-007</field>
+            <field name="so_hieu_van_ban">105/CV-CMC</field>
+            <field name="ten_van_ban">Thư mời tham dự Hội thảo An toàn thông tin &amp; Quản trị AI Doanh nghiệp</field>
+            <field name="noi_gui_den">Công ty Cổ phần Công nghệ CMC</field>
+            <field name="loai_van_ban_id" ref="lvb_cvhc"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=3)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0001"/>
+            <field name="trich_yeu">Mời đại diện Ban Giám đốc tham dự hội thảo chuyên đề DLP và AI Governance trong ERP.</field>
+            <field name="trang_thai">moi</field>
+        </record>
+        <record id="vbd_08" model="van_ban_den">
+            <field name="so_van_ban_den">VBD-2026-008</field>
+            <field name="so_hieu_van_ban">41/CV-HV</field>
+            <field name="ten_van_ban">Đề nghị mở rộng bản quyền phần mềm POS cho 2 chi nhánh mới tại Đà Nẵng</field>
+            <field name="noi_gui_den">Công ty TNHH Ẩm thực Chuỗi Nhà hàng Hương Việt</field>
+            <field name="loai_van_ban_id" ref="lvb_hdkt"/>
+            <field name="ngay_den" eval="(DateTime.now() - timedelta(days=1)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0005"/>
+            <field name="trich_yeu">Yêu cầu ký phụ lục hợp đồng triển khai thêm 2 điểm bán tại quận Hải Châu, Đà Nẵng.</field>
+            <field name="trang_thai">moi</field>
+        </record>
+
+        <!-- 3. Văn bản đi (8 văn bản chân thực) -->
+        <record id="vbdi_01" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-001</field>
+            <field name="so_hieu_van_ban">01/2026/HDKT-DNDS</field>
+            <field name="ten_van_ban">Hợp đồng triển khai Website Thương mại điện tử Thời trang FashionHub</field>
+            <field name="noi_nhan">Công ty TNHH Thời trang FashionHub Việt Nam</field>
+            <field name="loai_van_ban_id" ref="lvb_hdkt"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=22)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0004"/>
+            <field name="trich_yeu">Hợp đồng thiết kế và triển khai hệ thống bán hàng trực tuyến trị giá 15.000.000 VNĐ.</field>
+            <field name="trang_thai">da_phat_hanh</field>
+        </record>
+        <record id="vbdi_02" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-002</field>
+            <field name="so_hieu_van_ban">02/2026/HDKT-DNDS</field>
+            <field name="ten_van_ban">Hợp đồng cung cấp Website Đặt bàn và Hệ thống POS Chuỗi Nhà hàng Hương Việt</field>
+            <field name="noi_nhan">Công ty TNHH Ẩm thực Chuỗi Nhà hàng Hương Việt</field>
+            <field name="loai_van_ban_id" ref="lvb_hdkt"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=18)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0005"/>
+            <field name="trich_yeu">Hợp đồng triển khai trọn gói website đặt bàn online và phần mềm POS tại 3 chi nhánh.</field>
+            <field name="trang_thai">da_phat_hanh</field>
+        </record>
+        <record id="vbdi_03" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-003</field>
+            <field name="so_hieu_van_ban">03/2026/QD-DNDS</field>
+            <field name="ten_van_ban">Quyết định ban hành Quy chế An toàn thông tin &amp; Kiểm soát AI nội bộ (AI Governance)</field>
+            <field name="noi_nhan">Toàn thể cán bộ nhân viên Công ty</field>
+            <field name="loai_van_ban_id" ref="lvb_qdnb"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=15)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0001"/>
+            <field name="trich_yeu">Quy định chính sách DLP che dữ liệu PII, hạn mức truy vấn và kiểm toán bất biến khi dùng Trợ lý AI.</field>
+            <field name="trang_thai">da_phat_hanh</field>
+        </record>
+        <record id="vbdi_04" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-004</field>
+            <field name="so_hieu_van_ban">04/2026/HDKT-DNDS</field>
+            <field name="ten_van_ban">Hợp đồng xây dựng Nền tảng Học trực tuyến LMS cho Trung tâm Đào tạo Edu Pro</field>
+            <field name="noi_nhan">Trung tâm Đào tạo Quốc tế Edu Pro</field>
+            <field name="loai_van_ban_id" ref="lvb_hdkt"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0006"/>
+            <field name="trich_yeu">Phát triển hệ thống quản lý khóa học trực tuyến, thi trắc nghiệm và cấp chứng chỉ điện tử.</field>
+            <field name="trang_thai">da_phat_hanh</field>
+        </record>
+        <record id="vbdi_05" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-005</field>
+            <field name="so_hieu_van_ban">05/2026/BG-DNDS</field>
+            <field name="ten_van_ban">Báo giá triển khai Hệ thống ERP Quản lý Kho &amp; Bán hàng cho Chuỗi MiniMart</field>
+            <field name="noi_nhan">Hệ thống Bán lẻ Thực phẩm MiniMart Việt Nam</field>
+            <field name="loai_van_ban_id" ref="lvb_bg"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0007"/>
+            <field name="trich_yeu">Báo giá gói ERP quản lý kho tích hợp POS bán hàng đa chi nhánh, bảo hành 12 tháng.</field>
+            <field name="trang_thai">da_duyet</field>
+        </record>
+        <record id="vbdi_06" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-006</field>
+            <field name="so_hieu_van_ban">06/2026/BBNT-DNDS</field>
+            <field name="ten_van_ban">Biên bản bàn giao Phần mềm Kế toán Doanh nghiệp cho ACC Solutions</field>
+            <field name="noi_nhan">Công ty TNHH Dịch vụ Kế toán ACC Solutions</field>
+            <field name="loai_van_ban_id" ref="lvb_bbnt"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0003"/>
+            <field name="trich_yeu">Bàn giao mã nguồn, tài liệu vận hành và hoàn tất đào tạo 12 kế toán viên sử dụng hệ thống.</field>
+            <field name="trang_thai">da_phat_hanh</field>
+        </record>
+        <record id="vbdi_07" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-007</field>
+            <field name="so_hieu_van_ban">07/2026/CV-DNDS</field>
+            <field name="ten_van_ban">Công văn xác nhận kế hoạch thực tập sinh CNTT học kỳ I năm học 2026-2027</field>
+            <field name="noi_nhan">Khoa Công nghệ Thông tin — Trường Đại học Đại Nam</field>
+            <field name="loai_van_ban_id" ref="lvb_cvhc"/>
+            <field name="ngay_ban_hanh" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0012"/>
+            <field name="trich_yeu">Tiếp nhận sinh viên thực tập doanh nghiệp tham gia phát triển phân hệ ERP trên nền tảng Odoo 20.</field>
+            <field name="trang_thai">da_duyet</field>
+        </record>
+        <record id="vbdi_08" model="van_ban_di">
+            <field name="so_van_ban_di">VBDI-2026-008</field>
+            <field name="so_hieu_van_ban">08/2026/BG-DNDS</field>
+            <field name="ten_van_ban">Dự thảo Báo giá nâng cấp Portal Bất động sản Vina Land Giai đoạn 2</field>
+            <field name="noi_nhan">Công ty Cổ phần Bất động sản Vina Land</field>
+            <field name="loai_van_ban_id" ref="lvb_bg"/>
+            <field name="ngay_ban_hanh" eval="DateTime.now().strftime('%Y-%m-%d')"/>
+            <field name="nguoi_xu_ly_id" ref="nhan_su.nv_0004"/>
+            <field name="trich_yeu">Báo giá sơ bộ module bản đồ quy hoạch và tư vấn AI tìm kiếm dự án bất động sản.</field>
+            <field name="trang_thai">nhap</field>
+        </record>
+    </data>
+</odoo>

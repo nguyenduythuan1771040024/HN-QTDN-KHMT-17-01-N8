@@ -2,10 +2,16 @@
 <odoo>
     <data>
         <record id="view_van_ban_di_form" model="ir.ui.view">
-            <field name="name">van_ban_di</field>
+            <field name="name">van_ban_di.form</field>
             <field name="model">van_ban_di</field>
             <field name="arch" type="xml">
                 <form>
+                    <header>
+                        <button name="action_duyet" string="Phê duyệt" type="object" class="btn-primary" invisible="trang_thai != 'nhap'"/>
+                        <button name="action_phat_hanh" string="Phát hành" type="object" class="btn-primary" invisible="trang_thai != 'da_duyet'"/>
+                        <button name="action_luu_tru" string="Lưu trữ" type="object" class="btn-secondary" invisible="trang_thai == 'luu_tru'"/>
+                        <field name="trang_thai" widget="statusbar" statusbar_visible="nhap,da_duyet,da_phat_hanh,luu_tru"/>
+                    </header>
                     <sheet>
                         <div class="oe_title">
                             <label for="ten_van_ban"/>
@@ -15,29 +21,44 @@
                             <group string="Thông tin văn bản">
                                 <field name="so_van_ban_di" string="Số đi"/>
                                 <field name="so_hieu_van_ban"/>
+                                <field name="loai_van_ban_id"/>
+                                <field name="ngay_ban_hanh"/>
+                            </group>
+                            <group string="Phát hành &amp; Lưu trữ">
                                 <field name="noi_nhan"/>
+                                <field name="nguoi_xu_ly_id"/>
+                                <field name="file_dinh_kem" filename="ten_file"/>
+                                <field name="ten_file" invisible="1"/>
                             </group>
                         </group>
+                        <group string="Trích yếu nội dung">
+                            <field name="trich_yeu" nolabel="1" placeholder="Tóm tắt nội dung văn bản đi / hợp đồng..."/>
+                        </group>
                     </sheet>
-                    
+                    <chatter/>
                 </form>
             </field>
         </record>
 
         <record id="view_van_ban_di_tree" model="ir.ui.view">
-            <field name="name">van_ban_di</field>
+            <field name="name">van_ban_di.list</field>
             <field name="model">van_ban_di</field>
             <field name="arch" type="xml">
-                <list>
-                    <field name="ten_van_ban"/>
+                <list decoration-success="trang_thai == 'da_phat_hanh'" decoration-info="trang_thai == 'da_duyet'" decoration-muted="trang_thai == 'luu_tru'">
                     <field name="so_van_ban_di" string="Số đi"/>
                     <field name="so_hieu_van_ban"/>
+                    <field name="ten_van_ban"/>
+                    <field name="loai_van_ban_id" optional="show"/>
                     <field name="noi_nhan"/>
+                    <field name="ngay_ban_hanh" optional="show"/>
+                    <field name="nguoi_xu_ly_id" optional="show"/>
+                    <field name="trang_thai" widget="badge" decoration-success="trang_thai == 'da_phat_hanh'" decoration-info="trang_thai == 'da_duyet'" decoration-warning="trang_thai == 'nhap'"/>
                 </list>
             </field>
         </record>
 
         <record model="ir.ui.view" id="van_ban_di_search">
+            <field name="name">van_ban_di.search</field>
             <field name="model">van_ban_di</field>
             <field name="arch" type="xml">
                 <search>
@@ -45,6 +66,14 @@
                     <field name="so_van_ban_di" string="Số đi"/>
                     <field name="so_hieu_van_ban"/>
                     <field name="noi_nhan"/>
+                    <field name="loai_van_ban_id"/>
+                    <field name="nguoi_xu_ly_id"/>
+                    <filter string="Bản nháp" name="nhap" domain="[('trang_thai', '=', 'nhap')]"/>
+                    <filter string="Đã phát hành" name="da_phat_hanh" domain="[('trang_thai', '=', 'da_phat_hanh')]"/>
+                    <group>
+                        <filter string="Loại văn bản" name="group_loai" context="{'group_by': 'loai_van_ban_id'}"/>
+                        <filter string="Trạng thái" name="group_trang_thai" context="{'group_by': 'trang_thai'}"/>
+                    </group>
                 </search>
             </field>
         </record>
@@ -56,7 +85,7 @@
             <field name="search_view_id" ref="van_ban_di_search"/>
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">Chưa có văn bản đi</p>
-                <p>Tạo bản ghi để lưu số hiệu và nơi nhận.</p>
+                <p>Tạo bản ghi để lưu số hiệu, nơi nhận và hợp đồng phát sinh từ đơn hàng.</p>
             </field>
         </record>
     </data>

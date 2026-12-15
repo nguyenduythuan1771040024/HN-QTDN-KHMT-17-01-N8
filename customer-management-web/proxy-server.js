@@ -3,17 +3,17 @@ const httpProxy = require('http-proxy');
 const fs = require('fs');
 const path = require('path');
 
-// Create proxy server
 const proxy = httpProxy.createProxyServer({});
+const ROOT_DIR = path.resolve(__dirname);
+const BLOCKED_FILES = new Set(['py_proxy.py', 'proxy-server.js', 'start.sh', 'README.md']);
 
-// MIME types
 const mimeTypes = {
-    '.html': 'text/html',
-    '.js': 'text/javascript',
-    '.css': 'text/css',
-    '.json': 'application/json',
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
     '.png': 'image/png',
-    '.jpg': 'image/jpg',
+    '.jpg': 'image/jpeg',
     '.gif': 'image/gif',
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
@@ -23,81 +23,71 @@ const mimeTypes = {
     '.eot': 'application/vnd.ms-fontobject'
 };
 
-// Error handler for proxy
 proxy.on('error', (err, req, res) => {
     console.error('Proxy error:', err);
-    res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({
-        error: 'Proxy error',
-        message: err.message
-    }));
+    res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ success: false, error: 'Proxy error', message: err.message }));
 });
 
-// Create HTTP server
 const server = http.createServer((req, res) => {
-    console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+    const cleanUrl = (req.url || '/').split('?')[0];
 
-    // Handle API requests - proxy to Odoo
-    if (req.url.startsWith('/api/') || req.url.startsWith('/chatbot/')) {
-        // Add CORS headers
+    if (cleanUrl.startsWith('/api/') || cleanUrl.startsWith('/chatbot/')) {
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
 
-        // Handle preflight
         if (req.method === 'OPTIONS') {
             res.writeHead(200);
             res.end();
             return;
         }
 
-        // Proxy to Odoo backend
         proxy.web(req, res, {
-            target: 'http://localhost:8069',
+            target: process.env.ODOO_URL || 'http://127.0.0.1:8069',
             changeOrigin: true
         });
-    } else {
-        // Serve static files
-        let filePath = '.' + req.url;
-        if (filePath === './') {
-            filePath = './index.html';
-        }
-
-        const extname = String(path.extname(filePath)).toLowerCase();
-        const contentType = mimeTypes[extname] || 'application/octet-stream';
-
-        fs.readFile(filePath, (error, content) => {
-            if (error) {
-                if (error.code === 'ENOENT') {
-                    fs.readFile('./404.html', (err404, content404) => {
-                        res.writeHead(404, { 'Content-Type': 'text/html' });
-                        res.end(content404 || '404 Not Found', 'utf-8');
-                    });
-                } else {
-                    res.writeHead(500);
-                    res.end('Server Error: ' + error.code);
-                }
-            } else {
-                res.writeHead(200, { 'Content-Type': contentType });
-                res.end(content, 'utf-8');
-            }
-        });
+        return;
     }
-});
 
-const PORT = 3000;
-server.listen(PORT, () => {
-    console.log(`\n✓ Proxy server running at http://localhost:${PORT}/`);
-    console.log(`✓ Static files served from: ${__dirname}`);
-    console.log(`✓ API requests proxied to: http://localhost:8069`);
-    console.log(`\nPress Ctrl+C to stop the server\n`);
-});
+    const relPath = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
+    const resolvedPath = path.resolve(ROOT_DIR, relPath);
+    if (!resolvedPath.startsWith(ROOT_DIR + path.sep) && resolvedPath !== ROOT_DIR) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+    }
 
-// Graceful shutdown
-process.on('SIGINT', () => {
-    console.log('\n\nShutting down proxy server...');
-    server.close(() => {
-        console.log('Proxy server stopped');
-        process.exit(0);
+    const baseName = path.basename(resolvedPath);
+    const extname = path.extname(resolvedPath).toLowerCase();
+    if (baseName.startsWith('.') || BLOCKED_FILES.has(baseName) || ['.py', '.sh', '.md'].includes(extname)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+    }
+
+    const contentType = mimeTypes[extname] || 'application/octet-stream';
+    fs.readFile(resolvedPath, (error, content) => {
+        if (error) {
+            if (error.code === 'ENOENT') {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                res.end('404 Not Found');
+            } else {
+                res.writeHead(500);
+                res.end('Server Error: ' + error.code);
+            }
+        } else {
+            res.writeHead(200, { 'Content-Type': contentType });
+            res.end(content);
+        }
     });
+});
+
+const PORT = Number(process.env.WEB_PORT || 3000);
+server.listen(PORT, () => {
+    console.log(`Proxy server running at http://localhost:${PORT}/`);
+});
+
+process.on('SIGINT', () => {
+    server.close(() => process.exit(0));
 });

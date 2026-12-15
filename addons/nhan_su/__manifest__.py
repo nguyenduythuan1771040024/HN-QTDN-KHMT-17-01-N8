@@ -1,29 +1,19 @@
 # -*- coding: utf-8 -*-
 {
-    'name': "nhan_su",
-
-    'summary': """
-        Short (1 phrase/line) summary of the module's purpose, used as
-        subtitle on modules listing or apps.openerp.com""",
-
+    'name': "Quản Lý Nhân Sự (QLNS)",
+    'summary': "Quản lý hồ sơ nhân viên, phòng ban, chức vụ, chứng chỉ và lịch sử công tác",
     'description': """
-        Long description of module's purpose
+        Phân hệ Quản lý Nhân sự (Odoo 20):
+        - Hồ sơ nhân viên, liên kết tài khoản Odoo
+        - Quản lý đơn vị/phòng ban, chức vụ, bằng cấp chứng chỉ và quá trình công tác
+        - Bộ dữ liệu nhân sự mẫu chân thực phục vụ liên thông CRM, Công việc & Văn bản
     """,
-
-    'author': "My Company",
-    'website': "http://www.yourcompany.com",
-
-    # Categories can be used to filter modules in modules listing
-    # Check https://github.com/odoo/odoo/blob/20.0/odoo/addons/base/data/ir_module_category_data.xml
-    # for the full list
-    'category': 'Uncategorized',
+    'author': "FIT-DNU / Nhóm 8 KHMT 17-01",
+    'website': "https://dainam.edu.vn",
+    'category': 'Human Resources',
     'license': 'LGPL-3',
-    'version': '20.0.1.0.0',
-
-    # any module necessary for this one to work correctly
+    'version': '20.0.1.1.0',
     'depends': ['base'],
-
-    # always loaded
     'data': [
         'security/ir.access.csv',
         'views/chuc_vu.xml',
@@ -33,5 +23,8 @@
         'views/chung_chi_bang_cap.xml',
         'views/danh_sach_chung_chi_bang_cap.xml',
         'views/menu.xml',
+        'data/demo_data.xml',
     ],
+    'application': True,
+    'installable': True,
 }

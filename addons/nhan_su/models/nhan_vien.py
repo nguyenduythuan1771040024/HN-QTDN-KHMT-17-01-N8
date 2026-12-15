@@ -1,36 +1,37 @@
-from odoo import models, fields, api
 from datetime import date
+from odoo import Command, models, fields, api
+from odoo.exceptions import AccessError, ValidationError
 
-from odoo.exceptions import ValidationError
 
 class NhanVien(models.Model):
     _name = 'nhan_vien'
     _description = 'Bảng chứa thông tin nhân viên'
     _rec_name = 'ho_va_ten'
-    _order = 'ten asc, tuoi desc'
+    _order = 'ten asc, tuoi desc, id asc'
 
     ma_dinh_danh = fields.Char("Mã định danh", required=True)
-
     ho_ten_dem = fields.Char("Họ tên đệm", required=True)
     ten = fields.Char("Tên", required=True)
     ho_va_ten = fields.Char("Họ và tên", compute="_compute_ho_va_ten", store=True)
-    
+
     ngay_sinh = fields.Date("Ngày sinh")
     que_quan = fields.Char("Quê quán")
     email = fields.Char("Email")
     so_dien_thoai = fields.Char("Số điện thoại")
     lich_su_cong_tac_ids = fields.One2many(
-        "lich_su_cong_tac", 
-        inverse_name="nhan_vien_id", 
-        string = "Danh sách lịch sử công tác")
+        "lich_su_cong_tac",
+        inverse_name="nhan_vien_id",
+        string="Danh sách lịch sử công tác",
+    )
     tuoi = fields.Integer("Tuổi", compute="_compute_tuoi", store=True)
     anh = fields.Binary("Ảnh")
     danh_sach_chung_chi_bang_cap_ids = fields.One2many(
-        "danh_sach_chung_chi_bang_cap", 
-        inverse_name="nhan_vien_id", 
-        string = "Danh sách chứng chỉ bằng cấp")
+        "danh_sach_chung_chi_bang_cap",
+        inverse_name="nhan_vien_id",
+        string="Danh sách chứng chỉ bằng cấp",
+    )
     so_nguoi_bang_tuoi = fields.Integer(
-        "Số người bằng tuổi", compute="_compute_so_nguoi_bang_tuoi"
+        "Số người bằng tuổi", compute="_compute_so_nguoi_bang_tuoi",
     )
     user_id = fields.Many2one('res.users', string='Tài khoản Odoo', copy=False)
     trang_thai_lam_viec = fields.Selection([
@@ -44,39 +45,52 @@ class NhanVien(models.Model):
 
     @api.depends('tuoi', 'ma_dinh_danh')
     def _compute_so_nguoi_bang_tuoi(self):
+        ages = {r.tuoi for r in self if r.tuoi}
+        if not ages:
+            for record in self:
+                record.so_nguoi_bang_tuoi = 0
+            return
+        grouped = self._read_group([('tuoi', 'in', list(ages))], ['tuoi'], ['__count'])
+        age_counts = {age: cnt for age, cnt in grouped if age}
         for record in self:
-            record.so_nguoi_bang_tuoi = self.search_count([
-                ('tuoi', '=', record.tuoi),
-                ('ma_dinh_danh', '!=', record.ma_dinh_danh),
-            ]) if record.tuoi else 0
+            if record.tuoi:
+                record.so_nguoi_bang_tuoi = max(age_counts.get(record.tuoi, 0) - 1, 0)
+            else:
+                record.so_nguoi_bang_tuoi = 0
 
     @api.depends("ho_ten_dem", "ten")
     def _compute_ho_va_ten(self):
         for record in self:
             record.ho_va_ten = ' '.join(filter(None, (record.ho_ten_dem, record.ten)))
-    
-    
-    
-                
+
     @api.onchange("ten", "ho_ten_dem")
     def _default_ma_dinh_danh(self):
         for record in self:
-            if record.ho_ten_dem and record.ten:
-                chu_cai_dau = ''.join([tu[0][0] for tu in record.ho_ten_dem.lower().split()])
+            if not record.ma_dinh_danh and record.ho_ten_dem and record.ten:
+                chu_cai_dau = ''.join(tu[0] for tu in record.ho_ten_dem.lower().split() if tu)
                 record.ma_dinh_danh = record.ten.lower() + chu_cai_dau
-    
+
     @api.depends("ngay_sinh")
     def _compute_tuoi(self):
+        today = date.today()
         for record in self:
-            record.tuoi = date.today().year - record.ngay_sinh.year if record.ngay_sinh else 0
+            if record.ngay_sinh:
+                age = today.year - record.ngay_sinh.year
+                if (today.month, today.day) < (record.ngay_sinh.month, record.ngay_sinh.day):
+                    age -= 1
+                record.tuoi = max(age, 0)
+            else:
+                record.tuoi = 0
 
-    @api.constrains('tuoi')
+    @api.constrains('ngay_sinh', 'tuoi')
     def _check_tuoi(self):
         for record in self:
-            if record.tuoi < 18:
-                raise ValidationError("Tuổi không được bé hơn 18")
+            if record.ngay_sinh and record.tuoi < 18:
+                raise ValidationError("Tuổi nhân viên không được bé hơn 18.")
 
     def action_create_user_account(self):
+        if not self.env.user.has_group('base.group_system'):
+            raise AccessError('Chỉ Quản trị viên (Admin) mới có quyền tạo tài khoản đăng nhập cho nhân viên.')
         Users = self.env['res.users'].sudo()
         group_user = self.env.ref('base.group_user')
         for rec in self:
@@ -90,9 +104,9 @@ class NhanVien(models.Model):
                 new_user = Users.create({
                     'name': rec.ho_va_ten or login,
                     'login': login,
-                    'password': '123456',
-                    'email': rec.email or f'{login}@example.com',
-                    'group_ids': [(6, 0, [group_user.id])],
+                    'password': f'{login}@2026',
+                    'email': rec.email or f'{login}@dainamtech.vn',
+                    'group_ids': [Command.set([group_user.id])],
                 })
                 rec.user_id = new_user.id
         return True

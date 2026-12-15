@@ -100,15 +100,15 @@ class Cart {
         }
 
         cartItemsContainer.innerHTML = this.items.map(item => `
-            <div class="cart-item" data-id="${item.id}">
+            <div class="cart-item" data-id="${Number(item.id)}">
                 <div class="cart-item-image">
                     <i class="fas fa-project-diagram"></i>
                 </div>
                 <div class="cart-item-info">
-                    <div class="cart-item-name">${item.name}</div>
-                    <div class="cart-item-price">${formatCurrency(item.price)}</div>
+                    <div class="cart-item-name">${escapeHtml(item.name)} (x${Number(item.quantity) || 1})</div>
+                    <div class="cart-item-price">${formatCurrency(item.price * (item.quantity || 1))}</div>
                 </div>
-                <button class="cart-item-remove" onclick="cart.removeItem(${item.id})">
+                <button class="cart-item-remove" onclick="cart.removeItem(${Number(item.id)})">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
@@ -195,8 +195,8 @@ function renderOrderSummary() {
     if (container) {
         container.innerHTML = cart.items.map(item => `
             <div class="order-summary-item">
-                <span>${item.name}</span>
-                <span>${formatCurrency(item.price)}</span>
+                <span>${escapeHtml(item.name)} x${Number(item.quantity) || 1}</span>
+                <span>${formatCurrency(item.price * (item.quantity || 1))}</span>
             </div>
         `).join('');
     }
@@ -244,67 +244,53 @@ async function processCheckout(event) {
         return;
     }
     
-    try {
-        // Save customer info for future use
-        saveCustomerInfo({ name, email, phone, address });
-        
-        let customerId = null;
-        
-        // Check if user is logged in
-        if (typeof Auth !== 'undefined' && Auth.isLoggedIn()) {
-            const user = Auth.getUser();
-            if (user && user.id) {
-                customerId = user.id;
-            }
-        }
-        
-        // If not logged in, create or find customer
-        if (!customerId) {
-            try {
-                const customerResult = await CustomersAPI.create({ name, email, phone, address });
-                if (customerResult.success) {
-                    customerId = customerResult.data.id;
-                }
-            } catch (e) {
-                console.log('Customer creation note:', e);
-            }
-        }
-        
-        // Create order
-        const orderData = {
-            name: `DH-${Date.now()}`,
-            customer_id: customerId || 1,
-            product_ids: cart.items.map(item => item.id),
-            state: 'draft'
-        };
-        
-        const orderResult = await OrdersAPI.create(orderData);
-        
+    if (typeof Auth === 'undefined' || !Auth.isLoggedIn()) {
         if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
         }
-        
-        if (orderResult.success) {
+        closeCheckoutModal();
+        showToast('Vui lòng đăng nhập hoặc đăng ký tài khoản để đặt hàng!', 'warning');
+        if (typeof openAuthModal === 'function') {
+            openAuthModal();
+        }
+        return;
+    }
+
+    try {
+        saveCustomerInfo({ name, email, phone, address });
+
+        const orderData = {
+            name: `DH-${Date.now()}`,
+            order_lines: cart.items.map(item => ({
+                product_id: item.id,
+                quantity: Math.max(1, Number(item.quantity) || 1)
+            }))
+        };
+
+        const orderResult = await OrdersAPI.create(orderData);
+
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
+        }
+
+        if (orderResult && orderResult.success) {
             showToast('Đặt hàng thành công!', 'success');
             cart.clear();
             closeCheckoutModal();
-            
-            // Show success message
+
             setTimeout(() => {
-                showToast('Chúng tôi sẽ liên hệ với bạn sớm nhất!', 'info');
-            }, 1500);
-            
-            // Redirect to orders if logged in
-            if (typeof Auth !== 'undefined' && Auth.isLoggedIn()) {
-                setTimeout(() => {
-                    if (confirm('Bạn có muốn xem đơn hàng của mình không?')) {
-                        window.location.href = 'account.html#orders';
-                    }
-                }, 2500);
-            }
+                showToast('Đơn hàng đã được ghi nhận vào hệ thống ERP!', 'info');
+            }, 1200);
+
+            setTimeout(() => {
+                if (confirm('Bạn có muốn xem đơn hàng của mình không?')) {
+                    window.location.href = 'account.html#orders';
+                }
+            }, 2200);
         } else {
-            throw new Error(orderResult.error || 'Không thể tạo đơn hàng');
+            throw new Error(orderResult?.error || 'Không thể tạo đơn hàng');
         }
     } catch (error) {
         console.error('Checkout error:', error);
@@ -312,10 +298,7 @@ async function processCheckout(event) {
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fas fa-check"></i> Xác Nhận Đặt Hàng';
         }
-        // Still show success as order might have been created
-        showToast('Đặt hàng thành công! Chúng tôi sẽ liên hệ sớm.', 'success');
-        cart.clear();
-        closeCheckoutModal();
+        showToast(error.message || 'Đặt hàng thất bại. Vui lòng thử lại!', 'error');
     }
 }
 
