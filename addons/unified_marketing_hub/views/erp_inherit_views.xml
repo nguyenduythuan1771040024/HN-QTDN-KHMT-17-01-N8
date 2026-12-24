@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Mở rộng Form Khách Hàng (customer_management) -->
+    <record id="view_customer_form_inherit_mkt" model="ir.ui.view">
+        <field name="name">khach_hang.customer.form.inherit.mkt</field>
+        <field name="model">khach_hang.customer</field>
+        <field name="inherit_id" ref="customer_management.view_customer_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_grant_marketing_consent" string="Ghi nhận Consent Marketing" type="object" class="btn-secondary"/>
+                <button name="action_anonymize_personal_data" string="Khử nhận dạng PII (Luật 91/2025)" type="object" class="btn-outline-danger" confirm="Bạn chắc chắn muốn khử nhận dạng toàn bộ PII của khách hàng này theo Luật 91/2025/QH15?"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Hành trình Marketing &amp; Consent">
+                    <group>
+                        <group string="CDP &amp; Quy kết UTM">
+                            <field name="email_normalized"/>
+                            <field name="phone_e164"/>
+                            <field name="lead_score"/>
+                            <field name="mkt_campaign_id"/>
+                            <field name="utm_source"/>
+                            <field name="utm_medium"/>
+                            <field name="utm_campaign"/>
+                        </group>
+                        <group string="Tuân thủ Pháp lý VN (Luật 91/2025 &amp; NĐ 91/2020)">
+                            <field name="mkt_has_email_consent"/>
+                            <field name="mkt_has_sms_consent"/>
+                            <field name="mkt_opt_out_email"/>
+                            <field name="mkt_opt_out_sms"/>
+                            <field name="mkt_dnc"/>
+                        </group>
+                    </group>
+                    <group string="Lịch sử nhận tin Marketing">
+                        <field name="mkt_dispatch_ids" nolabel="1" readonly="1">
+                            <list>
+                                <field name="campaign_id"/>
+                                <field name="channel_type"/>
+                                <field name="rendered_subject"/>
+                                <field name="sent_at"/>
+                                <field name="state" widget="badge"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Bằng chứng Consent Log">
+                        <field name="mkt_consent_ids" nolabel="1" readonly="1">
+                            <list>
+                                <field name="consent_at"/>
+                                <field name="channel_type"/>
+                                <field name="action" widget="badge"/>
+                                <field name="consent_source"/>
+                                <field name="evidence_note"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Mở rộng Form Khách Hàng Tiềm Năng (Lead) -->
+    <record id="view_potential_customer_form_inherit_mkt" model="ir.ui.view">
+        <field name="name">khach_hang.potential_customer.form.inherit.mkt</field>
+        <field name="model">khach_hang.potential_customer</field>
+        <field name="inherit_id" ref="customer_management.view_potential_customer_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[last()]" position="after">
+                <group string="Nguồn Marketing &amp; Lead Score (Unified Marketing Hub)">
+                    <group>
+                        <field name="mkt_campaign_id"/>
+                        <field name="lead_score"/>
+                        <field name="converted_customer_id"/>
+                    </group>
+                    <group>
+                        <field name="utm_source"/>
+                        <field name="utm_medium"/>
+                        <field name="utm_campaign"/>
+                        <field name="email_normalized"/>
+                        <field name="phone_e164"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 3. Mở rộng Form Đơn Hàng (Attribution UTM) -->
+    <record id="view_order_form_inherit_mkt" model="ir.ui.view">
+        <field name="name">khach_hang.order.form.inherit.mkt</field>
+        <field name="model">khach_hang.order</field>
+        <field name="inherit_id" ref="customer_management.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='van_ban_di_id']" position="after">
+                <field name="mkt_campaign_id"/>
+                <field name="utm_campaign"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 4. Mở rộng Form Công Việc (task_management) -->
+    <record id="view_task_form_inherit_mkt" model="ir.ui.view">
+        <field name="name">task.management.task.form.inherit.mkt</field>
+        <field name="model">task.management.task</field>
+        <field name="inherit_id" ref="task_management.view_task_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="mkt_campaign_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 5. Mở rộng Form Văn Bản Đi (quan_ly_van_ban) -->
+    <record id="view_van_ban_di_form_inherit_mkt" model="ir.ui.view">
+        <field name="name">van_ban_di.form.inherit.mkt</field>
+        <field name="model">van_ban_di</field>
+        <field name="inherit_id" ref="quan_ly_van_ban.view_van_ban_di_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='nguoi_xu_ly_id']" position="after">
+                <field name="mkt_campaign_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 6. Mở rộng Form Hội thoại Chatbot CSKH (Suppression khi khiếu nại mở) -->
+    <record id="view_conversation_form_inherit_mkt" model="ir.ui.view">
+        <field name="name">chatbot.conversation.form.inherit.mkt</field>
+        <field name="model">chatbot.conversation</field>
+        <field name="inherit_id" ref="chatbot_support.view_conversation_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="has_open_complaint"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

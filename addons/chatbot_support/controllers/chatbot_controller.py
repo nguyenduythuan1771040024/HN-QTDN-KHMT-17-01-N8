@@ -75,6 +75,29 @@ class ChatbotController(http.Controller):
                 'content': message[:2000],
             })
 
+            # Chốt chặn Zero-Trust & Anti-Ambiguity trước khi truy vấn RAG/LLM
+            guard_reply, guard_meta = self._check_ambiguity_and_zero_trust(message, jwt_customer=jwt_customer, is_staff=staff)
+            if guard_reply:
+                bot_message = request.env['chatbot.message'].sudo().create({
+                    'conversation_id': conversation.id,
+                    'message_type': 'bot',
+                    'content': guard_reply,
+                    'retrieved_docs': '[]',
+                    'confidence_score': 1.0,
+                    'model_used': guard_meta.get('model_used', 'disambiguation-guard'),
+                    'response_time': 0.01,
+                })
+                res = {
+                    'success': True,
+                    'response': guard_reply,
+                    'conversation_id': conversation.id,
+                    'message_id': bot_message.id,
+                    'metadata': guard_meta,
+                }
+                if use_commerce_intent:
+                    res['intent'] = guard_meta.get('intent', 'clarification_required')
+                return res
+
             intent = self._detect_intent(message) if use_commerce_intent else 'general_question'
             commerce_context = (
                 self._handle_commerce_intent(intent, message, jwt_customer=jwt_customer, is_staff=staff)
@@ -262,68 +285,71 @@ class ChatbotController(http.Controller):
 
         return "\n\n".join(live_parts)
 
+    def _check_ambiguity_and_zero_trust(self, message, jwt_customer=None, is_staff=False):
+        """
+        Kiểm soát Zero-Trust & Chống trả lời mơ hồ trên Chatbot CSKH:
+        - Khách công khai/Portal hỏi về đánh giá nhân viên hoặc tra cứu người theo tên chung chung (VD: "An nào làm tốt nhất"):
+          chặn truy cập dữ liệu nhân sự nội bộ theo Zero-Trust và yêu cầu làm rõ.
+        - Nhân viên nội bộ hỏi tên chung chung trùng nhiều người hoặc trùng chéo Nhân viên <-> Khách hàng:
+          KHÔNG tự đoán 1 kết quả, trả về yêu cầu làm rõ chuẩn từ `ai.entity.resolver`.
+        """
+        msg_low = (message or '').strip().lower()
+        if 'ai.entity.resolver' not in request.env:
+            return None, {}
+        resolver = request.env['ai.entity.resolver'].sudo()
+        analysis = resolver.analyze_prompt(message)
+        cand = analysis.get('candidate_name') or ''
+        if not cand or analysis.get('exact_ids'):
+            return None, {}
+
+        # Không chặn nếu câu hỏi rõ ràng là về sản phẩm / chính sách KB đã khớp mạnh
+        if analysis.get('entity_hint') == 'product' and not analysis.get('is_ranking'):
+            return None, {}
+
+        resolved = resolver.resolve_entity(cand, entity_hint=None)
+        if resolved.get('status') == 'ambiguous':
+            if not is_staff:
+                # Zero-Trust: không tiết lộ danh sách nhân viên hay khách hàng khác cho người dùng công khai
+                if (
+                    analysis.get('is_ranking')
+                    or resolved['counts'].get('employees', 0) > 0
+                    or resolved['counts'].get('customers', 0) > 0
+                    or resolved['counts'].get('leads', 0) > 0
+                ):
+                    return (
+                        f'🔒 Yêu cầu với tên chung chung **"{cand}"** đang trùng nhiều đối tượng hoặc liên quan đến '
+                        f'dữ liệu nội bộ ERP / khách hàng khác. Theo nguyên tắc bảo mật Zero-Trust, Chatbot CSKH '
+                        f'chỉ hỗ trợ tư vấn sản phẩm, chính sách bảo hành/thanh toán và tra cứu **đơn hàng của chính bạn** '
+                        f'sau khi đăng nhập tài khoản (hoặc cung cấp mã đơn cụ thể như `ORD001`).\n'
+                        f'Nếu bạn là nhân viên nội bộ, vui lòng đăng nhập **Odoo ERP → Trợ lý AI** và cung cấp '
+                        f'**họ tên đầy đủ, mã CCCD 12 số hoặc phòng ban**.'
+                    ), {'model_used': 'zero-trust-disambiguation', 'ambiguous': True, 'intent': 'clarification_required'}
+            else:
+                return resolver.build_clarification_markdown(
+                    cand,
+                    resolved['counts'],
+                    resolved['matches'],
+                    reasons=resolved.get('reasons'),
+                    entity_hint=analysis.get('entity_hint'),
+                    is_ranking=analysis.get('is_ranking', False),
+                    emp_exact_given_count=resolved.get('emp_exact_given_count', 0),
+                    emp_middle_only_count=resolved.get('emp_middle_only_count', 0),
+                ), {'model_used': 'disambiguation-guard', 'ambiguous': True, 'counts': resolved.get('counts', {}), 'intent': 'clarification_required'}
+        return None, {}
+
     def _retrieve_documents(self, query, config):
-        semantic_docs, semantic_score = self._retrieve_documents_semantic(query, config)
-        if semantic_docs:
-            return semantic_docs, semantic_score
-        return self._retrieve_documents_keyword(query, config)
-
-    def _retrieve_documents_semantic(self, query, config):
+        """Sử dụng Hybrid RAG (Vector Embedding + Whole-Word BM25 & Bigram tiếng Việt) từ chatbot.knowledge.base."""
         KnowledgeBase = request.env['chatbot.knowledge.base'].sudo()
-        if not config.gemini_api_key:
-            return KnowledgeBase, 0.0
-        docs_with_embedding = KnowledgeBase.search([('active', '=', True), ('embedding_vector', '!=', False)])
-        if not docs_with_embedding:
-            return KnowledgeBase, 0.0
-        query_vector = config.generate_embedding(query)
-        if not query_vector:
-            return KnowledgeBase, 0.0
-        scored = []
-        for doc in docs_with_embedding:
-            try:
-                doc_vector = json.loads(doc.embedding_vector)
-            except (ValueError, TypeError):
-                continue
-            score = _cosine_similarity(query_vector, doc_vector)
-            if score >= config.similarity_threshold:
-                scored.append((score, doc))
-        if not scored:
-            return KnowledgeBase, 0.0
-        scored.sort(key=lambda t: t[0], reverse=True)
-        top = scored[:config.top_k_results]
-        return KnowledgeBase.browse([doc.id for _, doc in top]), top[0][0]
-
-    def _retrieve_documents_keyword(self, query, config):
-        KnowledgeBase = request.env['chatbot.knowledge.base'].sudo()
-        docs = KnowledgeBase.search([
-            ('active', '=', True),
-            '|', '|',
-            ('name', 'ilike', query),
-            ('content_plain', 'ilike', query),
-            ('keywords', 'ilike', query),
-        ], limit=config.top_k_results, order='priority desc, usage_count desc')
-        if docs:
-            return docs, 0.65
-
-        stop_words = {'là', 'gì', 'của', 'cho', 'tôi', 'bạn', 'có', 'không', 'thế', 'nào', 'xin', 'chào', 'hỏi', 'về'}
-        query_words = [w for w in re.findall(r'\w+', query.lower()) if len(w) >= 2 and w not in stop_words]
-        doc_scores = {}
-        for word in query_words[:8]:
-            word_docs = KnowledgeBase.search([
-                ('active', '=', True),
-                '|', '|',
-                ('name', 'ilike', word),
-                ('content_plain', 'ilike', word),
-                ('keywords', 'ilike', word),
-            ])
-            for d in word_docs:
-                doc_scores[d.id] = doc_scores.get(d.id, 0) + 1
-        if not doc_scores:
-            return KnowledgeBase, 0.0
-        sorted_ids = sorted(doc_scores, key=lambda did: doc_scores[did], reverse=True)[:config.top_k_results]
-        docs = KnowledgeBase.browse(sorted_ids)
-        confidence = round(0.35 + 0.3 * min(max(doc_scores.values()) / max(len(query_words), 1), 1.0), 2)
-        return docs, confidence
+        hits = KnowledgeBase.hybrid_search(
+            query,
+            top_k=config.top_k_results or 3,
+            min_score=0.25,
+            config=config,
+        )
+        if not hits:
+            return KnowledgeBase.browse(), 0.0
+        docs = KnowledgeBase.browse([h['doc'].id for h in hits])
+        return docs, hits[0]['score']
 
     def _build_context(self, documents):
         if not documents:
@@ -367,7 +393,8 @@ THÔNG TIN TỪ KNOWLEDGE BASE VÀ DANH MỤC CÔNG KHAI:
 
 QUY TẮC:
 - Trả lời bằng tiếng Việt ngắn gọn, chính xác dựa trên tài liệu ở trên.
-- Không bịa đặt và không tiết lộ thông tin cá nhân của khách hàng khác.
+- Không bịa đặt và không tiết lộ thông tin cá nhân của khách hàng hoặc nhân viên khác.
+- Nếu câu hỏi nhắc tên chung chung, mơ hồ hoặc trùng nhiều đối tượng (VD: nhiều người/sản phẩm cùng tên), TUYỆT ĐỐI KHÔNG tự chọn 1 đối tượng để kết luận mà phải yêu cầu người dùng làm rõ (mã đơn hàng, tên đầy đủ, gói sản phẩm cụ thể).
 
 Câu hỏi của khách hàng: {user_message}"""
 
@@ -500,24 +527,33 @@ Câu hỏi của khách hàng: {user_message}"""
         if max_price is not None:
             domain.append(('price', '<=', max_price))
 
-        stop = {'tìm', 'sản', 'phẩm', 'nào', 'giá', 'bao', 'nhiêu', 'dưới', 'triệu', 'rẻ', 'đắt', 'mua', 'cho', 'xem', 'vấn', 'nghìn'}
-        keywords = [w for w in re.findall(r'\w+', message.lower()) if len(w) > 2 and w not in stop and not w.isdigit()][:2]
-        if len(keywords) == 1:
-            domain.append(('name', 'ilike', keywords[0]))
-        elif len(keywords) > 1:
-            domain.extend(['|'] * (len(keywords) - 1))
-            for kw in keywords:
-                domain.append(('name', 'ilike', kw))
+        all_prods = Product.search(domain, order='price asc')
+        stop = {'tìm', 'sản', 'phẩm', 'nào', 'giá', 'bao', 'nhiêu', 'dưới', 'triệu', 'rẻ', 'đắt', 'mua', 'cho', 'xem', 'vấn', 'nghìn', 'của', 'gói', 'dịch', 'vụ', 'có', 'không', 'tôi', 'muốn'}
+        keywords = [w for w in re.findall(r'[^\W_]+', message.lower(), flags=re.UNICODE) if len(w) >= 2 and w not in stop and not w.isdigit()][:4]
 
-        products = Product.search(domain, limit=5, order='price asc')
+        if keywords:
+            matched = []
+            for p in all_prods:
+                hay = f"{p.name or ''} {p.category_id.name if p.category_id else ''} {p.description or ''}".lower()
+                hay_tokens = set(re.findall(r'[^\W_]+', hay, flags=re.UNICODE))
+                hit_cnt = sum(1 for kw in keywords if kw in hay_tokens)
+                if hit_cnt > 0:
+                    matched.append((hit_cnt, p))
+            matched.sort(key=lambda item: (-item[0], item[1].price or 0))
+            products = Product.browse([p.id for _, p in matched[:6]])
+        else:
+            products = all_prods[:6]
+
         if not products:
             return "=== TÌM KIẾM SẢN PHẨM ===\nKhông tìm thấy sản phẩm phù hợp với yêu cầu."
 
         lines = ["=== SẢN PHẨM GỢI Ý ==="]
         for p in products:
-            lines.append(f"• {p.name}: {(p.price or 0):,.0f} VNĐ")
+            lines.append(f"• {p.name}: {(p.price or 0):,.0f} VNĐ (Tồn kho: {p.stock_quantity})")
         if max_price is not None:
             lines.append(f"(Lọc theo ngân sách ≤ {max_price:,.0f} VNĐ)")
+        if len(products) > 1:
+            lines.append("(Vui lòng cho biết tên gói cụ thể bạn quan tâm để nhận tư vấn chi tiết.)")
         return "\n".join(lines)
 
     def _handle_request_support(self):

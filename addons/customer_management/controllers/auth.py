@@ -111,6 +111,32 @@ class CustomerAuthAPI(http.Controller):
                 'address': (data.get('address') or '').strip() or False,
             })
             customer.set_password(password)
+
+            # Luật 91/2025/QH15: chỉ ghi Consent khi người dùng chủ động tích đồng ý (im lặng != đồng ý)
+            if data.get('consent_marketing') is True and 'mkt.consent.log' in request.env:
+                Consent = request.env['mkt.consent.log'].sudo()
+                ip_addr = request.httprequest.remote_addr or ''
+                if customer.email:
+                    Consent.create({
+                        'customer_id': customer.id,
+                        'raw_address': customer.email,
+                        'channel_type': 'email',
+                        'action': 'granted',
+                        'consent_source': 'web_register',
+                        'ip_address': ip_addr,
+                        'evidence_note': 'Khách chủ động tích đồng ý nhận Email khi đăng ký tài khoản.',
+                    })
+                if customer.phone:
+                    Consent.create({
+                        'customer_id': customer.id,
+                        'raw_address': customer.phone,
+                        'channel_type': 'sms',
+                        'action': 'granted',
+                        'consent_source': 'web_register',
+                        'ip_address': ip_addr,
+                        'evidence_note': 'Khách chủ động tích đồng ý nhận SMS/ZNS khi đăng ký tài khoản.',
+                    })
+
             token = generate_token(customer.id, customer.username)
 
             return json_response({
@@ -288,4 +314,51 @@ class CustomerAuthAPI(http.Controller):
             'success': True,
             'valid': True,
             'data': {'customer_id': customer.id, 'username': customer.username},
+        })
+
+    @http.route('/api/auth/marketing-preferences', type='http', auth='public', methods=['GET', 'POST'], csrf=False, cors='*')
+    def marketing_preferences(self, **kwargs):
+        """Quản lý quyền riêng tư & đồng ý nhận tin theo từng kênh (Luật 91/2025/QH15)."""
+        customer = get_current_customer()
+        if not customer:
+            return json_response({'success': False, 'error': 'Unauthorized'}, 401)
+        if 'mkt.consent.log' not in request.env:
+            return json_response({'success': True, 'data': {'email_consent': False, 'sms_consent': False, 'dnc': False}})
+
+        if request.httprequest.method == 'POST':
+            data = get_json_body()
+            Consent = request.env['mkt.consent.log'].sudo()
+            ip_addr = request.httprequest.remote_addr or ''
+            if 'email_consent' in data and customer.email:
+                Consent.create({
+                    'customer_id': customer.id,
+                    'raw_address': customer.email,
+                    'channel_type': 'email',
+                    'action': 'granted' if data['email_consent'] else 'withdrawn',
+                    'consent_source': 'account_portal',
+                    'ip_address': ip_addr,
+                    'evidence_note': 'Khách cập nhật tùy chọn Email trên trang Quyền riêng tư.',
+                })
+            if 'sms_consent' in data and customer.phone:
+                Consent.create({
+                    'customer_id': customer.id,
+                    'raw_address': customer.phone,
+                    'channel_type': 'sms',
+                    'action': 'granted' if data['sms_consent'] else 'withdrawn',
+                    'consent_source': 'account_portal',
+                    'ip_address': ip_addr,
+                    'evidence_note': 'Khách cập nhật tùy chọn SMS/ZNS trên trang Quyền riêng tư.',
+                })
+            if data.get('dnc') is True:
+                customer.sudo().write({'mkt_dnc': True})
+
+        customer.sudo().invalidate_recordset()
+        return json_response({
+            'success': True,
+            'data': {
+                'email_consent': bool(getattr(customer, 'mkt_has_email_consent', False)),
+                'sms_consent': bool(getattr(customer, 'mkt_has_sms_consent', False)),
+                'dnc': bool(getattr(customer, 'mkt_dnc', False)),
+                'lead_score': int(getattr(customer, 'lead_score', 0) or 0),
+            },
         })

@@ -93,14 +93,45 @@ class CustomerManagementAPI(http.Controller):
                 return json_response({'success': False, 'error': 'Vui lòng nhập họ tên và nội dung liên hệ'}, 400)
 
             contact_info = email or phone
-            lead = request.env['khach_hang.potential_customer'].sudo().create({
+            lead_vals = {
                 'name': name[:120],
                 'product_type': 'software',
                 'contact_info': contact_info[:120],
-                'source': 'self_search',
+                'source': 'advertising' if data.get('utm_campaign') else 'self_search',
                 'interest_level': 'medium',
                 'notes': f'[{service}] {message[:1000]}' + (f' | SĐT: {phone}' if phone and email else ''),
-            })
+            }
+            LeadModel = request.env['khach_hang.potential_customer'].sudo()
+            for utm_field in ('utm_source', 'utm_medium', 'utm_campaign'):
+                if utm_field in LeadModel._fields and data.get(utm_field):
+                    lead_vals[utm_field] = str(data.get(utm_field))[:120]
+            lead = LeadModel.create(lead_vals)
+
+            # Ghi nhận bằng chứng Consent rõ ràng nếu khách chủ động tích chọn (Luật 91/2025/QH15)
+            if data.get('consent_marketing') is True and 'mkt.consent.log' in request.env:
+                Consent = request.env['mkt.consent.log'].sudo()
+                ip_addr = request.httprequest.remote_addr or ''
+                if email:
+                    Consent.create({
+                        'lead_id': lead.id,
+                        'raw_address': email,
+                        'channel_type': 'email',
+                        'action': 'granted',
+                        'consent_source': 'web_contact',
+                        'ip_address': ip_addr,
+                        'evidence_note': 'Khách chủ động tích ô đồng ý nhận bản tin trên form Liên hệ.',
+                    })
+                if phone:
+                    Consent.create({
+                        'lead_id': lead.id,
+                        'raw_address': phone,
+                        'channel_type': 'sms',
+                        'action': 'granted',
+                        'consent_source': 'web_contact',
+                        'ip_address': ip_addr,
+                        'evidence_note': 'Khách chủ động tích ô đồng ý nhận SMS/ZNS trên form Liên hệ.',
+                    })
+
             return json_response({
                 'success': True,
                 'message': 'Đã tiếp nhận yêu cầu liên hệ!',
@@ -365,7 +396,12 @@ class CustomerManagementAPI(http.Controller):
             if data.get('delivery_date'):
                 order_vals['delivery_date'] = data['delivery_date']
 
-            order = request.env['khach_hang.order'].sudo().create(order_vals)
+            OrderModel = request.env['khach_hang.order'].sudo()
+            for utm_field in ('utm_source', 'utm_medium', 'utm_campaign'):
+                if utm_field in OrderModel._fields and data.get(utm_field):
+                    order_vals[utm_field] = str(data.get(utm_field))[:120]
+
+            order = OrderModel.create(order_vals)
             return json_response({'success': True, 'data': self._serialize_order(order)}, 201)
         except Exception as e:
             return json_response({'success': False, 'error': str(e)}, 500)

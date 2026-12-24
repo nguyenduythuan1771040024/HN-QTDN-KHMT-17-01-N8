@@ -136,6 +136,12 @@
                             <label>Nội dung nhu cầu *</label>
                             <textarea id="contactMessage" rows="5" placeholder="Mô tả ngắn gọn quy mô doanh nghiệp và bài toán cần giải quyết..." required></textarea>
                         </div>
+                        <div class="form-group" style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#f8fafc;border:1px solid #e5ecf3;border-radius:8px;">
+                            <input type="checkbox" id="contactMarketingConsent" style="width:16px;height:16px;margin-top:2px;flex-shrink:0;">
+                            <label for="contactMarketingConsent" style="font-size:13px;color:#475569;margin:0;cursor:pointer;line-height:1.45;">
+                                Tôi chủ động đồng ý nhận bản tin giải pháp &amp; ưu đãi từ DaiNam Tech qua Email/SMS (tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 — có thể rút lại bất cứ lúc nào).
+                            </label>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-lg btn-block">
                             <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                             <span>Gửi yêu cầu</span>
@@ -440,8 +446,12 @@
                         question: `[${service || 'Liên hệ'}] ${message}`
                     });
                 } else {
+                    const utm = (typeof window.getUtmAttribution === 'function') ? window.getUtmAttribution() : {};
+                    const consentEl = document.getElementById('contactMarketingConsent');
                     result = await PublicContactAPI.submit({
-                        name, email, phone, service, message
+                        name, email, phone, service, message,
+                        consent_marketing: Boolean(consentEl && consentEl.checked),
+                        ...utm
                     });
                 }
 

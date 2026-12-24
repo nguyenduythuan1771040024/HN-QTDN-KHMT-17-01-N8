@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mkt_flow_list" model="ir.ui.view">
+        <field name="name">mkt.automation.flow.list</field>
+        <field name="model">mkt.automation.flow</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'running'">
+                <field name="name"/>
+                <field name="campaign_id"/>
+                <field name="target_model"/>
+                <field name="active_version_id"/>
+                <field name="total_participants"/>
+                <field name="active_participants"/>
+                <field name="completed_participants"/>
+                <field name="exited_participants"/>
+                <field name="state" widget="badge" decoration-success="state == 'running'" decoration-warning="state == 'paused'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_flow_form" model="ir.ui.view">
+        <field name="name">mkt.automation.flow.form</field>
+        <field name="model">mkt.automation.flow</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_activate_flow" string="Kích hoạt Luồng" type="object" class="btn-primary" invisible="state == 'running'"/>
+                    <button name="action_pause_flow" string="Tạm dừng" type="object" invisible="state != 'running'"/>
+                    <button name="action_create_new_version_ui" string="Tạo Version mới (Drain an toàn)" type="object" class="btn-secondary"/>
+                    <button name="action_enroll_matching_records_ui" string="Quét &amp; Nạp đối tượng khớp ngay" type="object" invisible="state != 'running'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,paused,archived"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Phạm vi &amp; Đầu vào">
+                            <field name="campaign_id"/>
+                            <field name="segment_id"/>
+                            <field name="target_model"/>
+                            <field name="entry_domain"/>
+                            <field name="active_version_id"/>
+                        </group>
+                        <group string="Anti-Loop &amp; Exit Criteria (Goal / Suppression)">
+                            <field name="max_entry_per_record"/>
+                            <field name="reentry_cooldown_hours"/>
+                            <field name="exit_on_order"/>
+                            <field name="exit_on_complaint"/>
+                            <field name="exit_on_opt_out"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Phiên bản đồ thị (Flow Versioning)">
+                            <field name="version_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="version_number"/>
+                                    <field name="is_locked"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Đối tượng tham gia (Participants)">
+                            <field name="participant_ids">
+                                <list>
+                                    <field name="display_recipient"/>
+                                    <field name="flow_version_id"/>
+                                    <field name="entry_count"/>
+                                    <field name="entered_at"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="exited_reason"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_automation_flow" model="ir.actions.act_window">
+        <field name="name">Danh Sách Luồng Automation</field>
+        <field name="res_model">mkt.automation.flow</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

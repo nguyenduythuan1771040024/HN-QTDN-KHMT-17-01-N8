@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Content Views -->
+    <record id="view_mkt_content_list" model="ir.ui.view">
+        <field name="name">mkt.content.list</field>
+        <field name="model">mkt.content</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="ai_generated and state != 'approved'">
+                <field name="name"/>
+                <field name="campaign_id"/>
+                <field name="channel_type" widget="badge"/>
+                <field name="ab_variant"/>
+                <field name="sms_encoding"/>
+                <field name="sms_segment_count"/>
+                <field name="ai_generated"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'approved'"
+                       decoration-warning="state in ('draft', 'review')"
+                       decoration-muted="state == 'archived'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_content_form" model="ir.ui.view">
+        <field name="name">mkt.content.form</field>
+        <field name="model">mkt.content</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_ai_copy" string="✨ AI Soạn nội dung (qua DLP → Draft)" type="object" class="btn-secondary"/>
+                    <button name="action_clean_smart_chars" string="Chuẩn hóa ký tự Word → GSM-7" type="object" invisible="channel_type not in ('sms', 'zalo_zns')"/>
+                    <button name="action_approve_content" string="Phê duyệt phát hành (Human-in-the-loop)" type="object" class="btn-primary" invisible="state == 'approved'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,review,approved"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not validation_warnings">
+                        <strong>Cảnh báo Kiểm định Nội dung:</strong>
+                        <field name="validation_warnings" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thiết lập kênh &amp; A/B Testing">
+                            <field name="campaign_id"/>
+                            <field name="channel_type"/>
+                            <field name="channel_account_id"/>
+                            <field name="ab_variant"/>
+                            <field name="ab_split_pct" invisible="ab_variant == 'none'"/>
+                        </group>
+                        <group string="Đo lường biên &amp; Kiểm soát AI">
+                            <field name="ai_generated"/>
+                            <field name="html_size_kb" invisible="channel_type != 'email'"/>
+                            <field name="email_clipping_risk" invisible="channel_type != 'email'"/>
+                            <field name="sms_encoding" invisible="channel_type not in ('sms', 'zalo_zns')"/>
+                            <field name="sms_char_count" invisible="channel_type not in ('sms', 'zalo_zns')"/>
+                            <field name="sms_segment_count" invisible="channel_type not in ('sms', 'zalo_zns')"/>
+                            <field name="sms_estimated_unit_cost" invisible="channel_type not in ('sms', 'zalo_zns')"/>
+                            <field name="zns_template_id" invisible="channel_type != 'zalo_zns'"/>
+                            <field name="zns_template_approved" invisible="channel_type != 'zalo_zns'"/>
+                            <field name="media_count" invisible="channel_type != 'social'"/>
+                            <field name="media_size_mb" invisible="channel_type != 'social'"/>
+                        </group>
+                    </group>
+                    <group string="Tiêu đề &amp; Nội dung">
+                        <field name="subject"/>
+                        <field name="body_html" invisible="channel_type != 'email'"/>
+                        <field name="body_text" invisible="channel_type == 'email'" placeholder="Hỗ trợ biến cá nhân hóa an toàn: {{ name | default:'Anh/Chị' }}, {{ card_url }}"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_content" model="ir.actions.act_window">
+        <field name="name">Mẫu Nội Dung Đa Kênh</field>
+        <field name="res_model">mkt.content</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Marketing Card Config Views -->
+    <record id="view_mkt_card_config_list" model="ir.ui.view">
+        <field name="name">mkt.card.config.list</field>
+        <field name="model">mkt.card.config</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="campaign_id"/>
+                <field name="layout_theme" widget="badge"/>
+                <field name="instance_count"/>
+                <field name="total_shares"/>
+                <field name="total_clicks"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_card_config_form" model="ir.ui.view">
+        <field name="name">mkt.card.config.form</field>
+        <field name="model">mkt.card.config</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_prerender_for_campaign" string="Pre-render Thẻ cho toàn bộ Chiến dịch" type="object" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thiết kế Thẻ Động (OpenGraph 1200×630)">
+                            <field name="campaign_id"/>
+                            <field name="layout_theme"/>
+                            <field name="badge_text"/>
+                            <field name="header_template"/>
+                            <field name="subheader_template"/>
+                            <field name="cta_label"/>
+                            <field name="target_url"/>
+                            <field name="post_suggestion"/>
+                            <field name="version_ts" readonly="1"/>
+                        </group>
+                        <group string="Ảnh xem trước trực tiếp (Pillow Tiếng Việt)">
+                            <field name="preview_image" widget="image" nolabel="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Thẻ cá nhân hóa đã cấp phát">
+                            <field name="instance_ids">
+                                <list>
+                                    <field name="recipient_name"/>
+                                    <field name="share_slug"/>
+                                    <field name="share_url" widget="url"/>
+                                    <field name="share_count"/>
+                                    <field name="click_count"/>
+                                    <field name="rendered_at"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_card_config" model="ir.actions.act_window">
+        <field name="name">Dynamic Marketing Cards</field>
+        <field name="res_model">mkt.card.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

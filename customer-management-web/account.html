@@ -193,6 +193,32 @@
                                 </form>
                             </div>
                         </div>
+
+                        <!-- Marketing Consent & Privacy Card (Luật 91/2025/QH15) -->
+                        <div class="account-card" style="margin-top:20px;">
+                            <div class="account-card-header">
+                                <h2>
+                                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    <span>Quyền riêng tư &amp; Nhận tin Marketing (Luật 91/2025)</span>
+                                </h2>
+                            </div>
+                            <div class="account-card-body">
+                                <p style="font-size:13.5px;color:#64748b;margin-bottom:14px;">Bạn có toàn quyền bật/tắt nhận tin quảng cáo riêng theo từng kênh. Thay đổi có hiệu lực ngay lập tức trên hệ thống DaiNam ERP.</p>
+                                <div style="display:flex;flex-direction:column;gap:12px;">
+                                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                                        <input type="checkbox" id="prefEmailConsent" style="width:17px;height:17px;">
+                                        <span>Đồng ý nhận bản tin &amp; ưu đãi qua <strong>Email</strong></span>
+                                    </label>
+                                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                                        <input type="checkbox" id="prefSmsConsent" style="width:17px;height:17px;">
+                                        <span>Đồng ý nhận tin nhắc &amp; ưu đãi qua <strong>SMS / Zalo ZNS</strong> (07:00–22:00)</span>
+                                    </label>
+                                </div>
+                                <div class="form-actions" style="margin-top:16px;">
+                                    <button type="button" class="btn btn-primary" onclick="saveMarketingPreferences()">Lưu tùy chọn quyền riêng tư</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </main>
             </div>

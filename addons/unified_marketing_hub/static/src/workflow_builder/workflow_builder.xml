@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="unified_marketing_hub.WorkflowBuilder">
+        <div class="mkt-shell">
+            <header class="mkt-hero" style="padding:18px 24px;">
+                <div class="mkt-hero-top">
+                    <div>
+                        <div class="mkt-pill-live">
+                            <span class="mkt-dot"/>
+                            <span>VISUAL WORKFLOW AUTOMATION • FLOW VERSIONING &amp; IDEMPOTENCY</span>
+                        </div>
+                        <h1>Trình Thiết Kế Luồng Tự Động Hóa Đa Kênh</h1>
+                        <p>Kéo-thả vị trí Node trực quan · Khóa cấu trúc khi đang chạy (Flow Versioning) · Kiểm soát Exit Criteria &amp; Mô phỏng Dry-Run.</p>
+                    </div>
+                    <div class="mkt-hero-controls">
+                        <select class="mkt-select-glass" t-on-change="(ev) => this.selectFlow(ev.target.value)">
+                            <t t-foreach="this.state.flows" t-as="fl" t-key="fl.id">
+                                <option t-att-value="fl.id" t-att-selected="fl.id === this.state.selectedFlowId">
+                                    <t t-esc="fl.name"/> (<t t-esc="fl.state"/>)
+                                </option>
+                            </t>
+                        </select>
+                        <select t-if="this.state.currentVersions.length" class="mkt-select-glass" t-on-change="(ev) => this.selectVersion(ev.target.value)">
+                            <t t-foreach="this.state.currentVersions" t-as="v" t-key="v.id">
+                                <option t-att-value="v.id" t-att-selected="v.id === this.state.selectedVersionId">
+                                    Version v<t t-esc="v.version_number"/> — <t t-esc="v.state"/> <t t-if="v.is_locked">🔒</t>
+                                </option>
+                            </t>
+                        </select>
+                        <button class="mkt-btn-glass" t-on-click="() => this.createNewVersion()">+ Tạo Version mới</button>
+                        <button class="mkt-btn-glass" t-on-click="() => this.runDryRun()">▶ Dry-Run Simulator</button>
+                        <button t-if="this.state.detail &amp;&amp; this.state.detail.flow.state !== 'running'" class="mkt-btn-teal" t-on-click="() => this.toggleFlow('activate')">🚀 Kích hoạt Luồng</button>
+                        <button t-if="this.state.detail &amp;&amp; this.state.detail.flow.state === 'running'" class="mkt-btn-glass" t-on-click="() => this.toggleFlow('pause')">⏸ Tạm dừng</button>
+                    </div>
+                </div>
+            </header>
+
+            <div t-if="this.state.notice" class="mkt-card" style="margin-bottom:14px;background:#ebf3fa;border-color:#bfd6ec;padding:11px 16px;font-size:13.5px;">
+                <t t-esc="this.state.notice"/>
+            </div>
+
+            <div t-if="!this.state.detail" class="mkt-card" style="text-align:center;padding:42px;color:#64748b;">
+                <span t-if="this.state.loading">Đang tải đồ thị Workflow Automation...</span>
+                <span t-else="">Chưa có luồng Automation nào. Hãy tạo luồng mới trong menu Quản lý Luồng &amp; Phiên bản.</span>
+            </div>
+
+            <div t-if="this.state.detail" class="mkt-wf-layout">
+                <!-- Interactive Drag-and-Drop SVG + Node Canvas -->
+                <div class="mkt-wf-canvas-wrap">
+                    <div class="mkt-wf-stage" t-on-mousemove="(ev) => this.onStageMove(ev)" t-on-mouseup="() => this.onStageUp()">
+                        <svg class="mkt-wf-svg">
+                            <defs>
+                                <marker id="mktArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+                                    <polygon points="0 0, 10 4, 0 8" fill="#3b6790"/>
+                                </marker>
+                            </defs>
+                            <t t-foreach="this.getEdges()" t-as="edge" t-key="edge.key">
+                                <path t-att-d="edge.path" fill="none" stroke="#3b6790" stroke-width="2.2" marker-end="url(#mktArrow)"/>
+                                <rect t-att-x="edge.lx - 66" t-att-y="edge.ly - 12" width="132" height="22" rx="11" fill="#ffffff" stroke="#cbd8e6"/>
+                                <text t-att-x="edge.lx" t-att-y="edge.ly + 3" text-anchor="middle" font-size="11" font-weight="600" fill="#285077">
+                                    <t t-esc="edge.label"/>
+                                </text>
+                            </t>
+                        </svg>
+
+                        <t t-foreach="this.state.detail.nodes" t-as="node" t-key="node.id">
+                            <div t-attf-class="mkt-wf-node {{ this.state.selectedNodeId === node.id ? 'selected' : '' }}"
+                                 t-attf-style="left: {{ node.pos_x }}px; top: {{ node.pos_y }}px;"
+                                 t-on-mousedown="(ev) => this.onNodeDown(ev, node)">
+                                <div class="mkt-wf-node-head">
+                                    <span t-att-class="this.getActionBadge(node.action_type)"><t t-esc="this.getActionLabel(node.action_type)"/></span>
+                                    <span class="mkt-badge mkt-badge-muted"><t t-esc="this.getTriggerLabel(node.trigger_type)"/></span>
+                                </div>
+                                <div class="mkt-wf-node-title"><t t-esc="node.name"/></div>
+                                <div style="font-size:12px;color:#64748b;">
+                                    Trễ: <strong><t t-esc="node.delay_value ? (node.delay_value + ' ' + node.delay_unit) : 'Ngay lập tức'"/></strong>
+                                </div>
+                                <div class="mkt-wf-node-meta">
+                                    <span style="color:#1f6b4e;">✓ <t t-esc="node.done_count"/> xong</span>
+                                    <span style="color:#3b6790;">⏳ <t t-esc="node.scheduled_count"/> chờ</span>
+                                    <span style="color:#9a5d14;">✕ <t t-esc="node.cancelled_count"/> dừng</span>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Right Inspector Panel -->
+                <div class="mkt-card" style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="mkt-card-head" style="margin-bottom:4px;">
+                        <div>
+                            <h3 class="mkt-card-title">Thuộc Tính Bước (Inspector)</h3>
+                            <p class="mkt-card-sub">
+                                <span t-if="this.state.detail.version.is_locked" class="mkt-badge mkt-badge-warn">🔒 Version đang khóa cấu trúc</span>
+                                <span t-else="" class="mkt-badge mkt-badge-ok">✏️ Đang ở Draft (Cho phép sửa)</span>
+                            </p>
+                        </div>
+                        <button t-if="!this.state.detail.version.is_locked" class="mkt-btn-primary" t-on-click="() => this.addNewNode()">+ Thêm Node</button>
+                    </div>
+
+                    <!-- Exit Criteria Summary -->
+                    <div style="background:#f8fafc;border:1px solid #e5ecf3;border-radius:10px;padding:10px 12px;font-size:12px;">
+                        <strong>Chốt chặn An toàn &amp; Exit Criteria:</strong>
+                        <div style="margin-top:4px;color:#475569;">
+                            • Tối đa <b><t t-esc="this.state.detail.flow.max_entry_per_record"/></b> lần/khách (Cooldown <t t-esc="this.state.detail.flow.reentry_cooldown_hours"/>h)<br/>
+                            • Tự thoát:
+                            <span t-if="this.state.detail.flow.exit_on_order">✓ Đã mua đơn </span>
+                            <span t-if="this.state.detail.flow.exit_on_complaint">✓ Khiếu nại CSKH </span>
+                            <span t-if="this.state.detail.flow.exit_on_opt_out">✓ Opt-out/DNC</span>
+                        </div>
+                    </div>
+
+                    <div t-if="this.state.editingNode" style="display:flex;flex-direction:column;gap:9px;">
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Tên bước (Node)</label>
+                            <input class="mkt-input"
+                                   t-att-value="this.state.editingNode.name"
+                                   t-on-input="(ev) => (this.state.editingNode.name = ev.target.value)"
+                                   t-att-disabled="this.state.detail.version.is_locked"/>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Node cha (Rẽ nhánh từ)</label>
+                            <select class="mkt-select"
+                                    t-on-change="(ev) => (this.state.editingNode.parent_node_id = ev.target.value)"
+                                    t-att-disabled="this.state.detail.version.is_locked">
+                                <option value="" t-att-selected="!this.state.editingNode.parent_node_id">— Node khởi đầu (Root) —</option>
+                                <t t-foreach="this.state.detail.nodes" t-as="pn" t-key="pn.id">
+                                    <option t-if="pn.id !== this.state.editingNode.id"
+                                            t-att-value="pn.id"
+                                            t-att-selected="this.isSameId(pn.id, this.state.editingNode.parent_node_id)">
+                                        <t t-esc="pn.name"/>
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <div>
+                                <label style="font-size:12px;font-weight:600;">Điều kiện (Trigger)</label>
+                                <select class="mkt-select"
+                                        t-on-change="(ev) => (this.state.editingNode.trigger_type = ev.target.value)"
+                                        t-att-disabled="this.state.detail.version.is_locked">
+                                    <option value="begin" t-att-selected="this.state.editingNode.trigger_type === 'begin'">Bắt đầu</option>
+                                    <option value="opened" t-att-selected="this.state.editingNode.trigger_type === 'opened'">Đã mở Email</option>
+                                    <option value="clicked" t-att-selected="this.state.editingNode.trigger_type === 'clicked'">Đã click (Lọc Bot)</option>
+                                    <option value="not_opened" t-att-selected="this.state.editingNode.trigger_type === 'not_opened'">Không mở (Timeout)</option>
+                                    <option value="shared_card" t-att-selected="this.state.editingNode.trigger_type === 'shared_card'">Chia sẻ Card</option>
+                                    <option value="replied" t-att-selected="this.state.editingNode.trigger_type === 'replied'">Đã phản hồi</option>
+                                    <option value="timeout" t-att-selected="this.state.editingNode.trigger_type === 'timeout'">Chờ Delay</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:12px;font-weight:600;">Hành động</label>
+                                <select class="mkt-select"
+                                        t-on-change="(ev) => (this.state.editingNode.action_type = ev.target.value)"
+                                        t-att-disabled="this.state.detail.version.is_locked">
+                                    <option value="send_email" t-att-selected="this.state.editingNode.action_type === 'send_email'">Gửi Email</option>
+                                    <option value="send_sms" t-att-selected="this.state.editingNode.action_type === 'send_sms'">Gửi SMS / ZNS</option>
+                                    <option value="send_card" t-att-selected="this.state.editingNode.action_type === 'send_card'">Gửi Marketing Card</option>
+                                    <option value="update_lead_score" t-att-selected="this.state.editingNode.action_type === 'update_lead_score'">Cập nhật Lead Score</option>
+                                    <option value="create_task" t-att-selected="this.state.editingNode.action_type === 'create_task'">Tạo Task KPI</option>
+                                    <option value="create_care_activity" t-att-selected="this.state.editingNode.action_type === 'create_care_activity'">Ghi Chăm sóc CRM</option>
+                                    <option value="convert_lead" t-att-selected="this.state.editingNode.action_type === 'convert_lead'">Chuyển thành KH</option>
+                                    <option value="webhook" t-att-selected="this.state.editingNode.action_type === 'webhook'">Webhook (Chống SSRF)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <div>
+                                <label style="font-size:12px;font-weight:600;">Thời gian chờ</label>
+                                <input type="number" min="0" class="mkt-input"
+                                       t-att-value="this.state.editingNode.delay_value"
+                                       t-on-input="(ev) => (this.state.editingNode.delay_value = ev.target.value)"
+                                       t-att-disabled="this.state.detail.version.is_locked"/>
+                            </div>
+                            <div>
+                                <label style="font-size:12px;font-weight:600;">Đơn vị</label>
+                                <select class="mkt-select"
+                                        t-on-change="(ev) => (this.state.editingNode.delay_unit = ev.target.value)"
+                                        t-att-disabled="this.state.detail.version.is_locked">
+                                    <option value="minutes" t-att-selected="this.state.editingNode.delay_unit === 'minutes'">Phút</option>
+                                    <option value="hours" t-att-selected="this.state.editingNode.delay_unit === 'hours'">Giờ</option>
+                                    <option value="days" t-att-selected="this.state.editingNode.delay_unit === 'days'">Ngày</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Nội dung gắn kết</label>
+                            <select class="mkt-select"
+                                    t-on-change="(ev) => (this.state.editingNode.content_id = ev.target.value)"
+                                    t-att-disabled="this.state.detail.version.is_locked">
+                                <option value="" t-att-selected="!this.state.editingNode.content_id">— Không chọn —</option>
+                                <t t-foreach="this.state.detail.contents" t-as="ct" t-key="ct.id">
+                                    <option t-att-value="ct.id" t-att-selected="this.isSameId(ct.id, this.state.editingNode.content_id)">
+                                        <t t-esc="ct.name"/>
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;">Tham số Action JSON</label>
+                            <textarea rows="2" class="mkt-textarea"
+                                      t-att-value="this.state.editingNode.action_config_json"
+                                      t-on-input="(ev) => (this.state.editingNode.action_config_json = ev.target.value)"
+                                      t-att-disabled="this.state.detail.version.is_locked"/>
+                        </div>
+                        <div t-if="!this.state.detail.version.is_locked" style="display:flex;gap:8px;margin-top:4px;">
+                            <button class="mkt-btn-primary" style="flex:1;" t-on-click="() => this.saveSelectedNode()">Lưu Node</button>
+                            <button class="mkt-btn-danger" t-on-click="() => this.deleteSelectedNode()">Xóa</button>
+                        </div>
+                    </div>
+
+                    <!-- Dry-Run Report -->
+                    <div t-if="this.state.dryRunSteps.length" style="margin-top:6px;border-top:1px solid #e5ecf3;padding-top:10px;">
+                        <strong style="font-size:13px;">Kết quả Mô phỏng Dry-Run:</strong>
+                        <t t-foreach="this.state.dryRunSteps" t-as="st" t-key="st.node_id">
+                            <div style="font-size:12px;padding:6px 8px;margin-top:5px;background:#e9f5ef;border-radius:8px;color:#1f6b4e;">
+                                <strong>#<t t-esc="st.step"/> <t t-esc="st.name"/></strong> (<t t-esc="st.delay"/>) — ✓ OK
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

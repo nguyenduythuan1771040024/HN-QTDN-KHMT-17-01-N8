@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Outbox Dispatch Queue -->
+    <record id="view_mkt_dispatch_list" model="ir.ui.view">
+        <field name="name">mkt.dispatch.queue.list</field>
+        <field name="model">mkt.dispatch.queue</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state in ('bounced_hard', 'dlq', 'failed')" decoration-warning="state in ('stale_pending_review', 'skipped_compliance')" decoration-success="state in ('delivered', 'opened', 'clicked', 'replied')">
+                <field name="campaign_id"/>
+                <field name="channel_type" widget="badge"/>
+                <field name="recipient_name"/>
+                <field name="normalized_address"/>
+                <field name="scheduled_at"/>
+                <field name="sent_at"/>
+                <field name="retry_count"/>
+                <field name="actual_cost"/>
+                <field name="state" widget="badge"/>
+                <field name="last_error" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_dispatch_form" model="ir.ui.view">
+        <field name="name">mkt.dispatch.queue.form</field>
+        <field name="model">mkt.dispatch.queue</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_process_now" string="Chạy Outbox Worker ngay" type="object" class="btn-primary"/>
+                    <button name="action_requeue_stale" string="Duyệt gửi lại Job trễ TTL" type="object" invisible="state != 'stale_pending_review'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Định tuyến Outbox">
+                            <field name="campaign_id"/>
+                            <field name="content_id"/>
+                            <field name="channel_account_id"/>
+                            <field name="channel_type"/>
+                            <field name="customer_id"/>
+                            <field name="lead_id"/>
+                            <field name="normalized_address"/>
+                            <field name="dedup_key" readonly="1"/>
+                        </group>
+                        <group string="Lịch gửi, Lease &amp; Chi phí">
+                            <field name="scheduled_at"/>
+                            <field name="lease_until"/>
+                            <field name="sent_at"/>
+                            <field name="delivered_at"/>
+                            <field name="external_msg_id"/>
+                            <field name="retry_count"/>
+                            <field name="staleness_ttl_hours"/>
+                            <field name="estimated_cost"/>
+                            <field name="actual_cost"/>
+                        </group>
+                    </group>
+                    <group string="Nội dung đã render &amp; Lỗi">
+                        <field name="rendered_subject"/>
+                        <field name="rendered_body"/>
+                        <field name="last_error"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_dispatch" model="ir.actions.act_window">
+        <field name="name">Hàng Đợi Phát Hành (Outbox)</field>
+        <field name="res_model">mkt.dispatch.queue</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Dead-Letter Queue -->
+    <record id="view_mkt_dlq_list" model="ir.ui.view">
+        <field name="name">mkt.dlq.list</field>
+        <field name="model">mkt.dlq</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'open'">
+                <field name="create_date"/>
+                <field name="campaign_id"/>
+                <field name="channel_type"/>
+                <field name="recipient_address"/>
+                <field name="error_code"/>
+                <field name="attempts"/>
+                <field name="error_detail"/>
+                <field name="state" widget="badge" decoration-danger="state == 'open'" decoration-success="state == 'resolved'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_dlq_form" model="ir.ui.view">
+        <field name="name">mkt.dlq.form</field>
+        <field name="model">mkt.dlq</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_retry_from_dlq" string="Đưa lại vào Outbox (Retry)" type="object" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_discard" string="Hủy bỏ Job lỗi" type="object" invisible="state != 'open'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="dispatch_id"/>
+                            <field name="campaign_id"/>
+                            <field name="channel_type"/>
+                            <field name="recipient_address"/>
+                        </group>
+                        <group>
+                            <field name="error_code"/>
+                            <field name="attempts"/>
+                            <field name="resolved_by"/>
+                            <field name="resolved_at"/>
+                        </group>
+                    </group>
+                    <group string="Chi tiết lỗi &amp; Payload">
+                        <field name="error_detail"/>
+                        <field name="payload_snapshot_json"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_dlq" model="ir.actions.act_window">
+        <field name="name">Dead-Letter Queue (DLQ)</field>
+        <field name="res_model">mkt.dlq</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Consent & Suppression Views -->
+    <record id="view_mkt_consent_list" model="ir.ui.view">
+        <field name="name">mkt.consent.log.list</field>
+        <field name="model">mkt.consent.log</field>
+        <field name="arch" type="xml">
+            <list decoration-success="action == 'granted'" decoration-danger="action == 'withdrawn'">
+                <field name="consent_at"/>
+                <field name="customer_id"/>
+                <field name="lead_id"/>
+                <field name="normalized_address"/>
+                <field name="channel_type" widget="badge"/>
+                <field name="action" widget="badge" decoration-success="action == 'granted'" decoration-danger="action == 'withdrawn'"/>
+                <field name="consent_source"/>
+                <field name="evidence_note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_consent" model="ir.actions.act_window">
+        <field name="name">Bằng Chứng Consent (Luật 91/2025)</field>
+        <field name="res_model">mkt.consent.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_mkt_suppression_list" model="ir.ui.view">
+        <field name="name">mkt.suppression.list</field>
+        <field name="model">mkt.suppression</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="is_dnc">
+                <field name="normalized_address"/>
+                <field name="channel_type" widget="badge"/>
+                <field name="reason" widget="badge"/>
+                <field name="is_dnc"/>
+                <field name="soft_bounce_count"/>
+                <field name="customer_id"/>
+                <field name="note"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_suppression" model="ir.actions.act_window">
+        <field name="name">Danh Sách Chặn / Opt-out / DNC</field>
+        <field name="res_model">mkt.suppression</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Tracking Events -->
+    <record id="view_mkt_tracking_event_list" model="ir.ui.view">
+        <field name="name">mkt.tracking.event.list</field>
+        <field name="model">mkt.tracking.event</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="is_suspected_bot">
+                <field name="occurred_at"/>
+                <field name="campaign_id"/>
+                <field name="event_type" widget="badge"/>
+                <field name="customer_id"/>
+                <field name="lead_id"/>
+                <field name="order_id"/>
+                <field name="is_suspected_bot"/>
+                <field name="bot_reason"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_tracking_event" model="ir.actions.act_window">
+        <field name="name">Nhật Ký Tương Tác &amp; Lọc Bot</field>
+        <field name="res_model">mkt.tracking.event</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

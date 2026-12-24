@@ -260,12 +260,14 @@ async function processCheckout(event) {
     try {
         saveCustomerInfo({ name, email, phone, address });
 
+        const utm = (typeof window.getUtmAttribution === 'function') ? window.getUtmAttribution() : {};
         const orderData = {
             name: `DH-${Date.now()}`,
             order_lines: cart.items.map(item => ({
                 product_id: item.id,
                 quantity: Math.max(1, Number(item.quantity) || 1)
-            }))
+            })),
+            ...utm
         };
 
         const orderResult = await OrdersAPI.create(orderData);

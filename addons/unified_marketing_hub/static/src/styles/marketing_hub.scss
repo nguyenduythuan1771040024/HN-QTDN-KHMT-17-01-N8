@@ -1,0 +1,498 @@
+/* ==========================================================================
+   Unified Marketing Hub — Calm Nordic Slate Flagship Styles (Odoo 20 OWL 3)
+   ========================================================================== */
+
+.mkt-shell {
+    background: #f6f8fb;
+    min-height: 100%;
+    padding: 20px 24px 36px;
+    color: #1e293b;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overflow-y: auto;
+    height: 100%;
+}
+
+.mkt-hero {
+    background: linear-gradient(135deg, #1c2b3a 0%, #2b4c6f 58%, #2d8a7e 100%);
+    border-radius: 18px;
+    padding: 24px 28px;
+    color: #fff;
+    margin-bottom: 20px;
+    box-shadow: 0 12px 32px rgba(28, 43, 58, 0.16);
+}
+
+.mkt-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.mkt-pill-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 10px;
+}
+
+.mkt-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+}
+
+.mkt-hero h1 {
+    margin: 0 0 6px;
+    font-size: 25px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+}
+
+.mkt-hero p {
+    margin: 0;
+    font-size: 13.5px;
+    color: rgba(241, 245, 249, 0.9);
+}
+
+.mkt-hero-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mkt-select-glass,
+.mkt-btn-glass {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mkt-select-glass option {
+    color: #1e293b;
+    background: #fff;
+}
+
+.mkt-btn-glass:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.mkt-quick-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.mkt-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f8fafc;
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mkt-nav-pill:hover {
+    background: #ffffff;
+    color: #1c2b3a;
+}
+
+.mkt-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.mkt-kpi-card {
+    background: #fff;
+    border: 1px solid #e5ecf3;
+    border-radius: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.mkt-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(30, 41, 59, 0.08);
+    border-color: #cbd8e6;
+}
+
+.mkt-kpi-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.mkt-kpi-val {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 8px 0 6px;
+    letter-spacing: -0.02em;
+}
+
+.mkt-kpi-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.mkt-grid-2 {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+@media (max-width: 1100px) {
+    .mkt-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mkt-card {
+    background: #fff;
+    border: 1px solid #e5ecf3;
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.mkt-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.mkt-card-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.mkt-card-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.mkt-funnel-row {
+    display: grid;
+    grid-template-columns: 230px 1fr 72px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 11px;
+}
+
+.mkt-bar-track {
+    height: 12px;
+    background: #eef2f7;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.mkt-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+.mkt-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.mkt-badge-ok { background: #e9f5ef; color: #1f6b4e; }
+.mkt-badge-info { background: #ebf3fa; color: #285077; }
+.mkt-badge-warn { background: #fef6e6; color: #9a5d14; }
+.mkt-badge-danger { background: #fceeee; color: #a83232; }
+.mkt-badge-muted { background: #f1f5f9; color: #475569; }
+
+.mkt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.mkt-table th {
+    text-align: left;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    border-bottom: 1px solid #e5ecf3;
+    background: #f8fafc;
+}
+
+.mkt-table td {
+    padding: 10px;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.mkt-table tr:hover td {
+    background: #f8fafc;
+    cursor: pointer;
+}
+
+.mkt-guard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.mkt-guard-box {
+    background: #f8fafc;
+    border: 1px solid #e5ecf3;
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+}
+
+.mkt-guard-box:hover {
+    border-color: #3b6790;
+}
+
+.mkt-guard-num {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+/* ==================== VISUAL WORKFLOW BUILDER ==================== */
+.mkt-wf-layout {
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 16px;
+    min-height: 620px;
+}
+
+@media (max-width: 1120px) {
+    .mkt-wf-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mkt-wf-canvas-wrap {
+    position: relative;
+    background: radial-gradient(#d5e0ec 1px, #f8fafc 1px);
+    background-size: 20px 20px;
+    border: 1px solid #d3dde8;
+    border-radius: 16px;
+    overflow: auto;
+    min-height: 600px;
+}
+
+.mkt-wf-stage {
+    position: relative;
+    width: 1250px;
+    height: 680px;
+}
+
+.mkt-wf-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.mkt-wf-node {
+    position: absolute;
+    width: 245px;
+    background: #fff;
+    border: 2px solid #d3dde8;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    cursor: grab;
+    user-select: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mkt-wf-node.selected {
+    border-color: #3b6790;
+    box-shadow: 0 0 0 4px rgba(59, 103, 144, 0.18);
+}
+
+.mkt-wf-node-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.mkt-wf-node-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #1e293b;
+    margin-bottom: 4px;
+}
+
+.mkt-wf-node-meta {
+    font-size: 12px;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #e5ecf3;
+}
+
+/* ==================== STUDIO & OMNICHANNEL INBOX ==================== */
+.mkt-studio-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.mkt-tab-btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid #d3dde8;
+    background: #fff;
+    color: #475569;
+    font-weight: 600;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.mkt-tab-btn.active {
+    background: #3b6790;
+    color: #fff;
+    border-color: #3b6790;
+}
+
+.mkt-studio-split {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 1050px) {
+    .mkt-studio-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mkt-list-item {
+    padding: 11px 13px;
+    border: 1px solid #e5ecf3;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.mkt-list-item.active,
+.mkt-list-item:hover {
+    border-color: #3b6790;
+    background: #f0f6fc;
+}
+
+.mkt-btn-primary {
+    background: #3b6790;
+    color: #fff;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.mkt-btn-primary:hover {
+    background: #2d5377;
+}
+
+.mkt-btn-teal {
+    background: #2d8a7e;
+    color: #fff;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.mkt-btn-outline {
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.mkt-btn-danger {
+    background: #fceeee;
+    color: #a83232;
+    border: 1px solid #f5c2c2;
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.mkt-input,
+.mkt-textarea,
+.mkt-select {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 13.5px;
+    color: #1e293b;
+    background: #fff;
+}
+
+.mkt-card-preview-img {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid #d3dde8;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}

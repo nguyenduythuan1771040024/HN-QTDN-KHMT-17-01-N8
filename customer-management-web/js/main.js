@@ -1,7 +1,44 @@
 // Main Application JavaScript
 
+// Capture UTM parameters from URL for Unified Marketing Hub attribution (30-day window)
+function captureUtmAttribution() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const utmCampaign = params.get('utm_campaign');
+        const utmSource = params.get('utm_source');
+        const utmMedium = params.get('utm_medium');
+        if (utmCampaign || utmSource || utmMedium) {
+            localStorage.setItem('dainam_utm_attribution', JSON.stringify({
+                utm_source: utmSource || '',
+                utm_medium: utmMedium || '',
+                utm_campaign: utmCampaign || '',
+                mkt_tk: params.get('mkt_tk') || '',
+                captured_at: Date.now()
+            }));
+        }
+    } catch (e) {}
+}
+
+function getUtmAttribution() {
+    try {
+        const raw = localStorage.getItem('dainam_utm_attribution');
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (Date.now() - (parsed.captured_at || 0) > 30 * 86400 * 1000) return {};
+        return {
+            utm_source: parsed.utm_source || '',
+            utm_medium: parsed.utm_medium || '',
+            utm_campaign: parsed.utm_campaign || ''
+        };
+    } catch (e) {
+        return {};
+    }
+}
+window.getUtmAttribution = getUtmAttribution;
+
 // DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
+    captureUtmAttribution();
     initApp();
 });
 

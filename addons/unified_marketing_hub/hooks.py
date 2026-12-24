@@ -1,0 +1,417 @@
+# -*- coding: utf-8 -*-
+"""Post-init hook: liên kết dữ liệu mẫu Marketing Hub với dữ liệu thực tế của toàn bộ 10 phân hệ ERP."""
+import logging
+from datetime import datetime, timedelta
+from odoo import fields
+from .services.normalizer import build_dedup_key, normalize_email, normalize_phone_e164
+
+_logger = logging.getLogger(__name__)
+
+
+def post_init_hook(env):
+    """Nạp dữ liệu liên thông sống động ngay sau khi cài unified_marketing_hub."""
+    if env['mkt.content'].sudo().search_count([]) > 0:
+        return
+
+    _logger.info('[Unified Marketing Hub] Bắt đầu khởi tạo dữ liệu mẫu liên thông toàn hệ thống ERP...')
+    now = datetime.utcnow()
+
+    camp_erp = env.ref('unified_marketing_hub.mkt_campaign_erp_q4', raise_if_not_found=False)
+    camp_wb = env.ref('unified_marketing_hub.mkt_campaign_winback', raise_if_not_found=False)
+    camp_summit = env.ref('unified_marketing_hub.mkt_campaign_summit', raise_if_not_found=False)
+    ch_email = env.ref('unified_marketing_hub.mkt_channel_email_main', raise_if_not_found=False)
+    ch_sms = env.ref('unified_marketing_hub.mkt_channel_sms_main', raise_if_not_found=False)
+    ch_zns = env.ref('unified_marketing_hub.mkt_channel_zns_main', raise_if_not_found=False)
+    ch_fb = env.ref('unified_marketing_hub.mkt_channel_fb_main', raise_if_not_found=False)
+    ch_li = env.ref('unified_marketing_hub.mkt_channel_li_main', raise_if_not_found=False)
+    seg_leads = env.ref('unified_marketing_hub.mkt_segment_hot_leads', raise_if_not_found=False)
+    seg_churn = env.ref('unified_marketing_hub.mkt_segment_churn_winback', raise_if_not_found=False)
+
+    if not camp_erp:
+        return
+
+    # 1. Liên kết Nhân sự (nhan_vien), Phòng ban (don_vi), Sản phẩm (khach_hang.product) & Văn bản đi
+    nvs = env['nhan_vien'].sudo().search([('trang_thai_lam_viec', '=', 'dang_lam')], limit=3)
+    don_vi = env['don_vi'].sudo().search([], limit=1)
+    prods = env['khach_hang.product'].sudo().search([('stock_quantity', '>', 0)], limit=4)
+
+    if ch_fb:
+        ch_fb.write({'token_expires_at': now + timedelta(days=5)})  # Cố tình đặt <7 ngày để hiện cảnh báo OAuth health!
+    if ch_li:
+        ch_li.write({'token_expires_at': now + timedelta(days=45)})
+
+    media_spends = (14_500_000.0, 5_200_000.0, 8_800_000.0)
+    for idx, camp in enumerate((camp_erp, camp_wb, camp_summit)):
+        if not camp:
+            continue
+        vals = {'media_spend': media_spends[idx]}
+        if nvs:
+            vals['manager_id'] = nvs[idx % len(nvs)].id
+            vals['approver_id'] = nvs[0].id
+        if don_vi:
+            vals['don_vi_id'] = don_vi.id
+        if prods:
+            vals['product_ids'] = [(6, 0, prods.ids[:2])]
+        camp.write(vals)
+        camp._create_approval_van_ban_di()
+
+    # 2. Tạo Nội dung đa kênh (Email A/B, SMS GSM-7, Zalo ZNS, Social Post)
+    Content = env['mkt.content'].sudo()
+    ct_email_a = Content.create({
+        'name': 'Email A — Giới thiệu DaiNam ERP 2026 + Thẻ Mời Cá Nhân Hóa',
+        'campaign_id': camp_erp.id,
+        'channel_type': 'email',
+        'channel_account_id': ch_email.id if ch_email else False,
+        'ab_variant': 'A',
+        'subject': '[DaiNam ERP] Kính mời {{ name | default:"Anh/Chị" }} trải nghiệm Hệ sinh thái ERP 11 phân hệ',
+        'body_html': (
+            '<div style="font-family:Inter,Arial,sans-serif;max-width:640px;margin:auto;padding:24px;background:#ffffff;border:1px solid #e5ecf3;border-radius:14px;">'
+            '<p style="color:#2d8a7e;font-weight:700;font-size:12px;">DAINAM TECH ERP • UNIFIED MARKETING HUB</p>'
+            '<h2 style="color:#1e293b;">Kính chào {{ name | default:"Anh/Chị" }},</h2>'
+            '<p>Giải pháp <b>DaiNam Tech ERP 2026</b> hợp nhất trọn bộ Bán hàng &amp; CRM, Kho, Hóa đơn, Công việc KPI, 1.000 Hồ sơ Nhân sự, Văn bản hành chính và Trợ lý AI có kiểm soát bảo mật DLP.</p>'
+            '<p style="margin:22px 0;"><a href="{{ card_url }}" style="background:#3b6790;color:#fff;padding:12px 22px;border-radius:9px;text-decoration:none;font-weight:600;">Mở Thẻ Mời Cá Nhân Hóa</a></p>'
+            '<p style="font-size:12px;color:#64748b;">Tuân thủ Luật 91/2025/QH15 — <a href="{{ unsubscribe_url }}">Hủy đăng ký / Quản lý quyền riêng tư</a>.</p>'
+            '</div>'
+        ),
+        'state': 'approved',
+    })
+    Content.create({
+        'name': 'Email B — Case Study Tiết kiệm 40% Chi phí Vận hành',
+        'campaign_id': camp_erp.id,
+        'channel_type': 'email',
+        'channel_account_id': ch_email.id if ch_email else False,
+        'ab_variant': 'B',
+        'subject': 'Cách doanh nghiệp tăng 3.2x ROI nhờ Marketing Automation trên DaiNam ERP',
+        'body_html': (
+            '<div style="font-family:Inter,Arial,sans-serif;max-width:640px;margin:auto;padding:24px;background:#ffffff;border:1px solid #e5ecf3;border-radius:14px;">'
+            '<h2>Chào {{ name | default:"Anh/Chị" }},</h2>'
+            '<p>Khám phá quy trình tự động hóa bán hàng từ Lead Web Portal đến Hóa đơn công nợ chỉ trong 1 hệ thống duy nhất.</p>'
+            '<p><a href="{{ unsubscribe_url }}">Hủy đăng ký nhận tin</a></p></div>'
+        ),
+        'state': 'approved',
+    })
+    ct_sms = Content.create({
+        'name': 'SMS Nhắc hẹn Tư vấn (Chuẩn GSM-7 tiết kiệm 1 Segment)',
+        'campaign_id': camp_erp.id,
+        'channel_type': 'sms',
+        'channel_account_id': ch_sms.id if ch_sms else False,
+        'subject': 'SMS DaiNam ERP',
+        'body_text': 'DaiNam Tech chao {{ name | default:"Anh/Chi" }}. The moi trai nghiem ERP 2026 da san sang: {{ card_url }}. Soan TC gui 19001234 de tu choi.',
+        'state': 'approved',
+    })
+    Content.create({
+        'name': 'Zalo ZNS — Chăm sóc Khách hàng Win-back',
+        'campaign_id': camp_wb.id if camp_wb else camp_erp.id,
+        'channel_type': 'zalo_zns',
+        'channel_account_id': ch_zns.id if ch_zns else False,
+        'subject': 'ZNS Win-back',
+        'body_text': 'DaiNam Tech gửi tặng Quý khách gói kiểm tra hệ thống & ưu đãi gia hạn dịch vụ ERP 2026. Nhấn Từ chối nếu không muốn nhận tin.',
+        'zns_template_id': 'ZNS-DN-WINBACK-01',
+        'zns_template_approved': True,
+        'state': 'approved',
+    })
+    ct_social = Content.create({
+        'name': 'Bài đăng Ra mắt Unified Marketing Hub 5-in-1',
+        'campaign_id': camp_erp.id,
+        'channel_type': 'social',
+        'channel_account_id': ch_fb.id if ch_fb else False,
+        'subject': 'Ra mắt Unified Marketing Hub trên DaiNam ERP',
+        'body_text': (
+            '🚀 CHÍNH THỨC RA MẮT UNIFIED MARKETING HUB TRÊN DAINAM ERP 2026!\n'
+            'Hợp nhất trọn bộ Email Marketing, SMS/Zalo ZNS, Dynamic Marketing Card, Social Inbox & Visual Workflow Automation.\n'
+            '✅ Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 & NĐ 91/2020/NĐ-CP.\n'
+            '👉 Bình luận "ERP" ngay dưới bài viết để nhận bộ thẻ mời trải nghiệm!'
+        ),
+        'media_count': 2,
+        'media_size_mb': 3.4,
+        'state': 'approved',
+    })
+
+    # 3. Tạo Dynamic Marketing Cards & Pre-render thật cho khách hàng CRM
+    CardCfg = env['mkt.card.config'].sudo()
+    CardInst = env['mkt.card.instance'].sudo()
+    card_summit = CardCfg.create({
+        'name': 'Thẻ Mời VIP — DaiNam Tech Summit 2026',
+        'campaign_id': camp_summit.id if camp_summit else camp_erp.id,
+        'layout_theme': 'nordic_slate',
+        'badge_text': 'DAINAM TECH SUMMIT 2026 • VIP PASS',
+        'header_template': 'Thư Mời Hội Nghị Chuyển Đổi Số Doanh Nghiệp',
+        'subheader_template': 'Trải nghiệm trực tiếp Unified Marketing Hub & Trợ lý AI ERP chuẩn bảo mật Việt Nam.',
+        'cta_label': 'Nhận vé & Trải nghiệm ngay',
+        'target_url': 'http://localhost:3000/products.html',
+    })
+    card_vip = CardCfg.create({
+        'name': 'Thẻ Tri Ân Khách Hàng VIP — Win-back 2026',
+        'campaign_id': camp_wb.id if camp_wb else camp_erp.id,
+        'layout_theme': 'emerald_vip',
+        'badge_text': 'DAINAM TECH • ĐẶC QUYỀN KHÁCH HÀNG VIP',
+        'header_template': 'Ưu Đãi Nâng Cấp Hệ Sinh Thái ERP Toàn Diện',
+        'subheader_template': 'Tặng gói tư vấn tối ưu quy trình & đào tạo đội ngũ trị giá 15.000.000 VNĐ.',
+        'cta_label': 'Kích hoạt đặc quyền',
+        'target_url': 'http://localhost:3000/contact.html',
+    })
+
+    # 4. Cấp bằng chứng Consent (Luật 91/2025) & Render thẻ thật cho khách hàng sẵn có trong CRM
+    customers = env['khach_hang.customer'].sudo().search([], limit=8)
+    leads = env['khach_hang.potential_customer'].sudo().search([], limit=6)
+    Consent = env['mkt.consent.log'].sudo()
+    Dispatch = env['mkt.dispatch.queue'].sudo()
+    Event = env['mkt.tracking.event'].sudo()
+
+    for idx, c in enumerate(customers):
+        em = normalize_email(c.email)
+        ph = normalize_phone_e164(c.phone)
+        if em:
+            Consent.create({
+                'customer_id': c.id, 'raw_address': c.email, 'normalized_address': em,
+                'channel_type': 'email', 'action': 'granted', 'consent_source': 'contract',
+                'evidence_note': 'Khách ký điều khoản đồng ý nhận bản tin kỹ thuật & ưu đãi trên hợp đồng dịch vụ.',
+            })
+        if ph:
+            Consent.create({
+                'customer_id': c.id, 'raw_address': c.phone, 'normalized_address': ph,
+                'channel_type': 'sms', 'action': 'granted', 'consent_source': 'contract',
+                'evidence_note': 'Khách đồng ý nhận SMS/ZNS chăm sóc định kỳ.',
+            })
+        if idx < 4:
+            inst = CardInst.get_or_create_for_recipient(card_summit, customer_id=c.id, recipient_name=c.name)
+            inst.write({'share_count': 2 + idx, 'click_count': 5 + idx * 2})
+        if idx == 0:
+            CardInst.get_or_create_for_recipient(card_vip, customer_id=c.id, recipient_name=c.name)
+
+        # Gắn UTM & lịch sử gửi/mở/click mẫu sống động
+        c.with_context(skip_mkt_automation=True).write({
+            'mkt_campaign_id': camp_erp.id if idx % 2 == 0 else (camp_summit.id if camp_summit else camp_erp.id),
+            'utm_campaign': camp_erp.utm_campaign if idx % 2 == 0 else (camp_summit.utm_campaign if camp_summit else camp_erp.utm_campaign),
+            'lead_score': 25 + idx * 10,
+        })
+        if em:
+            camp_use = camp_erp if idx % 2 == 0 else (camp_summit or camp_erp)
+            d_key = build_dedup_key(f'seed:{camp_use.id}:email', 'email', em)
+            st = 'clicked' if idx < 4 else ('opened' if idx < 6 else 'delivered')
+            job = Dispatch.create({
+                'campaign_id': camp_use.id,
+                'content_id': ct_email_a.id,
+                'channel_account_id': ch_email.id if ch_email else False,
+                'channel_type': 'email',
+                'customer_id': c.id,
+                'recipient_name': c.name,
+                'normalized_address': em,
+                'dedup_key': d_key,
+                'rendered_subject': f'[DaiNam ERP] Kính mời {c.name} trải nghiệm ERP 2026',
+                'rendered_body': ct_email_a.body_html,
+                'state': st,
+                'sent_at': now - timedelta(hours=36 - idx * 2),
+                'delivered_at': now - timedelta(hours=36 - idx * 2) + timedelta(seconds=15),
+                'external_msg_id': f'SBX-SEED-EM-{c.id}',
+                'estimated_cost': 15.0,
+                'actual_cost': 15.0,
+            })
+            Event.create({'dispatch_id': job.id, 'campaign_id': camp_use.id, 'customer_id': c.id, 'event_type': 'delivered', 'occurred_at': job.delivered_at})
+            if st in ('opened', 'clicked'):
+                Event.create({'dispatch_id': job.id, 'campaign_id': camp_use.id, 'customer_id': c.id, 'event_type': 'open', 'occurred_at': job.delivered_at + timedelta(minutes=12)})
+            if st == 'clicked':
+                Event.create({'dispatch_id': job.id, 'campaign_id': camp_use.id, 'customer_id': c.id, 'event_type': 'click', 'occurred_at': job.delivered_at + timedelta(minutes=18)})
+
+    # Ghi nhận 2 lượt Bot Click (<2s / Mimecast) để hiện rõ trên bộ lọc Bot của Command Center
+    first_job = Dispatch.search([], limit=1)
+    if first_job:
+        Event.create({
+            'dispatch_id': first_job.id, 'campaign_id': first_job.campaign_id.id,
+            'customer_id': first_job.customer_id.id if first_job.customer_id else False,
+            'event_type': 'click', 'occurred_at': (first_job.delivered_at or now) + timedelta(milliseconds=400),
+            'user_agent': 'Mimecast-Email-Scanner/2.1', 'is_suspected_bot': True,
+            'bot_reason': 'User-Agent khớp bộ lọc quét tự động (Mimecast) & click < 2 giây',
+        })
+
+    # Gắn Lead CRM & Đơn hàng hiện có vào chiến dịch để Dashboard ROI có số liệu thật ngay lập tức!
+    for idx, l in enumerate(leads):
+        camp_use = camp_erp if idx % 2 == 0 else (camp_summit or camp_erp)
+        l.with_context(skip_mkt_automation=True).write({
+            'mkt_campaign_id': camp_use.id,
+            'utm_source': camp_use.utm_source,
+            'utm_medium': camp_use.utm_medium,
+            'utm_campaign': camp_use.utm_campaign,
+            'lead_score': 20 + idx * 8,
+        })
+
+    orders = env['khach_hang.order'].sudo().search([('state', 'in', ('confirmed', 'shipping', 'done'))], limit=6)
+    for idx, o in enumerate(orders):
+        camp_use = camp_erp if idx % 3 == 0 else (camp_summit if (idx % 3 == 1 and camp_summit) else (camp_wb or camp_erp))
+        o.write({
+            'mkt_campaign_id': camp_use.id,
+            'utm_source': camp_use.utm_source,
+            'utm_medium': camp_use.utm_medium,
+            'utm_campaign': camp_use.utm_campaign,
+        })
+        Event.create({
+            'campaign_id': camp_use.id,
+            'customer_id': o.customer_id.id if o.customer_id else False,
+            'order_id': o.id,
+            'event_type': 'convert',
+            'occurred_at': o.date_order or now,
+        })
+
+    # 5. Link Tracker UTM chuẩn
+    env['mkt.link.tracker'].sudo().create([
+        {
+            'name': 'Landing Page Giải pháp DaiNam ERP 2026',
+            'campaign_id': camp_erp.id,
+            'content_id': ct_email_a.id,
+            'short_code': 'erp2026',
+            'target_url': 'http://localhost:3000/products.html',
+            'fallback_url': 'http://localhost:3000/index.html',
+            'utm_source': 'email_marketing',
+            'utm_medium': 'newsletter',
+            'click_count': 42,
+            'bot_click_count': 7,
+        },
+        {
+            'name': 'Form Đăng ký Hội nghị DaiNam Summit 2026',
+            'campaign_id': camp_summit.id if camp_summit else camp_erp.id,
+            'short_code': 'summit26',
+            'target_url': 'http://localhost:3000/contact.html',
+            'fallback_url': 'http://localhost:3000/products.html',
+            'utm_source': 'marketing_card',
+            'utm_medium': 'social_share',
+            'click_count': 28,
+            'bot_click_count': 3,
+        },
+    ])
+
+    # 6. Social Publications & Omnichannel Inbox
+    Pub = env['mkt.social.publication'].sudo()
+    pub_fb = Pub.create({
+        'content_id': ct_social.id,
+        'channel_account_id': ch_fb.id if ch_fb else False,
+        'state': 'published',
+        'published_at': now - timedelta(hours=14),
+        'external_post_id': 'FB-POST-2026001',
+        'reach': 4250, 'likes': 186, 'comments_count': 24, 'shares_count': 39, 'clicks_count': 112,
+    })
+    Pub.create({
+        'content_id': ct_social.id,
+        'channel_account_id': ch_li.id if ch_li else False,
+        'state': 'published',
+        'published_at': now - timedelta(hours=13),
+        'external_post_id': 'LI-POST-2026002',
+        'reach': 1980, 'likes': 94, 'comments_count': 11, 'shares_count': 19, 'clicks_count': 67,
+    })
+
+    Inter = env['mkt.social.interaction'].sudo()
+    Inter.create([
+        {
+            'publication_id': pub_fb.id,
+            'channel_account_id': ch_fb.id if ch_fb else False,
+            'external_event_id': 'FB-CMT-DEMO-001',
+            'interaction_type': 'comment',
+            'author_name': 'Công ty TNHH Phần mềm Sao Mai',
+            'author_handle': 'lienhe@saomaitech.vn',
+            'content': 'ERP bên mình đang cần tích hợp cả Marketing Automation và Quản lý 500 nhân sự, cho mình xin báo giá chi tiết nhé!',
+            'sentiment': 'positive',
+            'state': 'new',
+        },
+        {
+            'publication_id': pub_fb.id,
+            'channel_account_id': ch_fb.id if ch_fb else False,
+            'external_event_id': 'FB-MSG-DEMO-002',
+            'interaction_type': 'message',
+            'author_name': 'Phạm Quốc Bảo — Tập đoàn Minh Phát',
+            'author_handle': '0912888999',
+            'content': 'Bên mình muốn đăng ký 3 suất tham dự DaiNam Tech Summit 2026 và nhận demo tính năng Zalo ZNS.',
+            'sentiment': 'positive',
+            'state': 'new',
+        },
+        {
+            'publication_id': pub_fb.id,
+            'channel_account_id': ch_fb.id if ch_fb else False,
+            'external_event_id': 'FB-CMT-DEMO-003',
+            'interaction_type': 'comment',
+            'author_name': 'Lê Thị Hồng Nhung',
+            'author_handle': 'nhung.le@hanoiholding.vn',
+            'content': 'Mình đặt đơn hàng hôm qua nhưng chưa thấy nhân viên gọi xác nhận, hỗ trợ kiểm tra giúp mình với!',
+            'sentiment': 'negative',
+            'state': 'new',
+        },
+    ])
+
+    # 7. Luồng Visual Workflow Automation chuẩn 5 Node rẽ nhánh (tọa độ sẵn đẹp mắt trên Canvas!)
+    Flow = env['mkt.automation.flow'].sudo()
+    Node = env['mkt.workflow.node'].sudo()
+
+    flow_nurture = Flow.create({
+        'name': 'Luồng Nuôi Dưỡng Lead Đa Kênh (Email + Card → SMS / Task KPI)',
+        'campaign_id': camp_erp.id,
+        'segment_id': seg_leads.id if seg_leads else False,
+        'target_model': 'khach_hang.potential_customer',
+        'max_entry_per_record': 1,
+        'reentry_cooldown_hours': 72,
+        'exit_on_order': True,
+        'exit_on_complaint': True,
+        'exit_on_opt_out': True,
+    })
+    v1 = flow_nurture.active_version_id
+    n1 = Node.create({
+        'name': '1. Render Card & Gửi Email Chào Mừng',
+        'flow_version_id': v1.id, 'trigger_type': 'begin', 'delay_value': 0, 'delay_unit': 'minutes',
+        'action_type': 'send_card', 'content_id': ct_email_a.id, 'card_config_id': card_summit.id,
+        'pos_x': 50, 'pos_y': 220,
+    })
+    n2 = Node.create({
+        'name': '2A. Cộng +20 Lead Score (Quan Tâm Cao)',
+        'flow_version_id': v1.id, 'parent_node_id': n1.id, 'trigger_type': 'clicked', 'delay_value': 0, 'delay_unit': 'minutes',
+        'action_type': 'update_lead_score', 'action_config_json': '{"score_delta": 20, "interest_level": "high"}',
+        'pos_x': 400, 'pos_y': 80,
+    })
+    Node.create({
+        'name': '3A. Giao Task KPI Sale Gọi Chốt Đơn',
+        'flow_version_id': v1.id, 'parent_node_id': n2.id, 'trigger_type': 'timeout', 'delay_value': 1, 'delay_unit': 'hours',
+        'action_type': 'create_task', 'action_config_json': '{"task_title": "Gọi tư vấn chốt đơn Lead nóng từ Marketing", "priority": "3", "deadline_days": 1}',
+        'pos_x': 760, 'pos_y': 80,
+    })
+    Node.create({
+        'name': '2B. Nhắc Qua SMS Brandname (Sau 48h Chưa Mở)',
+        'flow_version_id': v1.id, 'parent_node_id': n1.id, 'trigger_type': 'not_opened', 'delay_value': 48, 'delay_unit': 'hours',
+        'action_type': 'send_sms', 'content_id': ct_sms.id,
+        'pos_x': 400, 'pos_y': 360,
+    })
+    Node.create({
+        'name': '2C. Tri Ân Chia Sẻ Card (Ghi Chăm Sóc VIP)',
+        'flow_version_id': v1.id, 'parent_node_id': n1.id, 'trigger_type': 'shared_card', 'delay_value': 0, 'delay_unit': 'minutes',
+        'action_type': 'create_care_activity', 'action_config_json': '{"note": "Khách chia sẻ Marketing Card trên mạng xã hội — tặng ưu đãi Đại sứ thương hiệu."}',
+        'pos_x': 760, 'pos_y': 360,
+    })
+    flow_nurture.action_activate_flow()
+
+    # Luồng 2: Win-back khách Churn Risk cao
+    flow_wb = Flow.create({
+        'name': 'Luồng Tự Động Giữ Chân Khách Rủi Ro Rời Bỏ (Churn Win-back)',
+        'campaign_id': camp_wb.id if camp_wb else camp_erp.id,
+        'segment_id': seg_churn.id if seg_churn else False,
+        'target_model': 'khach_hang.customer',
+        'entry_domain': "[('churn_risk_label', '=', 'high')]",
+        'max_entry_per_record': 1,
+        'reentry_cooldown_hours': 168,
+        'exit_on_order': True,
+        'exit_on_complaint': True,
+        'exit_on_opt_out': True,
+    })
+    vw1 = flow_wb.active_version_id
+    wn1 = Node.create({
+        'name': '1. Gửi Thẻ Đặc Quyền Win-back VIP',
+        'flow_version_id': vw1.id, 'trigger_type': 'begin', 'delay_value': 0, 'delay_unit': 'minutes',
+        'action_type': 'send_card', 'content_id': ct_email_a.id, 'card_config_id': card_vip.id,
+        'pos_x': 80, 'pos_y': 190,
+    })
+    Node.create({
+        'name': '2. Tạo Task CSKH Chuyên Sâu (Ưu tiên Rất cao)',
+        'flow_version_id': vw1.id, 'parent_node_id': wn1.id, 'trigger_type': 'timeout', 'delay_value': 24, 'delay_unit': 'hours',
+        'action_type': 'create_task', 'action_config_json': '{"task_title": "Chăm sóc giữ chân KH Churn Risk cao", "priority": "3", "deadline_days": 2}',
+        'pos_x': 460, 'pos_y': 190,
+    })
+    flow_wb.action_activate_flow()
+
+    # 8. Sinh công việc KPI cho chiến dịch chủ lực
+    camp_erp.action_generate_campaign_tasks()
+
+    _logger.info('[Unified Marketing Hub] Khởi tạo xong dữ liệu mẫu liên thông ERP!')

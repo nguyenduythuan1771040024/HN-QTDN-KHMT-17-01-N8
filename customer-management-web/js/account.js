@@ -27,6 +27,7 @@ async function initAccountPage() {
     // Setup forms
     setupProfileForm();
     setupPasswordForm();
+    loadMarketingPreferences();
 
     // Check URL hash for tab
     const hash = window.location.hash.replace('#', '');
@@ -302,3 +303,50 @@ function getStatusText(state) {
     };
     return texts[state] || state;
 }
+
+// Unified Marketing Hub — Quản lý Consent & Quyền riêng tư theo kênh
+async function loadMarketingPreferences() {
+    const em = document.getElementById('prefEmailConsent');
+    const sm = document.getElementById('prefSmsConsent');
+    if (!em || !sm) return;
+    try {
+        const token = localStorage.getItem('authToken');
+        const resp = await fetch('/api/auth/marketing-preferences', {
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
+        const res = await resp.json();
+        if (res && res.success && res.data) {
+            em.checked = Boolean(res.data.email_consent);
+            sm.checked = Boolean(res.data.sms_consent);
+        }
+    } catch (e) {}
+}
+
+async function saveMarketingPreferences() {
+    const em = document.getElementById('prefEmailConsent');
+    const sm = document.getElementById('prefSmsConsent');
+    if (!em || !sm) return;
+    try {
+        const token = localStorage.getItem('authToken');
+        const resp = await fetch('/api/auth/marketing-preferences', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+            },
+            body: JSON.stringify({
+                email_consent: Boolean(em.checked),
+                sms_consent: Boolean(sm.checked)
+            })
+        });
+        const res = await resp.json();
+        if (res && res.success) {
+            showToast('Đã cập nhật tùy chọn quyền riêng tư lên hệ thống ERP!', 'success');
+        } else {
+            showToast(res?.error || 'Không thể lưu tùy chọn', 'error');
+        }
+    } catch (e) {
+        showToast('Lỗi kết nối khi lưu quyền riêng tư!', 'error');
+    }
+}
+window.saveMarketingPreferences = saveMarketingPreferences;

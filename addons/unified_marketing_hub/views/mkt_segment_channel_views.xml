@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Segment Views -->
+    <record id="view_mkt_segment_list" model="ir.ui.view">
+        <field name="name">mkt.segment.list</field>
+        <field name="model">mkt.segment</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="target_model"/>
+                <field name="preset_rule"/>
+                <field name="is_dynamic"/>
+                <field name="member_count"/>
+                <field name="valid_email_count"/>
+                <field name="valid_phone_count"/>
+                <field name="don_vi_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_segment_form" model="ir.ui.view">
+        <field name="name">mkt.segment.form</field>
+        <field name="model">mkt.segment</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview_audience" string="Kiểm tra Sanity &amp; Đếm đối tượng" type="object" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="VD: Khách hàng nguy cơ rời bỏ (Churn Win-back)..."/></h1>
+                    </div>
+                    <group>
+                        <group string="Cấu hình Phân khúc CDP">
+                            <field name="code"/>
+                            <field name="target_model"/>
+                            <field name="preset_rule"/>
+                            <field name="is_dynamic"/>
+                            <field name="domain_filter" invisible="not is_dynamic or preset_rule != 'custom'"/>
+                        </group>
+                        <group string="Phạm vi &amp; Thống kê khử trùng">
+                            <field name="company_id"/>
+                            <field name="don_vi_id"/>
+                            <field name="member_count"/>
+                            <field name="valid_email_count"/>
+                            <field name="valid_phone_count"/>
+                        </group>
+                    </group>
+                    <group string="Chọn danh sách tĩnh" invisible="is_dynamic or preset_rule != 'custom'">
+                        <field name="static_customer_ids" widget="many2many_tags"/>
+                        <field name="static_lead_ids" widget="many2many_tags"/>
+                    </group>
+                    <group string="Mô tả tiêu chí">
+                        <field name="description" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_segment" model="ir.actions.act_window">
+        <field name="name">Phân Khúc Khách Hàng (CDP)</field>
+        <field name="res_model">mkt.segment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Channel Account Views -->
+    <record id="view_mkt_channel_list" model="ir.ui.view">
+        <field name="name">mkt.channel.account.list</field>
+        <field name="model">mkt.channel.account</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="health_status in ('expired', 'error')" decoration-warning="health_status in ('expiring_soon', 'low_balance')">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="channel_type"/>
+                <field name="mode" widget="badge"/>
+                <field name="sender_identity"/>
+                <field name="wallet_balance"/>
+                <field name="unit_cost"/>
+                <field name="token_expires_at"/>
+                <field name="health_status" widget="badge"
+                       decoration-success="health_status == 'ok'"
+                       decoration-warning="health_status in ('expiring_soon', 'low_balance')"
+                       decoration-danger="health_status in ('expired', 'error')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_channel_form" model="ir.ui.view">
+        <field name="name">mkt.channel.account.form</field>
+        <field name="model">mkt.channel.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_run_health_check" string="Kiểm tra sức khỏe &amp; OAuth Token" type="object" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Kết nối kênh phát hành">
+                            <field name="code"/>
+                            <field name="channel_type"/>
+                            <field name="mode"/>
+                            <field name="sender_identity"/>
+                            <field name="spf_dkim_verified" invisible="channel_type != 'email'"/>
+                            <field name="api_endpoint" invisible="mode == 'sandbox'"/>
+                            <field name="api_key" password="True" invisible="mode == 'sandbox'"/>
+                            <field name="webhook_secret" password="True"/>
+                        </group>
+                        <group string="Quản trị, Ví SMS/ZNS &amp; OAuth">
+                            <field name="company_id"/>
+                            <field name="don_vi_id"/>
+                            <field name="owner_id"/>
+                            <field name="wallet_balance"/>
+                            <field name="unit_cost"/>
+                            <field name="token_expires_at"/>
+                            <field name="health_status" widget="badge"/>
+                            <field name="last_health_check"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_channel" model="ir.actions.act_window">
+        <field name="name">Tài Khoản Kênh Phát Hành</field>
+        <field name="res_model">mkt.channel.account</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

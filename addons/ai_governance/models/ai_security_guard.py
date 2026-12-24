@@ -1,23 +1,38 @@
 import base64
 import hashlib
 import json
+import re
 from datetime import timedelta
 from odoo import models, fields, api
 from odoo.exceptions import AccessError, AccessDenied, UserError
 
 
 SECRET_KEYS = ('password', 'password_crypt', 'totp_secret', 'api_key', 'token', 'secret')
+CACHE_VERSION = 'v2'
 
 ERP_KEYWORDS = (
     'nhân viên', 'nhan vien', 'nhân sự', 'nhan su', 'qlns', 'tuổi', 'tuoi', 'quê', 'que',
-    'văn bản', 'van ban', 'qlvb', 'công văn', 'cong van', 'hợp đồng', 'hop dong',
-    'khách hàng', 'khach hang', 'crm', 'đơn hàng', 'don hang', 'sản phẩm', 'san pham',
-    'tồn kho', 'ton kho', 'doanh thu', 'hóa đơn', 'hoa don', 'công nợ', 'cong no',
+    'phòng ban', 'phong ban', 'phòng', 'phong', 'đơn vị', 'don vi', 'chức vụ', 'chuc vu',
+    'giới tính', 'gioi tinh', 'nghỉ việc', 'nghi viec', 'chứng chỉ', 'chung chi', 'cccd',
+    'văn bản', 'van ban', 'qlvb', 'công văn', 'cong van', 'hợp đồng', 'hop dong', 'quyết định', 'quyet dinh',
+    'khách hàng', 'khach hang', 'khách', 'khach', 'lead', 'crm', 'đơn hàng', 'don hang',
+    'sản phẩm', 'san pham', 'gói', 'goi', 'giá', 'gia', 'bảng giá', 'bang gia',
+    'tồn kho', 'ton kho', 'doanh thu', 'doanh số', 'doanh so', 'bán hàng', 'ban hang', 'chốt đơn', 'chot don',
+    'hóa đơn', 'hoa don', 'công nợ', 'cong no', 'thanh toán', 'thanh toan',
     'churn', 'rời bỏ', 'roi bo', 'phản hồi', 'phan hoi', 'chăm sóc', 'cham soc',
-    'thống kê', 'thong ke', 'báo cáo', 'bao cao', 'lọc', 'loc', 'tìm', 'tim',
-    'đếm', 'dem', 'bao nhiêu', 'bao nhieu', 'danh sách', 'danh sach',
-    'excel', 'csv', 'ocr', 'biểu đồ', 'bieu do', 'nv', 'hd', 'inv',
-    'công việc', 'cong viec', 'task', 'deadline', 'quá hạn', 'qua han', 'kpi', 'tiến độ', 'tien do', 'erp', 'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
+    'bảo hành', 'bao hanh', 'triển khai', 'trien khai', 'giờ làm việc', 'gio lam viec', 'hotline', 'liên hệ', 'lien he',
+    'thống kê', 'thong ke', 'báo cáo', 'bao cao', 'lọc', 'loc', 'tìm', 'tim', 'tra cứu', 'tra cuu',
+    'hồ sơ', 'ho so', 'thông tin', 'thong tin', 'chi tiết', 'chi tiet',
+    'đánh giá', 'danh gia', 'ai là', 'ai la', 'là ai', 'la ai', 'biết về', 'biet ve', 'cho biết', 'cho biet',
+    'đếm', 'dem', 'bao nhiêu', 'bao nhieu', 'danh sách', 'danh sach', 'liệt kê', 'liet ke',
+    'tốt nhất', 'tot nhat', 'làm tốt', 'lam tot', 'giỏi nhất', 'gioi nhat', 'xuất sắc', 'xuat sac',
+    'hiệu suất', 'hieu suat', 'xếp hạng', 'xep hang', 'top ', 'thành tích', 'thanh tich', 'làm việc', 'lam viec',
+    'excel', 'csv', 'ocr', 'biểu đồ', 'bieu do', 'nv', 'hd', 'inv', 'ord',
+    'công việc', 'cong viec', 'task', 'deadline', 'quá hạn', 'qua han', 'kpi', 'tiến độ', 'tien do',
+    'erp', 'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
+    'marketing', 'chiến dịch', 'chien dich', 'campaign', 'utm', 'roi', 'phễu', 'pheu', 'funnel',
+    'email', 'sms', 'zns', 'zalo', 'social', 'card', 'thẻ', 'automation', 'workflow',
+    'opt-out', 'consent', 'dnc', 'dlq', 'phân khúc', 'phan khuc', 'segment', 'attribution',
 )
 
 
@@ -76,30 +91,32 @@ class AiSecurityGuard(models.AbstractModel):
         if not policy.enable_domain_gate:
             return None
         txt = (prompt_text or '').strip().lower()
-        if len(txt) < 3 or not any(kw in txt for kw in ERP_KEYWORDS):
+        has_erp_id = bool(re.search(r'(?<!\d)\d{12}(?!\d)|\b(?:ord|dh|mkt|vbd|vbdi)[-_]?\w+', txt))
+        if len(txt) < 3 or (not has_erp_id and not any(kw in txt for kw in ERP_KEYWORDS)):
             self.log_event('security', summary=f'Domain Gate chặn câu hỏi ngoài lề (0đ): {txt[:80]}', status='blocked')
             return (
                 '🛡️ **Trợ lý AI ERP** chỉ hỗ trợ các câu hỏi nghiệp vụ trong hệ thống '
-                '(**QLNS, QLVB, Khách hàng/Đơn hàng, Doanh thu, Tồn kho, Churn Risk**) hoặc **OCR hình ảnh tài liệu**.\n\n'
+                '(**QLNS, QLVB, Khách hàng/Đơn hàng, Công việc KPI, Doanh thu, Tồn kho, Marketing Hub, Churn Risk**) hoặc **OCR hình ảnh tài liệu**.\n\n'
                 '*(Câu hỏi này đã được chặn tại chỗ — không tiêu tốn request API).* '
-                'Ví dụ: *"Thống kê doanh thu và đơn hàng"*, *"Cảnh báo tồn kho thấp"*, *"Thống kê nhân viên theo quê quán"*.'
+                'Ví dụ: *"Thống kê doanh thu và đơn hàng"*, *"Cảnh báo tồn kho thấp"*, *"Xếp hạng nhân viên theo KPI công việc"*.'
             )
         return None
 
     @api.model
-    def _build_cache_key(self, prompt_text):
+    def _build_cache_key(self, prompt_text, screen_context=None):
         norm = ' '.join((prompt_text or '').strip().lower().split())
         role = 'admin' if self.env.user.has_group('base.group_system') else 'user'
-        return hashlib.sha256(f'{role}:{norm}'.encode('utf-8')).hexdigest()
+        ctx = (screen_context or '').strip().lower()[:60]
+        return hashlib.sha256(f'{CACHE_VERSION}:{role}:{ctx}:{norm}'.encode('utf-8')).hexdigest()
 
     @api.model
-    def get_cached_response(self, prompt_text):
+    def get_cached_response(self, prompt_text, screen_context=None):
         policy = self.env['ai.security.policy'].get_active_policy()
         if not policy.enable_response_cache or not prompt_text:
             return None
         Cache = self.env['ai.response.cache'].sudo()
         Cache.purge_expired(ttl_minutes=10)
-        key = self._build_cache_key(prompt_text)
+        key = self._build_cache_key(prompt_text, screen_context=screen_context)
         rec = Cache.search([('cache_key', '=', key)], limit=1)
         if not rec:
             return None
@@ -111,14 +128,14 @@ class AiSecurityGuard(models.AbstractModel):
         }
 
     @api.model
-    def save_cached_response(self, prompt_text, reply, payload):
+    def save_cached_response(self, prompt_text, reply, payload, screen_context=None):
         policy = self.env['ai.security.policy'].get_active_policy()
         if not policy.enable_response_cache or not prompt_text or not reply:
             return
-        # Không cache các kết quả có export token (vì export token gắn với create_uid riêng từng user)
-        if payload and payload.get('export'):
+        # Không cache các kết quả có export token hoặc yêu cầu làm rõ thực thể mơ hồ
+        if payload and (payload.get('export') or payload.get('disambiguation')):
             return
-        key = self._build_cache_key(prompt_text)
+        key = self._build_cache_key(prompt_text, screen_context=screen_context)
         self.env['ai.response.cache'].sudo().create({
             'cache_key': key,
             'reply': reply,

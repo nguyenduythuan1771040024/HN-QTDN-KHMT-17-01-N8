@@ -32,6 +32,10 @@
 
                 <!-- Quick Launch Dock -->
                 <div class="erp-quick-dock">
+                    <button class="erp-dock-item" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Unified Marketing Hub')">
+                        <span class="erp-dock-icon bg-emerald"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+                        <span>Marketing Hub</span>
+                    </button>
                     <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.customer', 'Khách Hàng')">
                         <span class="erp-dock-icon bg-sky"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                         <span>Khách hàng</span>
@@ -152,6 +156,20 @@
                         <div class="erp-kpi-foot">
                             <span class="erp-chip chip-rose" t-if="this.state.data.low_stock_count > 0">Cần nhập hàng</span>
                             <span class="erp-chip chip-success" t-else="">Tồn kho an toàn</span>
+                        </div>
+                    </div>
+
+                    <div class="erp-kpi-card" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Unified Marketing Hub')">
+                        <div class="erp-kpi-head">
+                            <span class="erp-kpi-label">Marketing Hub (ROI)</span>
+                            <span class="erp-kpi-ico ico-emerald"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+                        </div>
+                        <div class="erp-kpi-value text-emerald">
+                            <t t-esc="this.formatCompactMoney(this.state.data.mkt_revenue)"/>
+                        </div>
+                        <div class="erp-kpi-foot">
+                            <span class="erp-chip chip-indigo"><t t-esc="this.state.data.mkt_running"/>/<t t-esc="this.state.data.mkt_campaigns"/> CD chạy</span>
+                            <span class="erp-muted-sm"><t t-esc="this.state.data.mkt_leads"/> Lead</span>
                         </div>
                     </div>
                 </section>

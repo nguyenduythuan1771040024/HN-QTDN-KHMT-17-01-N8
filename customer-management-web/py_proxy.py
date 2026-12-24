@@ -14,6 +14,14 @@ BLOCKED_FILES = {"py_proxy.py", "proxy-server.js", "start.sh", "README.md"}
 BLOCKED_EXTENSIONS = {".py", ".sh", ".md", ".env", ".bak"}
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_PROXY_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 class ProxyHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
@@ -39,7 +47,7 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         headers["Host"] = urlsplit(ODOO_URL).netloc
         req = urllib.request.Request(url, data=body, headers=headers, method=self.command)
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with _PROXY_OPENER.open(req, timeout=30) as resp:
                 data = resp.read()
                 self.send_response(resp.status)
                 for k, v in resp.getheaders():
@@ -51,7 +59,9 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         except urllib.error.HTTPError as e:
             data = e.read()
             self.send_response(e.code)
-            self.send_header("Content-Type", e.headers.get("Content-Type", "application/json; charset=utf-8"))
+            for k, v in e.headers.items():
+                if k.lower() not in ("transfer-encoding", "connection", "access-control-allow-origin"):
+                    self.send_header(k, v)
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(data)
@@ -69,7 +79,7 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path.startswith("/api/") or self.path.startswith("/chatbot/"):
+        if self.path.startswith("/api/") or self.path.startswith("/chatbot/") or self.path.startswith("/mkt/"):
             return self._proxy()
         if self._is_blocked_static():
             self.send_error(403, "Forbidden")
@@ -77,7 +87,7 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path.startswith("/api/") or self.path.startswith("/chatbot/"):
+        if self.path.startswith("/api/") or self.path.startswith("/chatbot/") or self.path.startswith("/mkt/"):
             return self._proxy()
         self.send_error(405)
 

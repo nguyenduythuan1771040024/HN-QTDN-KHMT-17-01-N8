@@ -79,6 +79,21 @@ class ErpDashboardController(http.Controller):
             'date': o.date_order.strftime('%d/%m/%Y') if o.date_order else (o.create_date.strftime('%d/%m/%Y') if o.create_date else ''),
         } for o in Order.search([], order='id desc', limit=7)]
 
+        mkt_campaigns = 0
+        mkt_running = 0
+        mkt_revenue = 0.0
+        mkt_leads = 0
+        mkt_dlq_open = 0
+        mkt_pending_approval = 0
+        if 'mkt.campaign' in env:
+            camps = env['mkt.campaign'].sudo().search([])
+            mkt_campaigns = len(camps)
+            mkt_running = len(camps.filtered(lambda c: c.state == 'running'))
+            mkt_pending_approval = len(camps.filtered(lambda c: c.state == 'pending_approval'))
+            mkt_revenue = sum(camps.mapped('attributed_revenue'))
+            mkt_leads = sum(camps.mapped('lead_count'))
+            mkt_dlq_open = env['mkt.dlq'].sudo().search_count([('state', '=', 'open')])
+
         return {
             'user_name': env.user.name,
             'hr_total': nv_count,
@@ -111,4 +126,10 @@ class ErpDashboardController(http.Controller):
             'task_done': task_done,
             'task_in_progress': task_in_progress,
             'task_todo': task_todo,
+            'mkt_campaigns': mkt_campaigns,
+            'mkt_running': mkt_running,
+            'mkt_revenue': mkt_revenue,
+            'mkt_leads': mkt_leads,
+            'mkt_dlq_open': mkt_dlq_open,
+            'mkt_pending_approval': mkt_pending_approval,
         }

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 5 Tài khoản kênh phát hành (Sandbox mặc định, sẵn sàng chuyển Production) -->
+        <record id="mkt_channel_email_main" model="mkt.channel.account">
+            <field name="name">Email SMTP — DaiNam Tech Marketing</field>
+            <field name="code">CH-EMAIL-01</field>
+            <field name="channel_type">email</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">marketing@dainamtech.vn</field>
+            <field name="spf_dkim_verified">True</field>
+            <field name="unit_cost">15</field>
+        </record>
+
+        <record id="mkt_channel_sms_main" model="mkt.channel.account">
+            <field name="name">SMS Brandname — DAINAMTECH (eSMS)</field>
+            <field name="code">CH-SMS-01</field>
+            <field name="channel_type">sms</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">DAINAMTECH</field>
+            <field name="wallet_balance">15000000</field>
+            <field name="unit_cost">550</field>
+        </record>
+
+        <record id="mkt_channel_zns_main" model="mkt.channel.account">
+            <field name="name">Zalo ZNS — DaiNam Tech Official</field>
+            <field name="code">CH-ZNS-01</field>
+            <field name="channel_type">zalo_zns</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">OA-DAINAMTECH</field>
+            <field name="wallet_balance">8000000</field>
+            <field name="unit_cost">250</field>
+        </record>
+
+        <record id="mkt_channel_fb_main" model="mkt.channel.account">
+            <field name="name">Facebook Fanpage — DaiNam Tech ERP</field>
+            <field name="code">CH-FB-01</field>
+            <field name="channel_type">facebook</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">fb.com/dainamtecherp</field>
+            <field name="unit_cost">0</field>
+        </record>
+
+        <record id="mkt_channel_li_main" model="mkt.channel.account">
+            <field name="name">LinkedIn B2B — DaiNam Tech Solutions</field>
+            <field name="code">CH-LI-01</field>
+            <field name="channel_type">linkedin</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">linkedin.com/company/dainamtech</field>
+            <field name="unit_cost">0</field>
+        </record>
+
+        <!-- 5 Phân khúc CDP động liên kết trực tiếp khach_hang.customer & potential_customer -->
+        <record id="mkt_segment_all_customers" model="mkt.segment">
+            <field name="name">Toàn bộ Khách hàng Doanh nghiệp CRM</field>
+            <field name="code">SEG-ALL-CUST</field>
+            <field name="target_model">khach_hang.customer</field>
+            <field name="preset_rule">all_customers</field>
+            <field name="is_dynamic">True</field>
+        </record>
+
+        <record id="mkt_segment_churn_winback" model="mkt.segment">
+            <field name="name">Khách hàng Nguy cơ Rời bỏ (Churn Win-back)</field>
+            <field name="code">SEG-CHURN-WB</field>
+            <field name="target_model">khach_hang.customer</field>
+            <field name="preset_rule">churn_high</field>
+            <field name="is_dynamic">True</field>
+        </record>
+
+        <record id="mkt_segment_vip_customers" model="mkt.segment">
+            <field name="name">Khách hàng VIP (Đã phát sinh Đơn hàng)</field>
+            <field name="code">SEG-VIP</field>
+            <field name="target_model">khach_hang.customer</field>
+            <field name="preset_rule">vip_customers</field>
+            <field name="is_dynamic">True</field>
+        </record>
+
+        <record id="mkt_segment_hot_leads" model="mkt.segment">
+            <field name="name">Lead Tiềm năng Nóng (Quan tâm Cao)</field>
+            <field name="code">SEG-HOT-LEAD</field>
+            <field name="target_model">khach_hang.potential_customer</field>
+            <field name="preset_rule">hot_leads</field>
+            <field name="is_dynamic">True</field>
+        </record>
+
+        <record id="mkt_segment_unified_all" model="mkt.segment">
+            <field name="name">Hợp nhất Toàn bộ Khách hàng &amp; Lead (Đa nguồn)</field>
+            <field name="code">SEG-UNIFIED</field>
+            <field name="target_model">both</field>
+            <field name="preset_rule">all_unified</field>
+            <field name="is_dynamic">True</field>
+        </record>
+
+        <!-- 4 Chiến dịch Marketing tiêu biểu -->
+        <record id="mkt_campaign_erp_q4" model="mkt.campaign">
+            <field name="name">Ra mắt DaiNam ERP 2026 &amp; Trợ lý AI Doanh nghiệp</field>
+            <field name="code">MKT-ERP-2026</field>
+            <field name="utm_campaign">dainam_erp_2026_launch</field>
+            <field name="utm_source">dainam_mkt_hub</field>
+            <field name="utm_medium">omnichannel</field>
+            <field name="state">running</field>
+            <field name="budget">25000000</field>
+            <field name="attribution_model">last_touch</field>
+            <field name="segment_ids" eval="[(6, 0, [ref('mkt_segment_unified_all')])]"/>
+            <field name="description">Chiến dịch chủ lực kết hợp Email A/B, SMS Brandname, Dynamic Marketing Card và Automation đa kênh nuôi dưỡng Lead thành Đơn hàng.</field>
+        </record>
+
+        <record id="mkt_campaign_winback" model="mkt.campaign">
+            <field name="name">Giữ chân Khách hàng Churn Risk (Win-back Tự động)</field>
+            <field name="code">MKT-WINBACK-26</field>
+            <field name="utm_campaign">churn_winback_2026</field>
+            <field name="utm_source">automation</field>
+            <field name="utm_medium">email_sms</field>
+            <field name="state">running</field>
+            <field name="budget">12000000</field>
+            <field name="attribution_model">last_touch</field>
+            <field name="segment_ids" eval="[(6, 0, [ref('mkt_segment_churn_winback')])]"/>
+            <field name="description">Tự động liên thông mô-đun Churn Detection (F5): khách có điểm rủi ro cao nhận ngay ưu đãi gia hạn &amp; thẻ VIP cá nhân hóa.</field>
+        </record>
+
+        <record id="mkt_campaign_summit" model="mkt.campaign">
+            <field name="name">Hội nghị Chuyển đổi số DaiNam Tech Summit 2026</field>
+            <field name="code">MKT-SUMMIT-26</field>
+            <field name="utm_campaign">dainam_summit_2026</field>
+            <field name="utm_source">marketing_card</field>
+            <field name="utm_medium">viral_card</field>
+            <field name="state">running</field>
+            <field name="budget">18000000</field>
+            <field name="attribution_model">linear</field>
+            <field name="segment_ids" eval="[(6, 0, [ref('mkt_segment_vip_customers'), ref('mkt_segment_hot_leads')])]"/>
+            <field name="description">Cấp phát thẻ mời Dynamic Marketing Card 1200×630 cá nhân hóa cho từng doanh nghiệp, khuyến khích chia sẻ OpenGraph trên mạng xã hội.</field>
+        </record>
+
+        <record id="mkt_campaign_budget_guard" model="mkt.campaign">
+            <field name="name">Chiến dịch Flash SMS Toàn Quốc (Mẫu Chờ Duyệt Ngân Sách)</field>
+            <field name="code">MKT-FLASH-GUARD</field>
+            <field name="utm_campaign">flash_sms_guardrail</field>
+            <field name="utm_source">sms_brandname</field>
+            <field name="utm_medium">sms</field>
+            <field name="state">pending_approval</field>
+            <field name="budget">500</field>
+            <field name="attribution_model">last_touch</field>
+            <field name="segment_ids" eval="[(6, 0, [ref('mkt_segment_all_customers')])]"/>
+            <field name="description">Chiến dịch minh họa cơ chế Budget Guardrail — tự động khóa chờ Quản lý phê duyệt 2 lớp trước khi xả tin nhắn.</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 1. Outbox Dispatch Worker (SKIP LOCKED) chạy mỗi 2 phút -->
+        <record id="ir_cron_mkt_outbox_dispatcher" model="ir.cron">
+            <field name="name">[Marketing Hub] Outbox Dispatch Worker (SKIP LOCKED + Quiet Hours)</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_dispatch_queue"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_process_outbox(batch_size=100)</field>
+            <field name="interval_number">2</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">True</field>
+            <field name="priority">5</field>
+        </record>
+
+        <!-- 2. Workflow Automation Engine chạy mỗi 5 phút -->
+        <record id="ir_cron_mkt_automation_engine" model="ir.cron">
+            <field name="name">[Marketing Hub] Workflow Automation Engine (Trigger, Timeout &amp; Exit Criteria)</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_automation_flow"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_run_automation_engine()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">True</field>
+            <field name="priority">6</field>
+        </record>
+
+        <!-- 3. Kiểm tra sức khỏe OAuth Token & Số dư ví SMS/ZNS mỗi 6 giờ -->
+        <record id="ir_cron_mkt_channel_health" model="ir.cron">
+            <field name="name">[Marketing Hub] Kiểm tra OAuth Token &amp; Số dư ví kênh phát hành</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_channel_account"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_channel_health()</field>
+            <field name="interval_number">6</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+            <field name="priority">12</field>
+        </record>
+    </data>
+</odoo>

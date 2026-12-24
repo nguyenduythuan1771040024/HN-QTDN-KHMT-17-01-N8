@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Campaign Kanban -->
+    <record id="view_mkt_campaign_kanban" model="ir.ui.view">
+        <field name="name">mkt.campaign.kanban</field>
+        <field name="model">mkt.campaign</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="state"/>
+                <field name="manager_id"/>
+                <field name="audience_count"/>
+                <field name="lead_count"/>
+                <field name="attributed_revenue"/>
+                <field name="roi_pct"/>
+                <field name="budget_exceeded"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <strong class="o_kanban_record_title"><field name="name"/></strong>
+                            <span class="badge text-bg-light"><field name="code"/></span>
+                        </div>
+                        <div class="text-muted small mb-2">
+                            UTM: <field name="utm_campaign"/>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Đối tượng: <strong><field name="audience_count"/></strong></span>
+                            <span>Lead: <strong><field name="lead_count"/></strong></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
+                            <span class="text-success fw-semibold">ROI: <field name="roi_pct"/>%</span>
+                            <span t-if="record.budget_exceeded.raw_value" class="badge text-bg-warning">Vượt ngân sách</span>
+                            <field name="manager_id"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Campaign List -->
+    <record id="view_mkt_campaign_list" model="ir.ui.view">
+        <field name="name">mkt.campaign.list</field>
+        <field name="model">mkt.campaign</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state == 'pending_approval'" decoration-success="state == 'running'" decoration-muted="state in ('done', 'cancelled')">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="utm_campaign"/>
+                <field name="manager_id"/>
+                <field name="audience_count"/>
+                <field name="sent_count"/>
+                <field name="open_rate" string="Mở (%)"/>
+                <field name="click_rate" string="CTR (%)"/>
+                <field name="lead_count" string="Lead"/>
+                <field name="attributed_revenue" sum="Tổng Doanh Thu Quy Kết"/>
+                <field name="roi_pct" string="ROI (%)"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'running'"
+                       decoration-warning="state == 'pending_approval'"
+                       decoration-info="state == 'approved'"
+                       decoration-muted="state in ('draft', 'paused', 'done')"
+                       decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Campaign Form -->
+    <record id="view_mkt_campaign_form" model="ir.ui.view">
+        <field name="name">mkt.campaign.form</field>
+        <field name="model">mkt.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit_or_launch" string="Kiểm tra Guardrail &amp; Chạy chiến dịch" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve_budget" string="Phê duyệt Ngân sách (2 lớp)" type="object" class="btn-primary" invisible="state != 'pending_approval'" groups="unified_marketing_hub.group_marketing_manager"/>
+                    <button name="action_start_running" string="Kích hoạt chạy" type="object" class="btn-primary" invisible="state not in ('approved', 'paused')"/>
+                    <button name="action_enqueue_broadcast_ui" string="Đẩy vào Outbox gửi hàng loạt" type="object" class="btn-secondary" invisible="state not in ('approved', 'running')"/>
+                    <button name="action_generate_campaign_tasks" string="Sinh công việc KPI" type="object" class="btn-secondary" invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_pause" string="Tạm dừng" type="object" invisible="state != 'running'"/>
+                    <button name="action_done" string="Hoàn thành" type="object" invisible="state not in ('running', 'paused')"/>
+                    <button name="action_cancel" string="Hủy" type="object" invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,pending_approval,approved,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_dispatches" type="object" class="oe_stat_button" icon="fa-paper-plane">
+                            <field name="sent_count" widget="statinfo" string="Tin đã gửi"/>
+                        </button>
+                        <button name="action_open_tasks" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="task_count" widget="statinfo" string="Công việc KPI"/>
+                        </button>
+                        <button name="action_open_dlq" type="object" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="dlq_open_count" widget="statinfo" string="Lỗi DLQ"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not budget_exceeded">
+                        <strong>Cảnh báo Budget Guardrail:</strong> Chi phí ước tính vượt ngân sách phê duyệt. Hệ thống sẽ khóa ở trạng thái Chờ duyệt 2 lớp trước khi phát hành!
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not has_out_of_stock_product">
+                        <strong>Cảnh báo Tồn kho:</strong> Có sản phẩm quảng bá đã hết tồn kho (SL = 0). Vui lòng kiểm tra kho trước khi chạy chiến dịch!
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Tên chiến dịch Marketing"/>
+                        <h1><field name="name" placeholder="VD: Chiến dịch Ra mắt DaiNam ERP 2026..."/></h1>
+                    </div>
+                    <group>
+                        <group string="Định danh &amp; UTM chuẩn hóa">
+                            <field name="code"/>
+                            <field name="utm_campaign"/>
+                            <field name="utm_source"/>
+                            <field name="utm_medium"/>
+                            <field name="fallback_url"/>
+                            <field name="attribution_model"/>
+                        </group>
+                        <group string="Nhân sự, Ngân sách &amp; Bảo vệ chi phí">
+                            <field name="manager_id"/>
+                            <field name="don_vi_id"/>
+                            <field name="approver_id"/>
+                            <field name="van_ban_di_id"/>
+                            <field name="budget"/>
+                            <field name="media_spend"/>
+                            <field name="estimated_cost"/>
+                            <field name="actual_cost"/>
+                            <field name="require_consent"/>
+                            <field name="audience_sanity_threshold"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Thời gian &amp; Đối tượng mục tiêu">
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="segment_ids" widget="many2many_tags"/>
+                            <field name="audience_count"/>
+                        </group>
+                        <group string="Hiệu quả &amp; Quy kết ROI">
+                            <field name="open_rate"/>
+                            <field name="click_rate"/>
+                            <field name="share_count"/>
+                            <field name="lead_count"/>
+                            <field name="order_count"/>
+                            <field name="attributed_revenue"/>
+                            <field name="roi_pct"/>
+                        </group>
+                    </group>
+                    <group string="Sản phẩm quảng bá &amp; Mô tả">
+                        <field name="product_ids" widget="many2many_tags"/>
+                        <field name="description"/>
+                    </group>
+                    <notebook>
+                        <page string="Nội dung đa kênh">
+                            <field name="content_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="channel_type"/>
+                                    <field name="ab_variant"/>
+                                    <field name="sms_encoding"/>
+                                    <field name="sms_segment_count"/>
+                                    <field name="ai_generated"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Luồng Automation">
+                            <field name="flow_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="target_model"/>
+                                    <field name="total_participants"/>
+                                    <field name="active_participants"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Link Tracking UTM">
+                            <field name="link_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="short_code"/>
+                                    <field name="target_url"/>
+                                    <field name="fallback_url"/>
+                                    <field name="click_count"/>
+                                    <field name="bot_click_count"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Công việc triển khai (KPI)">
+                            <field name="task_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="nhan_vien_id"/>
+                                    <field name="deadline"/>
+                                    <field name="progress"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Campaign Graph -->
+    <record id="view_mkt_campaign_graph" model="ir.ui.view">
+        <field name="name">mkt.campaign.graph</field>
+        <field name="model">mkt.campaign</field>
+        <field name="arch" type="xml">
+            <graph string="Doanh thu quy kết theo Chiến dịch" type="bar">
+                <field name="name" type="row"/>
+                <field name="attributed_revenue" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_mkt_campaign" model="ir.actions.act_window">
+        <field name="name">Chiến Dịch Marketing</field>
+        <field name="res_model">mkt.campaign</field>
+        <field name="view_mode">kanban,list,form,graph</field>
+    </record>
+</odoo>

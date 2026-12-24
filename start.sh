@@ -64,7 +64,7 @@ if [[ ! -e $config ]]; then
     (umask 077; cat > "$config" <<EOF
 [options]
 addons_path = addons
-db_user = $db_use
+db_user = $db_user
 db_name = $default_database
 list_db = False
 http_interface = 127.0.0.1
@@ -88,14 +88,14 @@ if c.has_section("options") and c.get("options", "db_name", fallback="").strip()
 fi
 
 database=$(venv/bin/python -c 'import configparser, sys; c = configparser.ConfigParser(); c.read(sys.argv[1]); print(c.get("options", "db_name"))' "$config")
-required_modules="nhan_su,quan_ly_van_ban,customer_management,task_management,ai_governance,ai_assistant,erp_dashboard,chatbot_support,auto_backup,muk_web_theme"
+required_modules="nhan_su,quan_ly_van_ban,customer_management,task_management,ai_governance,ai_assistant,erp_dashboard,chatbot_support,auto_backup,muk_web_theme,unified_marketing_hub"
 installed=$(psql -d "$database" -Atqc "SELECT count(*) FROM ir_module_module
     WHERE state = 'installed' AND name IN (
         'nhan_su', 'quan_ly_van_ban', 'customer_management', 'task_management',
         'ai_governance', 'ai_assistant', 'erp_dashboard', 'chatbot_support',
-        'auto_backup', 'muk_web_theme'
+        'auto_backup', 'muk_web_theme', 'unified_marketing_hub'
     )" 2>/dev/null || true)
-if [[ $installed != 10 ]]; then
+if [[ $installed != 11 ]]; then
     venv/bin/python odoo-bin.py -c "$config" -d "$database" \
         -i "$required_modules" \
         --without-demo --stop-after-init
