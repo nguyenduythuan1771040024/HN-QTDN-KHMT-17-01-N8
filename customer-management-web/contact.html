@@ -441,16 +441,19 @@
 
             try {
                 let result;
+                const utm = (typeof window.getUtmAttribution === 'function') ? window.getUtmAttribution() : {};
+                const consentEl = document.getElementById('contactMarketingConsent');
+                const consentMarketing = Boolean(consentEl && consentEl.checked);
                 if (typeof Auth !== 'undefined' && Auth.isLoggedIn()) {
                     result = await FeedbacksAPI.create({
-                        question: `[${service || 'Liên hệ'}] ${message}`
+                        question: `[${service || 'Liên hệ'}] ${message}`,
+                        consent_marketing: consentMarketing,
+                        ...utm
                     });
                 } else {
-                    const utm = (typeof window.getUtmAttribution === 'function') ? window.getUtmAttribution() : {};
-                    const consentEl = document.getElementById('contactMarketingConsent');
                     result = await PublicContactAPI.submit({
                         name, email, phone, service, message,
-                        consent_marketing: Boolean(consentEl && consentEl.checked),
+                        consent_marketing: consentMarketing,
                         ...utm
                     });
                 }
@@ -459,6 +462,7 @@
                     showToast('Đã gửi yêu cầu thành công! Chúng tôi sẽ liên hệ sớm.', 'success');
                     document.getElementById('contactMessage').value = '';
                     document.getElementById('contactService').value = '';
+                    if (consentEl) consentEl.checked = false;
                 } else {
                     throw new Error(result?.error || 'Không thể gửi tin nhắn');
                 }

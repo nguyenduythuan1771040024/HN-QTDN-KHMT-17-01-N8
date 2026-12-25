@@ -28,8 +28,15 @@ GENERIC_ENTITY_PHRASES = {
     'bảo hành', 'bao hanh', 'thanh toán', 'thanh toan', 'chính sách', 'chinh sach', 'giờ làm việc', 'gio lam viec',
     'liên hệ', 'lien he', 'hỗ trợ', 'ho tro', 'hotline', 'triển khai', 'trien khai', 'đặt hàng', 'dat hang',
     'tất cả', 'tat ca', 'toàn bộ', 'toan bo', 'toàn công ty', 'toan cong ty', 'hiện tại', 'hien tai',
-    'quá hạn', 'qua han', 'rủi ro', 'rui ro', 'churn', 'phản hồi', 'phan hoi', 'tiêu cực', 'tieu cuc',
+    'quá hạn', 'qua han', 'rủi ro', 'rui ro', 'rủi ro cao', 'rui ro cao', 'rủi ro thấp', 'rui ro thap',
+    'churn', 'phản hồi', 'phan hoi', 'tiêu cực', 'tieu cuc', 'tích cực', 'tich cuc',
     'đang làm', 'dang lam', 'nghỉ việc', 'nghi viec', 'đang chạy', 'dang chay', 'chờ duyệt', 'cho duyet',
+    'nam', 'nữ', 'nu', 'mới', 'moi', 'cũ', 'cu', 'cao', 'thấp', 'thap', 'trung bình', 'trung binh',
+    'quê', 'que', 'tỉnh', 'tinh', 'tháng', 'thang', 'năm', 'tuần', 'tuan', 'ngày', 'ngay',
+    'giới tính', 'gioi tinh', 'tồn kho thấp', 'ton kho thap', 'chưa thanh toán', 'chua thanh toan',
+    'đã thanh toán', 'da thanh toan', 'đã xác nhận', 'da xac nhan', 'đang giao', 'dang giao',
+    'hoàn thành', 'hoan thanh', 'đã hủy', 'da huy', 'nháp', 'nhap', 'chưa xử lý', 'chua xu ly',
+    'nguy cơ', 'nguy co', 'phân bổ', 'phan bo', 'kênh', 'kenh', 'sắp hết hàng', 'sap het hang',
     'hôm nay', 'hom nay', 'tháng này', 'thang nay', 'năm nay', 'nam nay', 'gần đây', 'gan day',
     'mới nhất', 'moi nhat', 'tốt nhất', 'tot nhat', 'nhiều nhất', 'nhieu nhat', 'cao nhất', 'cao nhat',
     'thấp nhất', 'thap nhat', 'it nhat', 'ít nhất', 'xuất sắc', 'xuat sac', 'giỏi nhất', 'gioi nhat',
@@ -46,6 +53,7 @@ GENERIC_ENTITY_PHRASES = {
 
 # Các từ đệm cần cắt khỏi đầu/cuối ứng viên tên thực thể
 LEADING_NOISE_WORDS = (
+    'cho tôi hỏi', 'cho mình hỏi', 'cho hỏi', 'xin hỏi',
     'cho tôi xem', 'cho mình xem', 'cho xem', 'hãy cho biết', 'cho biết', 'hỏi về',
     'tìm kiếm', 'tra cứu', 'kiểm tra', 'liệt kê', 'thống kê', 'xem giúp', 'xem', 'tìm',
     'thông tin chi tiết', 'thông tin', 'hồ sơ', 'chi tiết', 'kết quả', 'hiệu suất', 'thành tích',
@@ -142,32 +150,28 @@ def match_phrase_tokens(haystack, needle):
     if _contains_token_seq(h_exact, n_exact):
         return 2
 
-    # Nếu người dùng gõ cụm >= 2 từ không dấu (VD: "nguyen minh quang", "tech startup")
-    if len(n_exact) >= 2 and not has_vietnamese_diacritics(n_norm):
+    # Nếu người dùng gõ cụm >= 2 từ (kể cả không dấu hoặc gõ dấu bán phần như "Nguyễn Minh quang")
+    if len(n_exact) >= 2:
         n_ascii = tokenize_vn(n_norm, mode='ascii')
         h_ascii = tokenize_vn(h_norm, mode='ascii')
         if _contains_token_seq(h_ascii, n_ascii):
             return 1
 
     # Nếu là 1 từ đơn không dấu:
-    # - Từ >= 4 ký tự (VD: "quang", "thang", "huong", "minh"): cho phép khớp ascii nguyên từ
-    # - Từ 2-3 ký tự (VD: "an", "ha", "my", "nam"): CHỈ khớp tone-free giữ nguyên nguyên âm gốc (tránh "an" khớp "ăn" / "ân")
+    # - Từ >= 3 ký tự (VD: "quang", "thang", "duc"->"Đức", "dat"->"Đạt", "thu"->"Thư", "son"->"Sơn"): khớp ascii nguyên từ
+    # - Từ 2 ký tự (VD: "an", "ha", "my"): CHỈ khớp tone-free giữ nguyên nguyên âm gốc (tránh "an" khớp "ăn" / "ân")
     if len(n_exact) == 1 and not has_vietnamese_diacritics(n_norm):
         tok = n_exact[0]
-        if len(tok) >= 4:
+        if len(tok) >= 3:
             n_ascii = tokenize_vn(n_norm, mode='ascii')
             h_ascii = tokenize_vn(h_norm, mode='ascii')
             if _contains_token_seq(h_ascii, n_ascii):
                 return 1
-        elif len(tok) >= 2:
-            # Với từ cực ngắn như "an": đã kiểm exact ở trên; với "ha" (không có dấu nhưng khớp "Hà")
-            # chỉ chấp nhận khớp tone-free nếu tok != 'an' (vì 'an' là từ hợp lệ không dấu trong tiếng Việt,
-            # không nên tự động mở rộng sang 'án'/'ẩn'/'ấn'/'ăn' gây nhiễu)
-            if tok != 'an':
-                n_tf = tokenize_vn(n_norm, mode='tone_free')
-                h_tf = tokenize_vn(h_norm, mode='tone_free')
-                if _contains_token_seq(h_tf, n_tf):
-                    return 1
+        elif len(tok) == 2 and tok != 'an':
+            n_tf = tokenize_vn(n_norm, mode='tone_free')
+            h_tf = tokenize_vn(h_norm, mode='tone_free')
+            if _contains_token_seq(h_tf, n_tf):
+                return 1
     return 0
 
 
@@ -243,19 +247,25 @@ class AiEntityResolver(models.AbstractModel):
 
     @api.model
     def _get_employee_org_map(self, emp_ids):
-        """Lấy phòng ban và chức vụ hiện tại của danh sách nhân viên trong 1 truy vấn."""
+        """Lấy phòng ban và chức vụ hiện tại (bản ghi Chính mới nhất) của danh sách nhân viên trong 1 truy vấn."""
         org_map = {}
+        has_primary = set()
         if not emp_ids or 'lich_su_cong_tac' not in self.env:
             return org_map
         records = self.env['lich_su_cong_tac'].search([('nhan_vien_id', 'in', list(emp_ids))], order='id desc')
         for r in records:
             eid = r.nhan_vien_id.id
-            if eid not in org_map or r.loai_chuc_vu == 'Chính':
+            if eid in has_primary:
+                continue
+            is_primary = (r.loai_chuc_vu == 'Chính')
+            if eid not in org_map or is_primary:
                 org_map[eid] = {
                     'don_vi': r.don_vi_id.ten_don_vi if r.don_vi_id else 'Chưa phân phòng',
                     'ma_don_vi': r.don_vi_id.ma_don_vi if r.don_vi_id else '',
                     'chuc_vu': r.chuc_vu_id.ten_chuc_vu if r.chuc_vu_id else 'Chưa rõ',
                 }
+                if is_primary:
+                    has_primary.add(eid)
         return org_map
 
     @api.model
@@ -382,9 +392,11 @@ class AiEntityResolver(models.AbstractModel):
         work = re.sub(r'\bban\s+giám\s+đốc\b', ' ', work, flags=re.IGNORECASE)
         work = ' '.join(work.split())
 
-        # Bỏ các mệnh đề bộ lọc địa lý/tuổi/giá/trạng thái để không nhầm thành tên riêng
+        # Bỏ các mệnh đề bộ lọc địa lý/tuổi/giá/trạng thái/giới tính để không nhầm thành tên riêng
         filter_clause_start = re.compile(
-            r'^(?:ở|o|tại|tai|trên|tren|dưới|duoi|từ|tu|đến|den|trong|theo|bị|bi|đang|dang|đã|da|chưa|chua|chờ|cho|có\s+tuổi|tuổi|giá\s+dưới|giá\s+trên)\b',
+            r'^(?:ở|o|tại|tai|trên|tren|dưới|duoi|từ|tu|đến|den|trong|theo|bị|bi|đang|dang|đã|da|chưa|chua|chờ|cho|'
+            r'có\s+tuổi|tuổi|giá\s+dưới|giá\s+trên|nam|nữ|nu|mới|moi|cũ|cu|quê|que|rủi\s+ro|rui\s+ro|'
+            r'tồn\s+kho|ton\s+kho|doanh\s+thu|doanh\s+so|tháng|thang|năm|nguy\s+cơ|nguy\s+co|quá\s+hạn|qua\s+han)\b',
             flags=re.IGNORECASE,
         )
 
@@ -483,17 +495,17 @@ class AiEntityResolver(models.AbstractModel):
                         continue
                     emp_scored.append((4, 'phone', r))
             else:
-                # Lọc ứng viên trong Python trên toàn bộ nhân viên để khớp chính xác ranh giới từ tiếng Việt
-                # (1.000 bản ghi đọc 4 trường chỉ mất ~3ms — vừa cực nhanh vừa loại bỏ 100% lỗi ILIKE cắt từ!)
-                all_emps = NV.search([])
+                # Dùng search_read nhẹ thay vì load full ORM recordset 1.000 nhân viên
+                emp_dom = [('id', 'in', list(allowed_emp_ids))] if allowed_emp_ids is not None else []
+                emp_rows = NV.search_read(
+                    emp_dom,
+                    ['id', 'ho_va_ten', 'ten', 'ma_dinh_danh', 'ngay_sinh', 'que_quan', 'email', 'so_dien_thoai', 'trang_thai_lam_viec'],
+                )
                 q_toks = tokenize_vn(raw_q, mode='exact')
-                for r in all_emps:
-                    if allowed_emp_ids is not None and r.id not in allowed_emp_ids:
-                        continue
-                    score_full = match_phrase_tokens(r.ho_va_ten, raw_q)
+                for r in emp_rows:
+                    score_full = match_phrase_tokens(r.get('ho_va_ten'), raw_q)
                     if score_full > 0:
-                        # Phân biệt khớp chính xác tên gọi (r.ten) vs tên đệm (r.ho_ten_dem)
-                        given_score = match_phrase_tokens(r.ten, raw_q) if len(q_toks) == 1 else 0
+                        given_score = match_phrase_tokens(r.get('ten'), raw_q) if len(q_toks) == 1 else 0
                         if given_score >= 2:
                             emp_exact_given_count += 1
                             emp_scored.append((score_full + 1, 'given_name', r))
@@ -502,27 +514,46 @@ class AiEntityResolver(models.AbstractModel):
                                 emp_middle_only_count += 1
                             emp_scored.append((score_full, 'full_name', r))
 
-            emp_scored.sort(key=lambda item: (-item[0], item[2].id))
+            emp_scored.sort(key=lambda item: (-item[0], item[2]['id'] if isinstance(item[2], dict) else item[2].id))
             counts['employees'] = len(emp_scored)
-            top_emps = [r for _, _, r in emp_scored[:max_preview]]
-            org_map = self._get_employee_org_map([r.id for r in top_emps])
+            top_ids = [r['id'] if isinstance(r, dict) else r.id for _, _, r in emp_scored[:max_preview]]
+            org_map = self._get_employee_org_map(top_ids)
             for score, match_kind, r in emp_scored[:max_preview]:
-                org = org_map.get(r.id, {})
-                matches['employees'].append(guard.redact_record_dict({
-                    'id': r.id,
-                    'ma_dinh_danh': r.ma_dinh_danh or '',
-                    'ho_va_ten': r.ho_va_ten or '',
-                    'ten': r.ten or '',
+                if isinstance(r, dict):
+                    rid = r['id']
+                    ns = r.get('ngay_sinh')
+                    row_dict = {
+                        'id': rid,
+                        'ma_dinh_danh': r.get('ma_dinh_danh') or '',
+                        'ho_va_ten': r.get('ho_va_ten') or '',
+                        'ten': r.get('ten') or '',
+                        'ngay_sinh': ns.strftime('%d/%m/%Y') if ns else '',
+                        'que_quan': r.get('que_quan') or '',
+                        'email': r.get('email') or '',
+                        'so_dien_thoai': r.get('so_dien_thoai') or '',
+                        'trang_thai': 'Đang làm' if r.get('trang_thai_lam_viec') == 'dang_lam' else 'Đã nghỉ việc',
+                    }
+                else:
+                    rid = r.id
+                    row_dict = {
+                        'id': rid,
+                        'ma_dinh_danh': r.ma_dinh_danh or '',
+                        'ho_va_ten': r.ho_va_ten or '',
+                        'ten': r.ten or '',
+                        'ngay_sinh': r.ngay_sinh.strftime('%d/%m/%Y') if r.ngay_sinh else '',
+                        'que_quan': r.que_quan or '',
+                        'email': r.email or '',
+                        'so_dien_thoai': r.so_dien_thoai or '',
+                        'trang_thai': 'Đang làm' if r.trang_thai_lam_viec == 'dang_lam' else 'Đã nghỉ việc',
+                    }
+                org = org_map.get(rid, {})
+                row_dict.update({
                     'don_vi': org.get('don_vi', 'Chưa phân phòng'),
                     'chuc_vu': org.get('chuc_vu', 'Chưa rõ'),
-                    'ngay_sinh': r.ngay_sinh.strftime('%d/%m/%Y') if r.ngay_sinh else '',
-                    'que_quan': r.que_quan or '',
-                    'email': r.email or '',
-                    'so_dien_thoai': r.so_dien_thoai or '',
-                    'trang_thai': 'Đang làm' if r.trang_thai_lam_viec == 'dang_lam' else 'Đã nghỉ việc',
                     'match_kind': match_kind,
                     'match_score': score,
-                }))
+                })
+                matches['employees'].append(guard.redact_record_dict(row_dict))
 
         # 2. Tìm trong Khách hàng (khach_hang.customer)
         if 'khach_hang.customer' in self.env:
@@ -676,6 +707,22 @@ class AiEntityResolver(models.AbstractModel):
         target_buckets = hint_to_buckets.get(entity_hint, tuple(active_buckets))
         target_total = sum(counts.get(b, 0) for b in target_buckets)
 
+        # Nếu người dùng đã chỉ rõ loại đối tượng (entity_hint) nhưng không có bản ghi nào thuộc loại đó -> not_found
+        if entity_hint and target_total == 0:
+            return {
+                'status': 'not_found',
+                'ambiguous': False,
+                'query': raw_q,
+                'entity_hint': entity_hint,
+                'reasons': ['no_match_for_hint'],
+                'counts': counts,
+                'matches': matches,
+                'exact_ids': exact_ids,
+                'emp_exact_given_count': emp_exact_given_count,
+                'emp_middle_only_count': emp_middle_only_count,
+                'summary_text': f'Không tìm thấy đối tượng thuộc loại `{entity_hint}` khớp với **"{raw_q}"** trong hệ thống ERP.',
+            }
+
         # Kiểm tra có 1 bản ghi khớp tuyệt đối (exact full string / exact unique ID) không
         has_exact_id = bool(exact_ids)
         unique_exact_full = False
@@ -729,6 +776,22 @@ class AiEntityResolver(models.AbstractModel):
             }
 
         # Còn lại => MƠ HỒ (AMBIGUOUS) -> BẮT BUỘC YÊU CẦU LÀM RÕ, KHÔNG ĐOÁN MÒ!
+        clar_md = self.build_clarification_markdown(
+            raw_q, counts, matches, reasons=reasons, entity_hint=entity_hint,
+            emp_exact_given_count=emp_exact_given_count,
+            emp_middle_only_count=emp_middle_only_count,
+        )
+        options = []
+        for e in matches.get('employees', [])[:5]:
+            options.append({
+                'label': f"NV: {e['ho_va_ten']} ({e['don_vi']})",
+                'prompt': f"Hồ sơ và hiệu suất của nhân viên {e['ho_va_ten']} ({e['ma_dinh_danh']})",
+            })
+        for c in matches.get('customers', [])[:4]:
+            options.append({
+                'label': f"KH: {c['name']}",
+                'prompt': f"Thông tin và đơn hàng của khách hàng {c['name']}",
+            })
         return {
             'status': 'ambiguous',
             'ambiguous': True,
@@ -738,14 +801,12 @@ class AiEntityResolver(models.AbstractModel):
             'reasons': reasons or ['ambiguous_reference'],
             'counts': counts,
             'matches': matches,
+            'options': options,
             'exact_ids': exact_ids,
             'emp_exact_given_count': emp_exact_given_count,
             'emp_middle_only_count': emp_middle_only_count,
-            'summary_text': self.build_clarification_markdown(
-                raw_q, counts, matches, reasons=reasons, entity_hint=entity_hint,
-                emp_exact_given_count=emp_exact_given_count,
-                emp_middle_only_count=emp_middle_only_count,
-            ),
+            'summary_text': clar_md,
+            'clarification_markdown': clar_md,
         }
 
     @api.model
@@ -753,7 +814,7 @@ class AiEntityResolver(models.AbstractModel):
                                      is_ranking=False, emp_exact_given_count=0, emp_middle_only_count=0):
         """Tạo thông điệp từ chối đoán mò và hướng dẫn người dùng làm rõ thực thể mơ hồ."""
         reasons = reasons or []
-        parts = [f'### ⚠️ Cần làm rõ đối tượng **"{query}"** trước khi trả lời\n']
+        parts = [f'### Cần làm rõ đối tượng **"{query}"** trước khi trả lời\n']
 
         # Giải thích rõ vì sao hệ thống KHÔNG tự ý trả lời kết luận
         summary_bits = []

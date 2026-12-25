@@ -66,3 +66,6 @@ paramiko>=3,<6
 
 # Required by customer_management JWT authentication API.
 PyJWT>=2.8,<3
+
+# Optional/Recommended for unified_marketing_hub W3C VAPID Web Push notifications (compatible with cryptography==42.0.8).
+pywebpush==2.0.3

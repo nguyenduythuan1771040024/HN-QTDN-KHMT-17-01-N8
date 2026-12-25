@@ -110,7 +110,8 @@ class CustomerManagementAPI(http.Controller):
             # Ghi nhận bằng chứng Consent rõ ràng nếu khách chủ động tích chọn (Luật 91/2025/QH15)
             if data.get('consent_marketing') is True and 'mkt.consent.log' in request.env:
                 Consent = request.env['mkt.consent.log'].sudo()
-                ip_addr = request.httprequest.remote_addr or ''
+                xff = (request.httprequest.headers.get('X-Forwarded-For') or '').strip()
+                ip_addr = xff.split(',')[0].strip()[:64] if xff else (request.httprequest.remote_addr or '')
                 if email:
                     Consent.create({
                         'lead_id': lead.id,
@@ -538,6 +539,23 @@ class CustomerManagementAPI(http.Controller):
                     vals['answer'] = data['answer']
 
             feedback = request.env['khach_hang.feedback'].sudo().create(vals)
+            # Ghi nhận Consent & UTM nếu khách đã đăng nhập tích đồng ý trên trang Liên hệ
+            if customer and data.get('consent_marketing') is True and 'mkt.consent.log' in request.env:
+                Consent = request.env['mkt.consent.log'].sudo()
+                xff = (request.httprequest.headers.get('X-Forwarded-For') or '').strip()
+                ip_addr = xff.split(',')[0].strip()[:64] if xff else (request.httprequest.remote_addr or '')
+                if customer.email:
+                    Consent.create({
+                        'customer_id': customer.id, 'raw_address': customer.email,
+                        'channel_type': 'email', 'action': 'granted', 'consent_source': 'web_contact',
+                        'ip_address': ip_addr, 'evidence_note': 'Khách tích đồng ý nhận bản tin trên trang Liên hệ.',
+                    })
+                if customer.phone:
+                    Consent.create({
+                        'customer_id': customer.id, 'raw_address': customer.phone,
+                        'channel_type': 'sms', 'action': 'granted', 'consent_source': 'web_contact',
+                        'ip_address': ip_addr, 'evidence_note': 'Khách tích đồng ý nhận SMS/ZNS trên trang Liên hệ.',
+                    })
             return json_response({'success': True, 'data': {'id': feedback.id}}, 201)
         except Exception as e:
             return json_response({'success': False, 'error': str(e)}, 500)

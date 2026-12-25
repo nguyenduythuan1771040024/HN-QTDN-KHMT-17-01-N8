@@ -9,11 +9,12 @@ import base64
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 from ..services.card_renderer import render_marketing_card_png
+from ..services.channel_templates import build_branded_email_html, build_discord_embed, build_telegram_html
 from ..services.compliance_guard import VN_TZ, adjust_for_quiet_hours
-from ..services.content_validator import render_safe_template
+from ..services.content_validator import is_safe_public_url, render_safe_template, sanitize_redirect_url
 from ..services.normalizer import analyze_sms_segments, normalize_phone_e164, normalize_sms_smart_chars
 from ..services.tracker import compute_attributed_revenues
 
@@ -381,3 +382,458 @@ class TestUnifiedMarketingHub(TransactionCase):
         camp1._create_approval_van_ban_di()
         self.assertTrue(camp1.van_ban_di_id)
         self.assertEqual(camp1.van_ban_di_id.mkt_campaign_id, camp1)
+
+    # =========================================================================
+    # TEST 8: Wave 1 Security Fixes + Wave 2 CQRS Multi-Channel Resilience & Templates
+    # =========================================================================
+    def test_08_security_and_cqrs_resilience_channels(self):
+        """Fail-closed Segment, Stored XSS sanitize, Open Redirect block, Circuit Breaker + Smart Fallback, In-App & Branded Templates."""
+        # 1. Fail-closed Segment domain_filter (chặn ngay lúc lưu — không bao giờ rơi về [] gửi toàn bộ KH!)
+        with self.assertRaises(ValidationError):
+            self.env['mkt.segment'].create({
+                'name': 'Bad Domain Seg', 'target_model': 'khach_hang.customer',
+                'is_dynamic': True, 'preset_rule': 'custom', 'domain_filter': 'INVALID_SYNTAX(((',
+            })
+
+        # 2. Open Redirect, SSRF & Stored XSS defense
+        self.assertEqual(
+            sanitize_redirect_url('javascript:alert(1)', default_url='http://localhost:3000/products.html'),
+            'http://localhost:3000/products.html',
+        )
+        self.assertEqual(
+            sanitize_redirect_url('//evil-phishing.example/login', default_url='http://localhost:3000/products.html'),
+            'http://localhost:3000/products.html',
+        )
+        self.assertFalse(is_safe_public_url('http://127.0.0.1:8069/admin'))
+        self.assertFalse(is_safe_public_url('http://169.254.169.254/latest/meta-data/'))
+        camp = self.env['mkt.campaign'].create({'name': 'Camp Sec', 'code': 'TST-SEC-01', 'utm_campaign': 'tst_sec', 'state': 'running'})
+        ct_xss = self.env['mkt.content'].create({
+            'name': 'XSS Email', 'campaign_id': camp.id, 'channel_type': 'email',
+            'channel_account_id': self.ch_email.id,
+            'body_html': '<p>Xin chào</p><script>alert("xss")</script>',
+        })
+        self.assertNotIn('<script', (ct_xss.body_html or '').lower())
+
+        # 3. DaiNam Tech branded templates (Email Card, Telegram HTML, Discord Embed)
+        html_card = build_branded_email_html('Ưu đãi <script>x</script>', '<p>Chào bạn</p>', recipient_name='Nguyễn Minh Quang')
+        self.assertIn('DaiNam Tech', html_card)
+        self.assertNotIn('<script>', html_card)
+        tg_msg = build_telegram_html('Đơn hàng mới', 'Đã xác nhận', recipient_name='Trần Thị Thu Hà')
+        self.assertIn('DaiNam Tech ERP', tg_msg)
+        disc = build_discord_embed('Cảnh báo', 'Nội dung test', recipient_name='Phạm Đức Anh')
+        self.assertEqual(disc['username'], 'DaiNam Tech ERP Gateway')
+
+        # 4. Circuit Breaker + Smart Channel Fallback + Trace Waterfall
+        ch_inapp = self.env['mkt.channel.account'].create({
+            'name': 'Test In-App Fallback', 'code': 'TST-INAPP-FB', 'channel_type': 'in_app', 'mode': 'sandbox',
+        })
+        ch_primary = self.env['mkt.channel.account'].create({
+            'name': 'Test Primary Failing', 'code': 'TST-FAIL-01', 'channel_type': 'telegram',
+            'mode': 'sandbox', 'failure_threshold': 1, 'fallback_channel_id': ch_inapp.id,
+        })
+        cust = self.env['khach_hang.customer'].create({'name': 'KH Fallback', 'email': 'fb@test.vn', 'mkt_enable_telegram': True})
+        job_fb = self.env['mkt.dispatch.queue'].create({
+            'campaign_id': camp.id, 'channel_account_id': ch_primary.id, 'channel_type': 'telegram',
+            'priority': 'high', 'customer_id': cust.id, 'normalized_address': '999888777',
+            'dedup_key': 'fb-unique-001', 'rendered_subject': 'Thông báo ưu tiên cao',
+            'rendered_body': 'Kiểm thử chuyển kênh dự phòng tự động.',
+            'state': 'queued', 'scheduled_at': datetime.utcnow() - timedelta(minutes=1),
+        })
+        self.env['mkt.dispatch.queue'].with_context(
+            mkt_simulate_error='504 Gateway Timeout', mkt_simulate_error_code='504'
+        )._cron_process_outbox()
+        self.assertEqual(job_fb.state, 'fallback_success')
+        self.assertEqual(job_fb.fallback_channel_type, 'in_app')
+        self.assertEqual(ch_primary.circuit_state, 'open')
+        self.assertTrue(self.env['mkt.inapp.notification'].search([('dispatch_id', '=', job_fb.id)]))
+        self.assertIn('fallback', (job_fb.trace_logs_json or '').lower())
+
+    def test_09_campaign_kill_switch_pause_cancel_and_schedule(self):
+        """Kiểm thử 9: Lên lịch phát sóng tương lai, Pause đóng băng, Kill Switch Cancel & Tự động khép chiến dịch hết hạn."""
+        ch_em = self.env['mkt.channel.account'].create({
+            'name': 'Test Email KS', 'code': 'TST-EM-KS', 'channel_type': 'email', 'mode': 'sandbox',
+        })
+        cust = self.env['khach_hang.customer'].create({'name': 'KH KillSwitch', 'email': 'ks_cust@test.vn'})
+        self._grant_consent(cust.email, 'email', customer=cust)
+        seg = self.env['mkt.segment'].create({
+            'name': 'Seg KS', 'target_model': 'khach_hang.customer', 'preset_rule': 'custom',
+            'is_dynamic': False, 'static_customer_ids': [(6, 0, [cust.id])],
+        })
+
+        # 1. Future start_date scheduling
+        future_start = datetime.utcnow() + timedelta(days=3)
+        camp_fut = self.env['mkt.campaign'].create({
+            'name': 'Chiến dịch Hẹn Giờ',
+            'segment_ids': [(6, 0, [seg.id])],
+            'start_date': future_start,
+            'state': 'running',
+        })
+        self.env['mkt.content'].create({
+            'name': 'Email Hẹn Giờ', 'campaign_id': camp_fut.id, 'channel_type': 'email',
+            'channel_account_id': ch_em.id, 'subject': 'Hẹn giờ',
+            'body_html': '<p>Xin chào {{ name }}</p>', 'state': 'approved',
+        })
+        jobs_fut = camp_fut.action_enqueue_broadcast()
+        self.assertEqual(len(jobs_fut), 1)
+        self.assertGreater(jobs_fut.scheduled_at, datetime.utcnow() + timedelta(days=2))
+
+        # 2. Pause freezes queued jobs; Cancel triggers Kill Switch + pauses running flows
+        camp_ks = self.env['mkt.campaign'].create({
+            'name': 'Chiến dịch Kill Switch',
+            'segment_ids': [(6, 0, [seg.id])],
+            'state': 'running',
+        })
+        flow = self.env['mkt.automation.flow'].create({
+            'name': 'Flow Con KS', 'campaign_id': camp_ks.id, 'target_model': 'khach_hang.customer',
+        })
+        self.env['mkt.workflow.node'].create({
+            'flow_version_id': flow.active_version_id.id, 'name': 'Root',
+            'trigger_type': 'begin', 'action_type': 'create_care_activity',
+        })
+        flow.action_activate_flow()
+        self.assertEqual(flow.state, 'running')
+
+        job_ks = self.env['mkt.dispatch.queue'].create({
+            'campaign_id': camp_ks.id, 'channel_account_id': ch_em.id, 'channel_type': 'email',
+            'customer_id': cust.id, 'normalized_address': 'ks_cust@test.vn',
+            'dedup_key': 'ks-pause-cancel-001', 'rendered_subject': 'KS Test',
+            'rendered_body': '<p>Body</p>', 'state': 'queued',
+            'scheduled_at': datetime.utcnow() - timedelta(minutes=2),
+        })
+        camp_ks.action_pause()
+        self.env['mkt.dispatch.queue']._cron_process_outbox()
+        self.assertEqual(job_ks.state, 'queued')  # Bị đóng băng, KHÔNG được gửi!
+
+        camp_ks.action_cancel()
+        self.assertEqual(camp_ks.state, 'cancelled')
+        self.assertEqual(job_ks.state, 'skipped_compliance')
+        self.assertEqual(flow.state, 'paused')
+
+        # 3. Auto-complete expired campaigns
+        camp_exp = self.env['mkt.campaign'].create({
+            'name': 'Chiến dịch Hết Hạn',
+            'start_date': datetime.utcnow() - timedelta(days=2),
+            'end_date': datetime.utcnow() - timedelta(hours=2),
+            'state': 'running',
+        })
+        done_cnt = self.env['mkt.campaign']._cron_auto_complete_expired_campaigns()
+        self.assertGreaterEqual(done_cnt, 1)
+        self.assertEqual(camp_exp.state, 'done')
+
+    def test_10_customer_channel_optout_personal_quiet_hours_and_fatigue(self):
+        """Kiểm thử 10: Tắt kênh riêng, Giờ yên lặng cá nhân, Weekly Fatigue Cap, Miễn trừ Giao dịch, Hard Bounce & Social Guard."""
+        from ..services.compliance_guard import check_recipient_compliance, is_in_quiet_hours
+
+        cust = self.env['khach_hang.customer'].create({
+            'name': 'KH Preference Guard',
+            'email': 'pref_guard@test.vn',
+            'phone': '0912333444',
+            'telegram_chat_id': '888777666',
+            'mkt_enable_telegram': False,
+            'mkt_quiet_hours_start': '21:30',
+            'mkt_quiet_hours_end': '07:30',
+        })
+        self._grant_consent(cust.email, 'email', customer=cust)
+
+        # 1. Tắt kênh Telegram chặn quảng cáo, nhưng Giao dịch vẫn được gửi
+        ok_promo_tg, code_promo_tg, _ = check_recipient_compliance(
+            self.env, '888777666', 'telegram', require_consent=False,
+            customer=cust, campaign_category='promotional', check_fatigue=False,
+        )
+        self.assertFalse(ok_promo_tg)
+        self.assertEqual(code_promo_tg, 'channel_disabled')
+
+        ok_tx_tg, _, _ = check_recipient_compliance(
+            self.env, '888777666', 'telegram', require_consent=False,
+            customer=cust, campaign_category='transactional', check_fatigue=True,
+        )
+        self.assertTrue(ok_tx_tg)
+
+        # 2. Personal Quiet Hours (21:30 VN = 14:30 UTC -> 21:45 VN = 14:45 UTC nằm trong giờ yên lặng)
+        dt_utc_2145_vn = datetime(2026, 6, 15, 14, 45, 0)
+        self.assertTrue(is_in_quiet_hours(dt_utc_2145_vn, start_hhmm='21:30', end_hhmm='07:30'))
+        dt_utc_1000_vn = datetime(2026, 6, 15, 3, 0, 0)
+        self.assertFalse(is_in_quiet_hours(dt_utc_1000_vn, start_hhmm='21:30', end_hhmm='07:30'))
+
+        # 3. Weekly Fatigue Cap (mặc định 4 tin quảng cáo / 7 ngày, rải đều >24h để tránh chạm daily cap trước)
+        camp_p = self.env['mkt.campaign'].create({'name': 'CD Fatigue', 'campaign_category': 'promotional', 'state': 'running'})
+        for idx in range(4):
+            self.env['mkt.dispatch.queue'].create({
+                'campaign_id': camp_p.id, 'channel_type': 'email', 'customer_id': cust.id,
+                'normalized_address': 'pref_guard@test.vn', 'dedup_key': f'fatigue-test-{idx}',
+                'state': 'delivered', 'sent_at': datetime.utcnow() - timedelta(days=idx + 2),
+            })
+        ok_fat, code_fat, _ = check_recipient_compliance(
+            self.env, 'pref_guard@test.vn', 'email', require_consent=True,
+            customer=cust, campaign_category='promotional', check_fatigue=True,
+        )
+        self.assertFalse(ok_fat)
+        self.assertEqual(code_fat, 'weekly_fatigue')
+
+        # Giao dịch được miễn trừ Fatigue Cap!
+        ok_tx_em, _, _ = check_recipient_compliance(
+            self.env, 'pref_guard@test.vn', 'email', require_consent=True,
+            customer=cust, campaign_category='transactional', check_fatigue=True,
+        )
+        self.assertTrue(ok_tx_em)
+
+        # 4. Hard Bounce Alert trên hồ sơ khách hàng
+        self.env['mkt.suppression'].register_suppression('pref_guard@test.vn', 'email', reason='hard_bounce', customer_id=cust.id)
+        cust.invalidate_recordset(['mkt_has_hard_bounce', 'mkt_hard_bounce_note'])
+        self.assertTrue(cust.mkt_has_hard_bounce)
+        self.assertIn('Hard Bounce', cust.mkt_hard_bounce_note)
+
+        # 5. Tự nhận diện cảm xúc tiêu cực Social
+        ch_fb = self.env['mkt.channel.account'].create({
+            'name': 'FB Guard Test', 'code': 'TST-FB-GD', 'channel_type': 'facebook', 'mode': 'sandbox',
+        })
+        inter = self.env['mkt.social.interaction'].create({
+            'channel_account_id': ch_fb.id, 'external_event_id': 'EXT-NEG-001',
+            'author_name': 'Nguyễn Thanh Tùng', 'customer_id': cust.id,
+            'content': 'Hệ thống bị lỗi chậm quá, tôi muốn khiếu nại hoàn tiền!',
+        })
+        self.assertEqual(inter.sentiment, 'negative')
+
+    def test_11_exclusion_segment_nocode_filter_and_overlap_guard(self):
+        """Kiểm thử 11: Bộ lọc No-Code, 5 Preset B2B IT, Phân khúc loại trừ & Cảnh báo trùng tệp 48h."""
+        c1 = self.env['khach_hang.customer'].create({
+            'name': 'KH VIP Giữ Lại', 'email': 'keep_vip@test.vn',
+            'lead_score': 80, 'telegram_chat_id': '111222333', 'mkt_enable_telegram': True,
+        })
+        c2 = self.env['khach_hang.customer'].create({
+            'name': 'KH Đã Mua Loại Trừ', 'email': 'excl_buyer@test.vn',
+            'lead_score': 85, 'telegram_chat_id': '444555666', 'mkt_enable_telegram': True,
+        })
+        c3 = self.env['khach_hang.customer'].create({
+            'name': 'KH Điểm Thấp', 'email': 'low_score@test.vn', 'lead_score': 5,
+        })
+        self._grant_consent(c1.email, 'email', customer=c1)
+        self._grant_consent(c2.email, 'email', customer=c2)
+
+        # 1. No-Code Visual Filter
+        seg_nc = self.env['mkt.segment'].create({
+            'name': 'VIP có Telegram (No-Code)', 'target_model': 'khach_hang.customer',
+            'preset_rule': 'custom', 'is_dynamic': True, 'use_visual_filters': True,
+            'filter_min_lead_score': 50, 'filter_require_channel': 'telegram',
+        })
+        matched_ids = {m['customer_id'] for m in seg_nc.get_matched_records()}
+        self.assertIn(c1.id, matched_ids)
+        self.assertIn(c2.id, matched_ids)
+        self.assertNotIn(c3.id, matched_ids)
+
+        # 2. 5 Preset B2B IT chạy ổn định không lỗi
+        for preset in ('unpaid_invoice_customers', 'dormant_60d', 'upsell_candidates', 'telegram_connected', 'stale_hot_leads'):
+            s_pre = self.env['mkt.segment'].create({
+                'name': f'Preset {preset}',
+                'target_model': 'khach_hang.potential_customer' if preset == 'stale_hot_leads' else 'khach_hang.customer',
+                'preset_rule': preset,
+                'is_dynamic': True,
+            })
+            self.assertGreaterEqual(s_pre.member_count, 0)
+
+        # 3. Exclusion Segment trừ sạch khách c2 khỏi tệp chiến dịch
+        seg_inc = self.env['mkt.segment'].create({
+            'name': 'Inc AB', 'target_model': 'khach_hang.customer', 'preset_rule': 'custom',
+            'is_dynamic': False, 'static_customer_ids': [(6, 0, [c1.id, c2.id])],
+        })
+        seg_exc = self.env['mkt.segment'].create({
+            'name': 'Exc B', 'target_model': 'khach_hang.customer', 'preset_rule': 'custom',
+            'is_dynamic': False, 'static_customer_ids': [(6, 0, [c2.id])],
+        })
+        ch_em = self.env['mkt.channel.account'].create({
+            'name': 'Email Excl', 'code': 'TST-EM-EX', 'channel_type': 'email', 'mode': 'sandbox',
+        })
+        camp_other = self.env['mkt.campaign'].create({'name': 'CD Khác 48h', 'campaign_category': 'promotional', 'state': 'running'})
+        self.env['mkt.dispatch.queue'].create({
+            'campaign_id': camp_other.id, 'channel_type': 'email', 'customer_id': c1.id,
+            'normalized_address': 'keep_vip@test.vn', 'dedup_key': 'overlap-other-001',
+            'state': 'delivered', 'sent_at': datetime.utcnow() - timedelta(hours=3),
+        })
+
+        camp_main = self.env['mkt.campaign'].create({
+            'name': 'CD Loại Trừ + Overlap', 'campaign_category': 'promotional',
+            'segment_ids': [(6, 0, [seg_inc.id])],
+            'exclude_segment_ids': [(6, 0, [seg_exc.id])],
+            'state': 'draft',
+        })
+        self.env['mkt.content'].create({
+            'name': 'Email Excl', 'campaign_id': camp_main.id, 'channel_type': 'email',
+            'channel_account_id': ch_em.id, 'subject': 'Ưu đãi mới',
+            'body_html': '<p>Chào {{ name }}</p>', 'state': 'approved',
+        })
+        aud = camp_main._collect_deduped_audience('email')
+        self.assertEqual([p['address'] for p in aud], ['keep_vip@test.vn'])
+
+        # 4. Pre-Flight phát hiện 100% Audience Overlap trong 48h
+        pf = camp_main.get_preflight_report()
+        self.assertEqual(pf['excluded_count'], 1)
+        self.assertEqual(pf['overlap_pct'], 100.0)
+        self.assertTrue(any('48 giờ' in w for w in pf['warnings']))
+
+    def test_12_auto_utm_rewriting_ab_holdout_winner_and_workflow_sync(self):
+        """Kiểm thử 12: Auto-UTM Link Rewriting, A/B Holdout + Chọn bản thắng cuộc & Khớp key score_delta/task_title."""
+        from ..services.content_validator import rewrite_html_links_for_tracking
+
+        ch_em = self.env['mkt.channel.account'].create({
+            'name': 'Email AB', 'code': 'TST-EM-AB', 'channel_type': 'email', 'mode': 'sandbox',
+        })
+        custs = []
+        for idx in range(10):
+            c = self.env['khach_hang.customer'].create({
+                'name': f'KH Holdout {idx}', 'email': f'ab_holdout_{idx}@test.vn',
+            })
+            self._grant_consent(c.email, 'email', customer=c)
+            custs.append(c)
+
+        seg = self.env['mkt.segment'].create({
+            'name': 'Seg 10 KH AB', 'target_model': 'khach_hang.customer', 'preset_rule': 'custom',
+            'is_dynamic': False, 'static_customer_ids': [(6, 0, [c.id for c in custs])],
+        })
+        camp = self.env['mkt.campaign'].create({
+            'name': 'Chiến dịch A/B Holdout',
+            'segment_ids': [(6, 0, [seg.id])],
+            'ab_test_sample_pct': 50,
+            'state': 'running',
+        })
+        self.env['mkt.content'].create({
+            'name': 'Email Bản A', 'campaign_id': camp.id, 'channel_type': 'email',
+            'channel_account_id': ch_em.id, 'ab_variant': 'A', 'ab_split_pct': 50,
+            'subject': 'Tiêu đề A', 'body_html': '<p>Bản A <a href="https://dainamtech.vn/pricing">Xem giá</a></p>',
+            'state': 'approved',
+        })
+        self.env['mkt.content'].create({
+            'name': 'Email Bản B', 'campaign_id': camp.id, 'channel_type': 'email',
+            'channel_account_id': ch_em.id, 'ab_variant': 'B', 'ab_split_pct': 50,
+            'subject': 'Tiêu đề B', 'body_html': '<p>Bản B <a href="https://dainamtech.vn/demo">Đăng ký Demo</a></p>',
+            'state': 'approved',
+        })
+
+        # 1. Auto-UTM Link Rewriting bỏ qua link preferences, bọc link thương mại
+        raw_html = (
+            '<a href="https://dainamtech.vn/pricing">Bảng giá</a> '
+            '<a href="http://127.0.0.1:8069/mkt/preferences/tok1">Hủy</a>'
+        )
+        rewritten = rewrite_html_links_for_tracking(self.env, camp, raw_html, access_token='tok1')
+        self.assertIn('/mkt/r/', rewritten)
+        self.assertIn('?tk=tok1', rewritten)
+        self.assertIn('/mkt/preferences/tok1', rewritten)
+
+        # 2. A/B Holdout: đợt 1 chỉ gửi nhóm mẫu (< 10), chọn bản thắng A đẩy sạch nhóm còn lại (tổng = 10)
+        batch1 = camp.action_enqueue_broadcast()
+        self.assertGreater(len(batch1), 0)
+        self.assertLess(len(batch1), 10)
+        perf = camp.get_ab_performance()
+        self.assertIn('A', perf)
+        self.assertIn('B', perf)
+
+        batch2 = camp.action_pick_ab_winner(winner_variant='A')
+        self.assertEqual(camp.ab_winner_variant, 'A')
+        self.assertEqual(len(batch1) + len(batch2), 10)
+        self.assertTrue(all(j.ab_variant == 'A' for j in batch2))
+
+        # 3. Workflow node đọc đúng cả `score_delta` & `task_title`
+        lead = self.env['khach_hang.potential_customer'].create({
+            'name': 'Lead Workflow Sync', 'contact_info': 'sync_lead@test.vn', 'lead_score': 10,
+        })
+        flow = self.env['mkt.automation.flow'].create({
+            'name': 'Flow Key Sync', 'campaign_id': camp.id, 'target_model': 'khach_hang.potential_customer',
+        })
+        n_score = self.env['mkt.workflow.node'].create({
+            'flow_version_id': flow.active_version_id.id, 'name': 'Cộng điểm',
+            'trigger_type': 'begin', 'action_type': 'update_lead_score',
+            'action_config_json': '{"score_delta": 25, "interest_level": "high"}',
+        })
+        n_task = self.env['mkt.workflow.node'].create({
+            'flow_version_id': flow.active_version_id.id, 'name': 'Tạo Task',
+            'parent_node_id': n_score.id, 'trigger_type': 'timeout', 'delay_value': 0,
+            'action_type': 'create_task',
+            'action_config_json': '{"task_title": "Gọi chốt hợp đồng VIP", "deadline_days": 2}',
+        })
+        flow.action_activate_flow()
+        part = flow.enroll_record(lead)
+        self.assertTrue(part)
+        self.env['mkt.automation.flow']._cron_run_automation_engine()
+        self.env['mkt.automation.flow']._cron_run_automation_engine()
+        lead.invalidate_recordset(['lead_score', 'interest_level'])
+        self.assertEqual(lead.lead_score, 35)
+        self.assertEqual(lead.interest_level, 'high')
+        self.assertTrue(self.env['task.management.task'].search([
+            ('mkt_node_id', '=', n_task.id), ('name', '=', 'Gọi chốt hợp đồng VIP'),
+        ]))
+
+    def test_13_preflight_audit_clone_qr_and_excel_export(self):
+        """Kiểm thử 13: Pre-Flight bắt biến sai/link rỗng, Nhân bản, 5 Blueprint B2B, QR Sự kiện, Bulk DLQ & Xuất Excel."""
+        from ..models.mkt_tracking import normalize_utm_slug
+
+        # 1. Pre-Flight phát hiện biến gõ sai & link href="#"
+        ch_em = self.env['mkt.channel.account'].create({
+            'name': 'Email PF', 'code': 'TST-EM-PF', 'channel_type': 'email', 'mode': 'sandbox',
+        })
+        cust = self.env['khach_hang.customer'].create({'name': 'KH PF', 'email': 'pf@test.vn'})
+        seg = self.env['mkt.segment'].create({
+            'name': 'Seg PF', 'target_model': 'khach_hang.customer', 'preset_rule': 'custom',
+            'is_dynamic': False, 'static_customer_ids': [(6, 0, [cust.id])],
+        })
+        camp_pf = self.env['mkt.campaign'].create({
+            'name': 'CD Lỗi Biến', 'segment_ids': [(6, 0, [seg.id])], 'state': 'draft',
+        })
+        self.env['mkt.content'].create({
+            'name': 'Email Typo', 'campaign_id': camp_pf.id, 'channel_type': 'email',
+            'channel_account_id': ch_em.id, 'subject': 'Chào {{ ten_bi_sai }}',
+            'body_html': '<p>Bấm <a href="#">tại đây</a></p>', 'state': 'approved',
+        })
+        pf = camp_pf.get_preflight_report()
+        self.assertFalse(pf['ok'])
+        self.assertTrue(any('ten_bi_sai' in b for b in pf['blockers']))
+        self.assertTrue(any('href="#"' in w for w in pf['warnings']))
+
+        # 2. Smart Clone (copy)
+        cloned = camp_pf.copy()
+        self.assertNotEqual(cloned.code, camp_pf.code)
+        self.assertNotEqual(cloned.utm_campaign, camp_pf.utm_campaign)
+        self.assertEqual(cloned.state, 'draft')
+        self.assertEqual(len(cloned.content_ids), 1)
+        self.assertEqual(cloned.content_ids[0].state, 'draft')
+
+        # 3. Create from B2B IT Blueprint
+        bp_camp = self.env['mkt.campaign'].create_from_blueprint('product_launch')
+        self.assertEqual(bp_camp.state, 'draft')
+        self.assertGreaterEqual(len(bp_camp.content_ids), 3)
+        self.assertGreaterEqual(bp_camp.task_count, 1)
+
+        # 4. UTM Slug Normalization & QR Code PNG generation
+        self.assertEqual(normalize_utm_slug('Gian Hàng Sự Kiện 2026!'), 'gian_hang_su_kien_2026')
+        qr_res = self.env['mkt.link.tracker'].create_utm_link_with_qr(
+            bp_camp.id, 'http://localhost:3000/products.html',
+            name='Standee B2B', utm_source='Hội Thảo HN', utm_medium='QR Code',
+        )
+        self.assertEqual(qr_res['utm_source'], 'hoi_thao_hn')
+        self.assertEqual(qr_res['utm_medium'], 'qr_code')
+        self.assertTrue(qr_res['qr_data_uri'].startswith('data:image/png;base64,'))
+        import base64
+        qr_png_bytes = base64.b64decode(qr_res['qr_data_uri'].split(',', 1)[1])
+        self.assertTrue(qr_png_bytes.startswith(b'\x89PNG\r\n\x1a\n'))
+
+        # 5. Bulk DLQ Retry
+        j_err = self.env['mkt.dispatch.queue'].create({
+            'campaign_id': bp_camp.id, 'channel_type': 'email', 'normalized_address': 'dlq_bulk@test.vn',
+            'dedup_key': 'dlq-bulk-001', 'state': 'dlq', 'retry_count': 3,
+        })
+        dlq_rec = self.env['mkt.dlq'].create({
+            'dispatch_id': j_err.id, 'campaign_id': bp_camp.id, 'channel_type': 'email',
+            'recipient_address': 'dlq_bulk@test.vn', 'error_code': '504', 'state': 'open',
+        })
+        retried_cnt = self.env['mkt.dlq'].action_bulk_retry_open(campaign_id=bp_camp.id)
+        self.assertEqual(retried_cnt, 1)
+        self.assertEqual(dlq_rec.state, 'retrying')
+        self.assertEqual(j_err.state, 'queued')
+
+        # 6. Verify xlsxwriter is available & builds valid XLSX buffer
+        import io
+        import xlsxwriter
+        buf = io.BytesIO()
+        wb = xlsxwriter.Workbook(buf, {'in_memory': True})
+        ws = wb.add_worksheet('Test')
+        ws.write(0, 0, bp_camp.name)
+        wb.close()
+        self.assertTrue(buf.getvalue().startswith(b'PK\x03\x04'))

@@ -79,13 +79,15 @@ class ErpDashboardController(http.Controller):
             'date': o.date_order.strftime('%d/%m/%Y') if o.date_order else (o.create_date.strftime('%d/%m/%Y') if o.create_date else ''),
         } for o in Order.search([], order='id desc', limit=7)]
 
+        has_marketing_hub = 'mkt.campaign' in env
         mkt_campaigns = 0
         mkt_running = 0
         mkt_revenue = 0.0
         mkt_leads = 0
         mkt_dlq_open = 0
         mkt_pending_approval = 0
-        if 'mkt.campaign' in env:
+        mkt_unhealthy_channels = 0
+        if has_marketing_hub:
             camps = env['mkt.campaign'].sudo().search([])
             mkt_campaigns = len(camps)
             mkt_running = len(camps.filtered(lambda c: c.state == 'running'))
@@ -93,9 +95,26 @@ class ErpDashboardController(http.Controller):
             mkt_revenue = sum(camps.mapped('attributed_revenue'))
             mkt_leads = sum(camps.mapped('lead_count'))
             mkt_dlq_open = env['mkt.dlq'].sudo().search_count([('state', '=', 'open')])
+            if 'mkt.channel.account' in env:
+                mkt_unhealthy_channels = env['mkt.channel.account'].sudo().search_count([
+                    ('active', '=', True),
+                    ('health_status', '!=', 'ok'),
+                ])
+
+        ai_summary = None
+        if 'chatbot.ai.summary' in env:
+            latest_sum = env['chatbot.ai.summary'].sudo().search([], order='summary_date desc, id desc', limit=1)
+            if latest_sum and latest_sum.summary_text:
+                ai_summary = {
+                    'id': latest_sum.id,
+                    'date': latest_sum.summary_date.strftime('%d/%m/%Y') if latest_sum.summary_date else '',
+                    'text': latest_sum.summary_text[:680],
+                    'model': latest_sum.model_used or 'local-erp-engine',
+                }
 
         return {
             'user_name': env.user.name,
+            'has_marketing_hub': has_marketing_hub,
             'hr_total': nv_count,
             'hr_accounts': nv_with_account,
             'vbd_count': vbd_count,
@@ -132,4 +151,6 @@ class ErpDashboardController(http.Controller):
             'mkt_leads': mkt_leads,
             'mkt_dlq_open': mkt_dlq_open,
             'mkt_pending_approval': mkt_pending_approval,
+            'mkt_unhealthy_channels': mkt_unhealthy_channels,
+            'ai_summary': ai_summary,
         }

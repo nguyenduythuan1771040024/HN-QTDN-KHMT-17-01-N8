@@ -25,9 +25,9 @@
             <field name="priority">6</field>
         </record>
 
-        <!-- 3. Kiểm tra sức khỏe OAuth Token & Số dư ví SMS/ZNS mỗi 6 giờ -->
+        <!-- 3. Kiểm tra sức khỏe OAuth Token, Circuit Breaker & Số dư ví mỗi 6 giờ -->
         <record id="ir_cron_mkt_channel_health" model="ir.cron">
-            <field name="name">[Marketing Hub] Kiểm tra OAuth Token &amp; Số dư ví kênh phát hành</field>
+            <field name="name">[Marketing Hub] Kiểm tra sức khỏe kênh kết nối &amp; Số dư ví</field>
             <field name="model_id" ref="unified_marketing_hub.model_mkt_channel_account"/>
             <field name="state">code</field>
             <field name="code">model._cron_check_channel_health()</field>
@@ -35,6 +35,42 @@
             <field name="interval_type">hours</field>
             <field name="active">True</field>
             <field name="priority">12</field>
+        </record>
+
+        <!-- 4. Tự động đăng bài Social theo lịch mỗi 5 phút -->
+        <record id="ir_cron_mkt_social_scheduler" model="ir.cron">
+            <field name="name">[Marketing Hub] Tự động đăng bài Social theo lịch</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_social_publication"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_publish_scheduled_posts()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">True</field>
+            <field name="priority">10</field>
+        </record>
+
+        <!-- 5. Đồng bộ doanh thu quy kết lưu trữ (Biểu đồ chiến dịch) mỗi 30 phút -->
+        <record id="ir_cron_mkt_sync_revenue" model="ir.cron">
+            <field name="name">[Marketing Hub] Đồng bộ doanh thu quy kết chiến dịch</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_campaign"/>
+            <field name="state">code</field>
+            <field name="code">model.sync_stored_attributed_revenues()</field>
+            <field name="interval_number">30</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">True</field>
+            <field name="priority">15</field>
+        </record>
+
+        <!-- 6. Tự động hoàn thành chiến dịch đã quá ngày kết thúc mỗi 1 giờ -->
+        <record id="ir_cron_mkt_auto_complete_campaigns" model="ir.cron">
+            <field name="name">[Marketing Hub] Tự động hoàn thành chiến dịch đã hết hạn</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_campaign"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_auto_complete_expired_campaigns()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+            <field name="priority">16</field>
         </record>
     </data>
 </odoo>

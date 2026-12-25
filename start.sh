@@ -89,16 +89,25 @@ fi
 
 database=$(venv/bin/python -c 'import configparser, sys; c = configparser.ConfigParser(); c.read(sys.argv[1]); print(c.get("options", "db_name"))' "$config")
 required_modules="nhan_su,quan_ly_van_ban,customer_management,task_management,ai_governance,ai_assistant,erp_dashboard,chatbot_support,auto_backup,muk_web_theme,unified_marketing_hub"
+upgrade_modules="nhan_su,quan_ly_van_ban,customer_management,task_management,ai_governance,ai_assistant,erp_dashboard,chatbot_support,auto_backup,unified_marketing_hub"
 installed=$(psql -d "$database" -Atqc "SELECT count(*) FROM ir_module_module
     WHERE state = 'installed' AND name IN (
         'nhan_su', 'quan_ly_van_ban', 'customer_management', 'task_management',
         'ai_governance', 'ai_assistant', 'erp_dashboard', 'chatbot_support',
         'auto_backup', 'muk_web_theme', 'unified_marketing_hub'
     )" 2>/dev/null || true)
+addons_stamp=venv/.ttdn-addons-stamp
+addons_hash=$(find addons/nhan_su addons/quan_ly_van_ban addons/customer_management addons/task_management addons/ai_governance addons/ai_assistant addons/erp_dashboard addons/chatbot_support addons/auto_backup addons/unified_marketing_hub -type f \( -name '*.py' -o -name '*.xml' -o -name '*.csv' -o -name '*.js' -o -name '*.scss' \) 2>/dev/null | sort | xargs -r sha256sum | sha256sum | cut -d ' ' -f 1)
 if [[ $installed != 11 ]]; then
     venv/bin/python odoo-bin.py -c "$config" -d "$database" \
-        -i "$required_modules" \
+        -i "$required_modules" -u "$upgrade_modules" \
         --without-demo --stop-after-init
+    printf '%s\n' "$addons_hash" > "$addons_stamp"
+elif [[ ! -f $addons_stamp || $(cat "$addons_stamp") != "$addons_hash" ]]; then
+    venv/bin/python odoo-bin.py -c "$config" -d "$database" \
+        -u "$upgrade_modules" \
+        --without-demo --stop-after-init
+    printf '%s\n' "$addons_hash" > "$addons_stamp"
 fi
 
 exec venv/bin/python odoo-bin.py -c "$config"

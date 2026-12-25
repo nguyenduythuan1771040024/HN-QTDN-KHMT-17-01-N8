@@ -14,18 +14,59 @@ export class MktCommandCenter extends Component {
         this.state = proxy({
             data: null,
             loading: false,
+            error: "",
+            notice: "",
             attributionModel: "last_touch",
+            dateRange: "all",
+            // Trace Waterfall Drawer
+            traceDrawerOpen: false,
+            traceLoading: false,
+            traceTab: "timeline",
+            traceDetail: null,
+            // Pre-Flight Audit Drawer
+            preflightDrawerOpen: false,
+            preflightLoading: false,
+            preflightReport: null,
+            // B2B Blueprints Drawer
+            blueprintDrawerOpen: false,
+            creatingBlueprint: "",
+            // Bulk DLQ & A/B Winner
+            retryingDlq: false,
+            pickingWinnerId: null,
+            // Multi-Channel CQRS Simulator Drawer
+            simDrawerOpen: false,
+            simRunning: false,
+            simResults: [],
+            simForm: {
+                customer_id: "",
+                recipient_name: "",
+                email: "",
+                phone: "",
+                telegram_chat_id: "",
+                subject: "Ưu đãi giải pháp DaiNam Tech ERP 2026",
+                body: "Kính chào Quý khách, DaiNam Tech trân trọng gửi thông báo xác nhận đồng bộ 6 kênh theo kiến trúc chịu lỗi doanh nghiệp.",
+                priority: "high",
+                simulate_mode: "normal",
+                channels: ["in_app", "email", "telegram", "zalo_zns", "web_push", "webhook"],
+            },
         });
         onMounted(() => this.loadData());
     }
 
     async loadData() {
         this.state.loading = true;
+        this.state.error = "";
         try {
             const res = await rpc("/mkt_hub/command_center", {
                 attribution_model: this.state.attributionModel,
+                date_range: this.state.dateRange,
             });
             this.state.data = res;
+            if (res && res.demo_recipients && res.demo_recipients.length && !this.state.simForm.customer_id) {
+                this.onPickSimCustomer(res.demo_recipients[0].id);
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Không thể tải dữ liệu Trung tâm Marketing. Vui lòng thử lại.";
         } finally {
             this.state.loading = false;
         }
@@ -36,6 +77,231 @@ export class MktCommandCenter extends Component {
         await this.loadData();
     }
 
+    async changeDateRange(rangeKey) {
+        this.state.dateRange = rangeKey;
+        await this.loadData();
+    }
+
+    async resetCircuit(accountId) {
+        try {
+            const res = await rpc("/mkt_hub/channels/reset_circuit", { account_id: accountId });
+            if (res && res.ok) {
+                this.state.notice = "Đã khôi phục cầu dao về trạng thái ổn định (CLOSED).";
+                await this.loadData();
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Không thể khôi phục cầu dao.";
+        }
+    }
+
+    // ==================== TRACE WATERFALL DRAWER ====================
+    async openTraceDrawer(dispatchId) {
+        this.state.traceDrawerOpen = true;
+        this.state.traceLoading = true;
+        this.state.traceTab = "timeline";
+        this.state.traceDetail = null;
+        try {
+            const res = await rpc("/mkt_hub/dispatch/trace", { dispatch_id: dispatchId });
+            if (res && res.ok) {
+                this.state.traceDetail = res.dispatch;
+            }
+        } finally {
+            this.state.traceLoading = false;
+        }
+    }
+
+    closeTraceDrawer() {
+        this.state.traceDrawerOpen = false;
+    }
+
+    getTraceStepPct(ms) {
+        const d = this.state.traceDetail;
+        if (!d || !d.traces || !d.traces.length) return 10;
+        const maxMs = Math.max(1, ...d.traces.map((t) => Number(t.duration_ms || 0)));
+        return Math.max(8, Math.round((Number(ms || 0) / maxMs) * 100));
+    }
+
+    // ==================== MULTI-CHANNEL SIMULATOR DRAWER ====================
+    openSimDrawer() {
+        this.state.simDrawerOpen = true;
+        this.state.simResults = [];
+    }
+
+    closeSimDrawer() {
+        this.state.simDrawerOpen = false;
+    }
+
+    // ==================== PRE-FLIGHT AUDIT DRAWER ====================
+    async openPreflightDrawer(campaignId) {
+        this.state.preflightDrawerOpen = true;
+        this.state.preflightLoading = true;
+        this.state.preflightReport = null;
+        try {
+            const res = await rpc("/mkt_hub/campaign/preflight", { campaign_id: campaignId });
+            if (res && res.ok) {
+                this.state.preflightReport = res.report;
+            } else {
+                this.state.error = (res && res.error) || "Không thể chạy kiểm tra Pre-Flight.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi chạy kiểm tra Pre-Flight.";
+        } finally {
+            this.state.preflightLoading = false;
+        }
+    }
+
+    closePreflightDrawer() {
+        this.state.preflightDrawerOpen = false;
+    }
+
+    openPreflightCampaign() {
+        if (!this.state.preflightReport) return;
+        const id = this.state.preflightReport.campaign_id;
+        const nm = this.state.preflightReport.campaign_name;
+        this.closePreflightDrawer();
+        this.openRecord("mkt.campaign", id, nm);
+    }
+
+    // ==================== B2B IT BLUEPRINTS DRAWER ====================
+    openBlueprintDrawer() {
+        this.state.blueprintDrawerOpen = true;
+    }
+
+    closeBlueprintDrawer() {
+        this.state.blueprintDrawerOpen = false;
+    }
+
+    async createFromBlueprint(bpKey) {
+        this.state.creatingBlueprint = bpKey;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/campaign/create_blueprint", { blueprint_key: bpKey });
+            if (res && res.ok) {
+                this.state.blueprintDrawerOpen = false;
+                this.state.notice = `Đã khởi tạo nhanh chiến dịch "${res.name}" (${res.code}) kèm 3 mẫu nội dung, Thẻ VIP & Công việc KPI.`;
+                await this.loadData();
+                this.openRecord("mkt.campaign", res.campaign_id, res.name);
+            } else {
+                this.state.error = (res && res.error) || "Không thể khởi tạo chiến dịch mẫu.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi khởi tạo chiến dịch mẫu.";
+        } finally {
+            this.state.creatingBlueprint = "";
+        }
+    }
+
+    // ==================== A/B WINNER & BULK DLQ RETRY ====================
+    async pickAbWinner(campaignId, variant) {
+        this.state.pickingWinnerId = campaignId;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/campaign/pick_winner", {
+                campaign_id: campaignId,
+                winner_variant: variant,
+            });
+            if (res && res.ok) {
+                this.state.notice = `Đã chốt Biến thể ${res.winner_variant} thắng cuộc và đẩy ${res.holdout_enqueued} tin cho nhóm Holdout còn lại.`;
+                await this.loadData();
+            } else {
+                this.state.error = (res && res.error) || "Không thể chốt bản A/B thắng cuộc.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi chốt bản A/B thắng cuộc.";
+        } finally {
+            this.state.pickingWinnerId = null;
+        }
+    }
+
+    async bulkRetryDlq() {
+        this.state.retryingDlq = true;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/dlq/bulk_retry", { run_now: true });
+            if (res && res.ok) {
+                this.state.notice = `Đã đưa lại ${res.retried} tin lỗi vào hàng đợi và xử lý ${res.processed} bản ghi.`;
+                await this.loadData();
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Không thể thử lại hàng loạt tin lỗi.";
+        } finally {
+            this.state.retryingDlq = false;
+        }
+    }
+
+    openCampaignCalendar() {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: "Lịch Chiến dịch Marketing",
+            res_model: "mkt.campaign",
+            views: [[false, "calendar"], [false, "kanban"], [false, "list"], [false, "form"]],
+            target: "current",
+        });
+    }
+
+    onPickSimCustomer(custId) {
+        const list = (this.state.data && this.state.data.demo_recipients) || [];
+        const c = list.find((x) => String(x.id) === String(custId));
+        this.state.simForm.customer_id = custId ? String(custId) : "";
+        if (c) {
+            this.state.simForm.recipient_name = c.name || "";
+            this.state.simForm.email = c.email || "";
+            this.state.simForm.phone = c.phone || "";
+            this.state.simForm.telegram_chat_id = c.telegram_chat_id || "";
+        }
+    }
+
+    toggleSimChannel(chKey) {
+        const cur = this.state.simForm.channels || [];
+        if (cur.includes(chKey)) {
+            this.state.simForm.channels = cur.filter((k) => k !== chKey);
+        } else {
+            this.state.simForm.channels = [...cur, chKey];
+        }
+    }
+
+    isSimChannelSelected(chKey) {
+        return (this.state.simForm.channels || []).includes(chKey);
+    }
+
+    isSameId(a, b) {
+        if (a === false || a === null || a === undefined || a === "") return false;
+        if (b === false || b === null || b === undefined || b === "") return false;
+        return String(a) === String(b);
+    }
+
+    async runMultiChannelSimulator() {
+        if (!this.state.simForm.channels.length) {
+            this.state.error = "Vui lòng chọn ít nhất 1 kênh để gửi thử.";
+            return;
+        }
+        this.state.simRunning = true;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/simulator/send", {
+                channels: this.state.simForm.channels,
+                customer_id: this.state.simForm.customer_id ? Number(this.state.simForm.customer_id) : null,
+                recipient_name: this.state.simForm.recipient_name,
+                email: this.state.simForm.email,
+                phone: this.state.simForm.phone,
+                telegram_chat_id: this.state.simForm.telegram_chat_id,
+                subject: this.state.simForm.subject,
+                body: this.state.simForm.body,
+                priority: this.state.simForm.priority,
+                simulate_mode: this.state.simForm.simulate_mode,
+            });
+            if (res && res.ok) {
+                this.state.simResults = res.results || [];
+                await this.loadData();
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Gửi thử đa kênh thất bại.";
+        } finally {
+            this.state.simRunning = false;
+        }
+    }
+
+    // ==================== FORMATTERS & NAVIGATION ====================
     formatCompactMoney(val) {
         const n = Number(val || 0);
         if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.00$/, "") + " Tỷ ₫";
@@ -55,13 +321,40 @@ export class MktCommandCenter extends Component {
         return Math.min(100, Math.max(ch.rate || 0, (ch.volume || 0) > 0 ? 8 : 0));
     }
 
+    getChannelLabel(chKey) {
+        const m = {
+            email: "Email SMTP",
+            telegram: "Telegram Bot",
+            zalo_zns: "Zalo ZNS",
+            web_push: "Web Push",
+            in_app: "In-App Inbox",
+            webhook: "Discord / Slack",
+            sms: "SMS Brandname",
+            social: "Mạng xã hội",
+        };
+        return m[chKey] || chKey;
+    }
+
     getStateBadge(st) {
         const m = {
             running: "mkt-badge mkt-badge-ok",
+            delivered: "mkt-badge mkt-badge-ok",
+            opened: "mkt-badge mkt-badge-ok",
+            clicked: "mkt-badge mkt-badge-ok",
+            replied: "mkt-badge mkt-badge-ok",
+            fallback_success: "mkt-badge mkt-badge-info",
+            sent: "mkt-badge mkt-badge-info",
             approved: "mkt-badge mkt-badge-info",
+            queued: "mkt-badge mkt-badge-muted",
             pending_approval: "mkt-badge mkt-badge-warn",
+            skipped_compliance: "mkt-badge mkt-badge-warn",
+            stale_pending_review: "mkt-badge mkt-badge-warn",
+            expired: "mkt-badge mkt-badge-warn",
             paused: "mkt-badge mkt-badge-muted",
             done: "mkt-badge mkt-badge-muted",
+            dlq: "mkt-badge mkt-badge-danger",
+            failed: "mkt-badge mkt-badge-danger",
+            bounced_hard: "mkt-badge mkt-badge-danger",
             cancelled: "mkt-badge mkt-badge-danger",
         };
         return m[st] || "mkt-badge mkt-badge-muted";
@@ -70,14 +363,52 @@ export class MktCommandCenter extends Component {
     getStateLabel(st) {
         const m = {
             draft: "Bản nháp",
-            pending_approval: "Chờ duyệt NS",
+            pending_approval: "Chờ duyệt ngân sách",
             approved: "Đã duyệt",
             running: "Đang chạy",
             paused: "Tạm dừng",
             done: "Hoàn thành",
             cancelled: "Đã hủy",
+            queued: "Đang chờ gửi",
+            dispatching: "Đang gửi",
+            sent: "Đã gửi",
+            delivered: "Đã nhận",
+            fallback_success: "Thành công (Dự phòng)",
+            opened: "Đã mở",
+            clicked: "Đã nhấn link",
+            replied: "Đã phản hồi",
+            bounced_soft: "Lỗi tạm thời",
+            bounced_hard: "Địa chỉ sai",
+            opt_out: "Đã hủy nhận",
+            failed: "Chờ thử lại",
+            skipped_compliance: "Chặn pháp lý",
+            stale_pending_review: "Trễ hạn gửi",
+            expired: "Hết hạn hiệu lực",
+            dlq: "Cần xử lý lỗi",
         };
         return m[st] || st;
+    }
+
+    getCircuitBadge(st) {
+        if (st === "open") return "mkt-badge mkt-badge-danger";
+        if (st === "half_open") return "mkt-badge mkt-badge-warn";
+        return "mkt-badge mkt-badge-ok";
+    }
+
+    getCircuitLabel(st) {
+        if (st === "open") return "Ngắt mạch";
+        if (st === "half_open") return "Thăm dò";
+        return "Ổn định";
+    }
+
+    openNewCampaign() {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: "Tạo Chiến dịch Marketing mới",
+            res_model: "mkt.campaign",
+            views: [[false, "form"]],
+            target: "current",
+        });
     }
 
     openModel(model, name, views = [[false, "list"], [false, "form"]]) {

@@ -1,9 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Social Marketing (Per-channel status chống Partial Failure) & Omnichannel Inbox (CRM + Chatbot CSKH)."""
+"""Social Marketing (Per-channel status chống Partial Failure) & Omnichannel Inbox (CRM + Chatbot CSKH + Brand Guard)."""
 import uuid
 from odoo import models, fields, api
 from odoo.exceptions import UserError
 from ..services.content_validator import preflight_social_post
+
+NEGATIVE_VN_KEYWORDS = (
+    'lỗi', 'chậm', 'tệ', 'lừa đảo', 'hoàn tiền', 'hủy hợp đồng',
+    'không hỗ trợ', 'bực mình', 'thất vọng', 'khiếu nại', 'treo',
+    'hỏng', 'báo công an', 'kém', 'quá tệ', 'bực bội', 'mất dữ liệu',
+)
 
 
 class MktSocialPublication(models.Model):
@@ -106,6 +112,15 @@ class MktSocialPublication(models.Model):
         failed = self.filtered(lambda p: p.state == 'failed')
         return failed.action_publish_single_channel()
 
+    @api.model
+    def _cron_publish_scheduled_posts(self):
+        """Tự động đăng các bài Social đã đến lịch phát hành."""
+        now = fields.Datetime.now()
+        due = self.sudo().search([('state', '=', 'scheduled'), ('scheduled_at', '<=', now)], limit=50)
+        if due:
+            due.action_publish_single_channel()
+        return len(due)
+
 
 class MktSocialInteraction(models.Model):
     _name = 'mkt.social.interaction'
@@ -153,6 +168,27 @@ class MktSocialInteraction(models.Model):
         'UNIQUE(external_event_id)',
         'Sự kiện tương tác Social này đã được tiếp nhận (chống trùng lặp Webhook Retry Storm)!',
     )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('sentiment', 'neutral') == 'neutral' and vals.get('content'):
+                low = (vals['content'] or '').lower()
+                if any(kw in low for kw in NEGATIVE_VN_KEYWORDS):
+                    vals['sentiment'] = 'negative'
+        records = super().create(vals_list)
+        if not self.env.context.get('install_mode'):
+            Participant = self.env['mkt.participant'].sudo()
+            for rec in records:
+                if rec.sentiment == 'negative' and rec.customer_id:
+                    parts = Participant.search([
+                        ('customer_id', '=', rec.customer_id.id),
+                        ('state', '=', 'running'),
+                        ('flow_id.exit_on_complaint', '=', True),
+                    ])
+                    for p in parts:
+                        p._force_exit('exited_complaint', f'Phát hiện tương tác tiêu cực trên Social (#{rec.id}).')
+        return records
 
     def action_convert_to_crm_lead(self):
         """1-click chuyển bình luận/inbox Social thành Khách hàng tiềm năng (CRM) gắn chuẩn UTM chiến dịch."""

@@ -7,24 +7,39 @@
         <field name="inherit_id" ref="customer_management.view_customer_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
-                <button name="action_grant_marketing_consent" string="Ghi nhận Consent Marketing" type="object" class="btn-secondary"/>
-                <button name="action_anonymize_personal_data" string="Khử nhận dạng PII (Luật 91/2025)" type="object" class="btn-outline-danger" confirm="Bạn chắc chắn muốn khử nhận dạng toàn bộ PII của khách hàng này theo Luật 91/2025/QH15?"/>
+                <button name="action_grant_marketing_consent" string="Ghi nhận đồng ý nhận tin" type="object" class="btn-secondary"/>
+                <button name="action_anonymize_personal_data" string="Xóa ẩn danh dữ liệu cá nhân" type="object" class="btn-outline-danger"
+                        groups="unified_marketing_hub.group_marketing_manager,base.group_system"
+                        confirm="Bạn chắc chắn muốn khử nhận dạng toàn bộ dữ liệu cá nhân của khách hàng này theo Luật 91/2025/QH15? Thao tác không thể hoàn tác."/>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="mkt_has_hard_bounce" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not mkt_has_hard_bounce">
+                    <strong>Cảnh báo liên hệ lỗi vĩnh viễn (Hard Bounce):</strong>
+                    <field name="mkt_hard_bounce_note" readonly="1" nolabel="1"/>
+                </div>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Hành trình Marketing &amp; Consent">
+                <page string="Marketing &amp; Quyền riêng tư">
                     <group>
-                        <group string="CDP &amp; Quy kết UTM">
+                        <group string="Hồ sơ tương tác &amp; Nguồn UTM">
                             <field name="email_normalized"/>
                             <field name="phone_e164"/>
+                            <field name="telegram_chat_id" placeholder="VD: 5512345678"/>
                             <field name="lead_score"/>
                             <field name="mkt_campaign_id"/>
                             <field name="utm_source"/>
                             <field name="utm_medium"/>
                             <field name="utm_campaign"/>
                         </group>
-                        <group string="Tuân thủ Pháp lý VN (Luật 91/2025 &amp; NĐ 91/2020)">
+                        <group string="Tùy chọn 6 kênh &amp; Tuân thủ Luật 91/2025">
                             <field name="mkt_has_email_consent"/>
                             <field name="mkt_has_sms_consent"/>
+                            <field name="mkt_enable_telegram"/>
+                            <field name="mkt_enable_web_push"/>
+                            <field name="mkt_enable_in_app"/>
+                            <field name="mkt_quiet_hours_start"/>
+                            <field name="mkt_quiet_hours_end"/>
                             <field name="mkt_opt_out_email"/>
                             <field name="mkt_opt_out_sms"/>
                             <field name="mkt_dnc"/>
@@ -41,7 +56,7 @@
                             </list>
                         </field>
                     </group>
-                    <group string="Bằng chứng Consent Log">
+                    <group string="Lịch sử đồng ý nhận tin (Luật 91/2025)">
                         <field name="mkt_consent_ids" nolabel="1" readonly="1">
                             <list>
                                 <field name="consent_at"/>
@@ -57,14 +72,14 @@
         </field>
     </record>
 
-    <!-- 2. Mở rộng Form Khách Hàng Tiềm Năng (Lead) -->
+    <!-- 2. Mở rộng Form Khách Hàng Tiềm Năng (Lead) — sửa XPath chính xác cấp sheet -->
     <record id="view_potential_customer_form_inherit_mkt" model="ir.ui.view">
         <field name="name">khach_hang.potential_customer.form.inherit.mkt</field>
         <field name="model">khach_hang.potential_customer</field>
         <field name="inherit_id" ref="customer_management.view_potential_customer_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//group[last()]" position="after">
-                <group string="Nguồn Marketing &amp; Lead Score (Unified Marketing Hub)">
+            <xpath expr="//sheet/group[last()]" position="after">
+                <group string="Nguồn Marketing &amp; Điểm tương tác">
                     <group>
                         <field name="mkt_campaign_id"/>
                         <field name="lead_score"/>
@@ -119,7 +134,7 @@
         </field>
     </record>
 
-    <!-- 6. Mở rộng Form Hội thoại Chatbot CSKH (Suppression khi khiếu nại mở) -->
+    <!-- 6. Mở rộng Form Hội thoại Chatbot CSKH (Tự động tạm dừng quảng cáo khi có khiếu nại mở) -->
     <record id="view_conversation_form_inherit_mkt" model="ir.ui.view">
         <field name="name">chatbot.conversation.form.inherit.mkt</field>
         <field name="model">chatbot.conversation</field>

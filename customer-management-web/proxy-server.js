@@ -32,7 +32,7 @@ proxy.on('error', (err, req, res) => {
 const server = http.createServer((req, res) => {
     const cleanUrl = (req.url || '/').split('?')[0];
 
-    if (cleanUrl.startsWith('/api/') || cleanUrl.startsWith('/chatbot/')) {
+    if (cleanUrl.startsWith('/api/') || cleanUrl.startsWith('/chatbot/') || cleanUrl.startsWith('/mkt/')) {
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');

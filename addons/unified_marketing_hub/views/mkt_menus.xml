@@ -1,66 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 3 OWL 3 Client Actions Nâng Cấp -->
+    <!-- 3 Màn hình OWL 3 trực quan -->
     <record id="action_mkt_command_center" model="ir.actions.client">
-        <field name="name">Trung Tâm Điều Hành Marketing (ROI &amp; Funnel)</field>
+        <field name="name">Tổng quan Marketing</field>
         <field name="tag">unified_marketing_hub.command_center</field>
     </record>
 
     <record id="action_mkt_workflow_builder" model="ir.actions.client">
-        <field name="name">Visual Workflow Builder (Automation)</field>
+        <field name="name">Kịch bản Tự động</field>
         <field name="tag">unified_marketing_hub.workflow_builder</field>
     </record>
 
     <record id="action_mkt_studio" model="ir.actions.client">
-        <field name="name">Content, SMS/ZNS, Card Studio &amp; Inbox</field>
+        <field name="name">Xưởng Nội dung &amp; Hộp thư</field>
         <field name="tag">unified_marketing_hub.studio</field>
     </record>
 
-    <!-- Root Menu: Marketing Hub (sequence=2 — phân hệ chủ lực ngay dưới Tổng quan ERP) -->
+    <!-- Root Menu: Marketing Hub -->
     <menuitem id="menu_mkt_hub_root"
               name="Marketing Hub"
               sequence="2"
               action="action_mkt_command_center"
               web_icon="unified_marketing_hub,static/description/icon.png"/>
 
+    <!-- 1. Tổng quan Marketing -->
     <menuitem id="menu_mkt_command_center"
-              name="Command Center &amp; ROI"
+              name="Tổng quan Marketing"
               parent="menu_mkt_hub_root"
               action="action_mkt_command_center"
               sequence="1"/>
 
-    <menuitem id="menu_mkt_campaigns_grp"
-              name="Chiến dịch &amp; Nội dung"
+    <!-- 2. Chiến dịch -->
+    <menuitem id="menu_mkt_campaign_list"
+              name="Chiến dịch"
               parent="menu_mkt_hub_root"
+              action="action_mkt_campaign"
               sequence="10"/>
-    <menuitem id="menu_mkt_campaign_list" name="Chiến dịch hợp nhất" parent="menu_mkt_campaigns_grp" action="action_mkt_campaign" sequence="1"/>
-    <menuitem id="menu_mkt_studio_action" name="Studio (Email / SMS / Card / Inbox)" parent="menu_mkt_campaigns_grp" action="action_mkt_studio" sequence="2"/>
-    <menuitem id="menu_mkt_content_list" name="Mẫu nội dung đa kênh" parent="menu_mkt_campaigns_grp" action="action_mkt_content" sequence="3"/>
-    <menuitem id="menu_mkt_card_list" name="Dynamic Marketing Cards" parent="menu_mkt_campaigns_grp" action="action_mkt_card_config" sequence="4"/>
 
-    <menuitem id="menu_mkt_automation_grp"
-              name="Automation &amp; Social"
+    <!-- 3. Xưởng Nội dung & Hộp thư -->
+    <menuitem id="menu_mkt_campaigns_grp"
+              name="Xưởng Nội dung &amp; Hộp thư"
               parent="menu_mkt_hub_root"
               sequence="20"/>
-    <menuitem id="menu_mkt_workflow_canvas" name="Visual Workflow Builder" parent="menu_mkt_automation_grp" action="action_mkt_workflow_builder" sequence="1"/>
-    <menuitem id="menu_mkt_flow_list" name="Quản lý Luồng &amp; Phiên bản" parent="menu_mkt_automation_grp" action="action_mkt_automation_flow" sequence="2"/>
-    <menuitem id="menu_mkt_social_pub" name="Lịch đăng Social đa kênh" parent="menu_mkt_automation_grp" action="action_mkt_social_pub" sequence="3"/>
-    <menuitem id="menu_mkt_social_inbox" name="Omnichannel Inbox" parent="menu_mkt_automation_grp" action="action_mkt_social_inbox" sequence="4"/>
+    <menuitem id="menu_mkt_studio_action" name="Studio trực quan (Email / SMS / Thẻ / Hộp thư)" parent="menu_mkt_campaigns_grp" action="action_mkt_studio" sequence="1"/>
+    <menuitem id="menu_mkt_content_list" name="Mẫu nội dung đa kênh" parent="menu_mkt_campaigns_grp" action="action_mkt_content" sequence="2"/>
+    <menuitem id="menu_mkt_card_list" name="Thẻ chia sẻ động" parent="menu_mkt_campaigns_grp" action="action_mkt_card_config" sequence="3"/>
+    <menuitem id="menu_mkt_social_pub" name="Lịch đăng bài Social" parent="menu_mkt_campaigns_grp" action="action_mkt_social_pub" sequence="4"/>
+    <menuitem id="menu_mkt_social_inbox" name="Hộp thư tương tác Social" parent="menu_mkt_campaigns_grp" action="action_mkt_social_inbox" sequence="5"/>
 
-    <menuitem id="menu_mkt_cdp_grp"
-              name="CDP &amp; Pháp lý VN"
+    <!-- 4. Kịch bản Tự động -->
+    <menuitem id="menu_mkt_automation_grp"
+              name="Kịch bản Tự động"
               parent="menu_mkt_hub_root"
               sequence="30"/>
-    <menuitem id="menu_mkt_segment_list" name="Phân khúc khách hàng (CDP)" parent="menu_mkt_cdp_grp" action="action_mkt_segment" sequence="1"/>
-    <menuitem id="menu_mkt_consent_list" name="Bằng chứng Consent (Luật 91/2025)" parent="menu_mkt_cdp_grp" action="action_mkt_consent" sequence="2"/>
-    <menuitem id="menu_mkt_suppression_list" name="Danh sách chặn / Opt-out / DNC" parent="menu_mkt_cdp_grp" action="action_mkt_suppression" sequence="3"/>
+    <menuitem id="menu_mkt_workflow_canvas" name="Thiết kế luồng trực quan" parent="menu_mkt_automation_grp" action="action_mkt_workflow_builder" sequence="1"/>
+    <menuitem id="menu_mkt_flow_list" name="Danh sách kịch bản" parent="menu_mkt_automation_grp" action="action_mkt_automation_flow" sequence="2"/>
 
-    <menuitem id="menu_mkt_ops_grp"
-              name="Vận hành &amp; Kỹ thuật"
+    <!-- 5. Khách hàng & Quyền riêng tư -->
+    <menuitem id="menu_mkt_cdp_grp"
+              name="Khách hàng &amp; Quyền riêng tư"
               parent="menu_mkt_hub_root"
               sequence="40"/>
-    <menuitem id="menu_mkt_dispatch_list" name="Hàng đợi Outbox (SKIP LOCKED)" parent="menu_mkt_ops_grp" action="action_mkt_dispatch" sequence="1"/>
-    <menuitem id="menu_mkt_dlq_list" name="Dead-Letter Queue (DLQ)" parent="menu_mkt_ops_grp" action="action_mkt_dlq" sequence="2"/>
-    <menuitem id="menu_mkt_event_list" name="Nhật ký Tương tác &amp; Lọc Bot" parent="menu_mkt_ops_grp" action="action_mkt_tracking_event" sequence="3"/>
-    <menuitem id="menu_mkt_channel_list" name="Cổng kết nối kênh &amp; Ví SMS/ZNS" parent="menu_mkt_ops_grp" action="action_mkt_channel" sequence="4"/>
+    <menuitem id="menu_mkt_segment_list" name="Phân khúc khách hàng" parent="menu_mkt_cdp_grp" action="action_mkt_segment" sequence="1"/>
+    <menuitem id="menu_mkt_consent_list" name="Lịch sử đồng ý nhận tin" parent="menu_mkt_cdp_grp" action="action_mkt_consent" sequence="2"/>
+    <menuitem id="menu_mkt_suppression_list" name="Danh sách từ chối &amp; Chặn" parent="menu_mkt_cdp_grp" action="action_mkt_suppression" sequence="3"/>
+
+    <!-- 6. Kênh kết nối & Nhật ký gửi -->
+    <menuitem id="menu_mkt_ops_grp"
+              name="Kênh kết nối &amp; Nhật ký gửi"
+              parent="menu_mkt_hub_root"
+              sequence="50"/>
+    <menuitem id="menu_mkt_channel_list" name="Tài khoản 6 kênh phát hành" parent="menu_mkt_ops_grp" action="action_mkt_channel" sequence="1"/>
+    <menuitem id="menu_mkt_dispatch_list" name="Tiến trình gửi tin" parent="menu_mkt_ops_grp" action="action_mkt_dispatch" sequence="2"/>
+    <menuitem id="menu_mkt_dlq_list" name="Tin gửi lỗi cần xử lý" parent="menu_mkt_ops_grp" action="action_mkt_dlq" sequence="3"/>
+    <menuitem id="menu_mkt_event_list" name="Nhật ký tương tác" parent="menu_mkt_ops_grp" action="action_mkt_tracking_event" sequence="4"/>
+    <menuitem id="menu_mkt_inapp_list" name="Thông báo In-App" parent="menu_mkt_ops_grp" action="action_mkt_inapp" sequence="5"/>
 </odoo>

@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Outbox Dispatch Queue (FOR UPDATE SKIP LOCKED + Lease + Staleness TTL) & Dead-Letter Queue (DLQ)."""
+import hashlib
+import hmac
 import json
+import secrets
 from datetime import datetime, timedelta
 from odoo import models, fields, api
 from ..services.dispatcher import compute_backoff_seconds, process_dispatch_batch
@@ -16,12 +19,27 @@ class MktDispatchQueue(models.Model):
     content_id = fields.Many2one('mkt.content', string='Nội dung mẫu', ondelete='set null')
     channel_account_id = fields.Many2one('mkt.channel.account', string='Tài khoản kênh', ondelete='set null')
     channel_type = fields.Selection([
-        ('email', 'Email'),
-        ('sms', 'SMS'),
+        ('email', 'Email (SMTP)'),
+        ('telegram', 'Telegram Bot'),
         ('zalo_zns', 'Zalo ZNS'),
+        ('web_push', 'Web Push (VAPID)'),
+        ('in_app', 'In-App Inbox'),
+        ('webhook', 'Discord / Slack Webhook'),
+        ('sms', 'SMS Brandname'),
         ('social', 'Social'),
-        ('push', 'Web Push'),
+        ('push', 'Web Push (Legacy)'),
     ], string='Kênh gửi', required=True, index=True)
+
+    priority = fields.Selection([
+        ('standard', 'Tiêu chuẩn'),
+        ('high', 'Ưu tiên cao (Có Fallback)'),
+    ], string='Mức ưu tiên', default='standard', index=True)
+    ab_variant = fields.Selection([
+        ('none', 'Không A/B'),
+        ('A', 'Biến thể A'),
+        ('B', 'Biến thể B'),
+    ], string='Biến thể A/B', default='none')
+    fallback_channel_type = fields.Char(string='Kênh dự phòng đã dùng', readonly=True)
 
     participant_id = fields.Many2one('mkt.participant', string='Participant Automation', ondelete='set null', index=True)
     trace_id = fields.Many2one('mkt.execution.trace', string='Trace Automation', ondelete='set null')
@@ -29,29 +47,32 @@ class MktDispatchQueue(models.Model):
     lead_id = fields.Many2one('khach_hang.potential_customer', string='Lead', index=True, ondelete='set null')
 
     recipient_name = fields.Char(string='Tên người nhận')
-    normalized_address = fields.Char(string='Địa chỉ chuẩn hóa (Email / E.164)', required=True, index=True)
+    normalized_address = fields.Char(string='Địa chỉ chuẩn hóa (Email / E.164 / ChatID)', required=True, index=True)
     dedup_key = fields.Char(string='Khóa khử trùng SHA-256', required=True, copy=False, index=True)
+    access_token = fields.Char(string='Token truy cập an toàn (HMAC)', copy=False, index=True)
 
     rendered_subject = fields.Char(string='Tiêu đề đã render')
     rendered_body = fields.Text(string='Nội dung đã render')
     unsubscribe_url = fields.Char(string='URL Hủy đăng ký')
 
     state = fields.Selection([
-        ('queued', 'Đang chờ gửi (Queued)'),
-        ('dispatching', 'Đang phát hành (Outbox Lock)'),
-        ('sent', 'Đã gửi cổng ngoài (Sent)'),
-        ('delivered', 'Đã nhận (Delivered)'),
-        ('opened', 'Đã mở (Opened)'),
-        ('clicked', 'Đã click (Clicked)'),
-        ('replied', 'Đã phản hồi (Replied)'),
-        ('bounced_soft', 'Soft Bounce (Tạm lỗi)'),
-        ('bounced_hard', 'Hard Bounce (Chặn vĩnh viễn)'),
-        ('opt_out', 'Hủy đăng ký (Opt-out)'),
-        ('failed', 'Lỗi tạm thời (Đang chờ Retry)'),
-        ('skipped_compliance', 'Bỏ qua (Pháp lý / Exit Criteria)'),
-        ('stale_pending_review', 'Trễ hạn TTL (Chờ duyệt lại)'),
-        ('dlq', 'Đã đẩy sang Dead-Letter Queue'),
-    ], string='Trạng thái Outbox', default='queued', required=True, index=True)
+        ('queued', 'Đang chờ gửi'),
+        ('dispatching', 'Đang xử lý gửi'),
+        ('sent', 'Đã gửi cổng ngoài'),
+        ('delivered', 'Đã nhận thành công'),
+        ('fallback_success', 'Đã gửi qua kênh dự phòng'),
+        ('opened', 'Đã mở'),
+        ('clicked', 'Đã nhấn liên kết'),
+        ('replied', 'Đã phản hồi'),
+        ('bounced_soft', 'Lỗi tạm thời (Soft Bounce)'),
+        ('bounced_hard', 'Địa chỉ không tồn tại (Hard Bounce)'),
+        ('opt_out', 'Đã hủy đăng ký'),
+        ('failed', 'Lỗi tạm thời (Đang chờ thử lại)'),
+        ('skipped_compliance', 'Tạm dừng (Pháp lý / Exit)'),
+        ('stale_pending_review', 'Trễ hạn gửi (Chờ duyệt lại)'),
+        ('expired', 'Hết hạn hiệu lực (TTL)'),
+        ('dlq', 'Chuyển hàng đợi xử lý lỗi'),
+    ], string='Trạng thái gửi', default='queued', required=True, index=True)
 
     scheduled_at = fields.Datetime(string='Lịch gửi (UTC)', default=fields.Datetime.now, index=True)
     lease_until = fields.Datetime(string='Hạn khóa Lease Worker')
@@ -65,12 +86,34 @@ class MktDispatchQueue(models.Model):
 
     estimated_cost = fields.Float(string='Chi phí dự kiến (VNĐ)', default=0.0)
     actual_cost = fields.Float(string='Chi phí thực tế (VNĐ)', default=0.0)
+    total_latency_ms = fields.Integer(string='Tổng độ trễ xử lý (ms)', default=0)
+    trace_logs_json = fields.Text(string='Nhật ký truy vết từng chặng (JSON)', default='[]')
     last_error = fields.Text(string='Chi tiết lỗi / Lý do chặn')
 
     _dedup_key_unique = models.Constraint(
         'UNIQUE(dedup_key)',
         'Khóa khử trùng (dedup_key) đã tồn tại — chặn gửi trùng lặp cho cùng địa chỉ!',
     )
+
+    @api.model
+    def _make_access_token(self, dedup_key):
+        secret = self.env['ir.config_parameter'].sudo().get_str('database.secret', 'dainam_mkt_secret')
+        salt = secrets.token_hex(8)
+        sig = hmac.new(secret.encode('utf-8'), f'{dedup_key}:{salt}'.encode('utf-8'), hashlib.sha256).hexdigest()[:24]
+        return f'{salt}{sig}'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        base_url = self.env['ir.config_parameter'].sudo().get_str('web.base.url', 'http://127.0.0.1:8069').rstrip('/')
+        for vals in vals_list:
+            if vals.get('channel_type') == 'push':
+                vals['channel_type'] = 'web_push'
+            if not vals.get('access_token'):
+                tok = self._make_access_token(vals.get('dedup_key') or secrets.token_hex(8))
+                vals['access_token'] = tok
+                if not vals.get('unsubscribe_url'):
+                    vals['unsubscribe_url'] = f'{base_url}/mkt/preferences/{tok}'
+        return super().create(vals_list)
 
     def _check_runtime_exit_criteria(self):
         """Kiểm tra Exit Criteria ngay trước lúc bốc job gửi."""
@@ -230,3 +273,59 @@ class MktDeadLetterQueue(models.Model):
             'resolved_at': fields.Datetime.now(),
         })
         return True
+
+    @api.model
+    def action_bulk_retry_open(self, campaign_id=False):
+        """Thử lại hàng loạt toàn bộ các tin lỗi đang mở (open) trong DLQ."""
+        dom = [('state', '=', 'open')]
+        if campaign_id:
+            dom.append(('campaign_id', '=', int(campaign_id)))
+        open_recs = self.sudo().search(dom)
+        if open_recs:
+            open_recs.action_retry_from_dlq()
+        return len(open_recs)
+
+    @api.model
+    def action_bulk_discard_open(self, campaign_id=False):
+        """Hủy bỏ hàng loạt các tin lỗi đang mở (open) trong DLQ."""
+        dom = [('state', '=', 'open')]
+        if campaign_id:
+            dom.append(('campaign_id', '=', int(campaign_id)))
+        open_recs = self.sudo().search(dom)
+        if open_recs:
+            open_recs.action_discard()
+        return len(open_recs)
+
+    def action_bulk_retry_selected(self):
+        open_recs = self.filtered(lambda r: r.state == 'open')
+        count = len(open_recs)
+        if open_recs:
+            open_recs.action_retry_from_dlq()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Đã đưa lại vào hàng đợi',
+                'message': f'Đã khôi phục {count} tin lỗi quay lại hàng đợi phát hành.',
+                'type': 'success' if count else 'warning',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
+
+    def action_bulk_discard_selected(self):
+        open_recs = self.filtered(lambda r: r.state == 'open')
+        count = len(open_recs)
+        if open_recs:
+            open_recs.action_discard()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Đã hủy bản ghi lỗi',
+                'message': f'Đã đánh dấu hủy bỏ {count} tin lỗi đang mở.',
+                'type': 'info' if count else 'warning',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }

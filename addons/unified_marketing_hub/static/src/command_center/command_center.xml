@@ -2,117 +2,220 @@
 <templates xml:space="preserve">
     <t t-name="unified_marketing_hub.CommandCenter">
         <div class="mkt-shell">
+            <!-- Airy Calm Nordic Slate Hero -->
             <header class="mkt-hero">
                 <div class="mkt-hero-top">
                     <div>
                         <div class="mkt-pill-live">
                             <span class="mkt-dot"/>
-                            <span>UNIFIED MARKETING HUB • 5-IN-1 FLAGSHIP • ODOO 20 OWL 3</span>
+                            <span>TRUNG TÂM MARKETING ĐA KÊNH • DAINAM TECH ERP</span>
                         </div>
-                        <h1>Trung Tâm Điều Hành Marketing &amp; Quy Kết ROI</h1>
+                        <h1>Tổng quan Marketing &amp; Hiệu quả Chuyển đổi</h1>
                         <p>
-                            Hợp nhất Email, SMS/Zalo ZNS, Dynamic Card, Social Inbox &amp; Visual Automation — đồng bộ Single Source of Truth toàn bộ 11 phân hệ DaiNam ERP.
+                            Điều hành chiến dịch 6+2 kênh (Email SMTP, Telegram, Zalo ZNS, Web Push, In-App, Discord/Slack, SMS, Thẻ động) đồng bộ trực tiếp với CRM, Đơn hàng và CSKH.
                         </p>
                     </div>
                     <div class="mkt-hero-controls">
-                        <select class="mkt-select-glass" t-on-change="(ev) => this.changeAttribution(ev.target.value)">
-                            <option value="last_touch" t-att-selected="this.state.attributionModel === 'last_touch'">Attribution: Last-Touch (Mặc định)</option>
-                            <option value="first_touch" t-att-selected="this.state.attributionModel === 'first_touch'">Attribution: First-Touch</option>
-                            <option value="linear" t-att-selected="this.state.attributionModel === 'linear'">Attribution: Linear (Chia đều)</option>
+                        <select class="mkt-select-clean" t-on-change="(ev) => this.changeDateRange(ev.target.value)">
+                            <option value="all" t-att-selected="this.state.dateRange === 'all'">Thời gian: Tất cả</option>
+                            <option value="7d" t-att-selected="this.state.dateRange === '7d'">7 ngày gần đây</option>
+                            <option value="30d" t-att-selected="this.state.dateRange === '30d'">30 ngày gần đây</option>
+                            <option value="90d" t-att-selected="this.state.dateRange === '90d'">90 ngày gần đây</option>
                         </select>
-                        <button class="mkt-btn-glass" t-on-click="() => this.loadData()">
-                            <span t-if="this.state.loading">Đang đồng bộ...</span>
-                            <span t-else="">↻ Làm mới ROI</span>
+                        <select class="mkt-select-clean" t-on-change="(ev) => this.changeAttribution(ev.target.value)">
+                            <option value="last_touch" t-att-selected="this.state.attributionModel === 'last_touch'">Doanh thu: Điểm chạm cuối</option>
+                            <option value="first_touch" t-att-selected="this.state.attributionModel === 'first_touch'">Doanh thu: Điểm chạm đầu</option>
+                            <option value="linear" t-att-selected="this.state.attributionModel === 'linear'">Doanh thu: Chia đều</option>
+                        </select>
+                        <button class="mkt-btn-soft" t-on-click="() => this.loadData()">
+                            <span class="mkt-ic">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                            </span>
+                            <span t-if="this.state.loading">Đang tải...</span>
+                            <span t-else="">Làm mới</span>
+                        </button>
+                        <button class="mkt-btn-soft" t-on-click="() => this.openBlueprintDrawer()">
+                            <span class="mkt-ic">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            </span>
+                            <span>Mẫu B2B IT</span>
+                        </button>
+                        <a class="mkt-btn-soft" href="/mkt_hub/report/export?fmt=xlsx" style="text-decoration:none;">
+                            <span class="mkt-ic">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            </span>
+                            <span>Xuất Excel</span>
+                        </a>
+                        <button class="mkt-btn-teal" t-on-click="() => this.openSimDrawer()">
+                            <span class="mkt-ic">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                            </span>
+                            <span>Gửi thử 6 kênh</span>
+                        </button>
+                        <button class="mkt-btn-primary" t-on-click="() => this.openNewCampaign()">
+                            <span class="mkt-ic">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            </span>
+                            <span>Tạo chiến dịch</span>
                         </button>
                     </div>
                 </div>
 
                 <div class="mkt-quick-nav">
-                    <button class="mkt-nav-pill" t-on-click="() => this.openClient('unified_marketing_hub.workflow_builder', 'Visual Workflow Builder')">⚡ Visual Workflow Builder</button>
-                    <button class="mkt-nav-pill" t-on-click="() => this.openClient('unified_marketing_hub.studio', 'Content, SMS, Card Studio &amp; Inbox')">🎨 Content · SMS · Card Studio &amp; Inbox</button>
-                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.campaign', 'Chiến Dịch Marketing', [[false,'kanban'],[false,'list'],[false,'form']])">📣 Chiến dịch hợp nhất</button>
-                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.segment', 'Phân Khúc CDP')">🎯 Phân khúc CDP</button>
-                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.dispatch.queue', 'Hàng Đợi Outbox')">📦 Outbox Queue</button>
-                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.dlq', 'Dead-Letter Queue')">🛡️ DLQ &amp; Tuân thủ VN</button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openClient('unified_marketing_hub.workflow_builder', 'Kịch bản Tự động')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>
+                        <span>Kịch bản Tự động</span>
+                    </button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openClient('unified_marketing_hub.studio', 'Xưởng Nội dung &amp; Hộp thư')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        <span>Xưởng Nội dung &amp; Hộp thư</span>
+                    </button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.campaign', 'Chiến dịch Marketing', [[false,'kanban'],[false,'list'],[false,'calendar'],[false,'form']])">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                        <span>Danh sách Chiến dịch</span>
+                    </button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openCampaignCalendar()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span>Lịch Chiến dịch</span>
+                    </button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.segment', 'Phân khúc khách hàng')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Phân khúc khách hàng</span>
+                    </button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.channel.account', 'Tài khoản 6 kênh phát hành')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+                        <span>Tài khoản 6 kênh</span>
+                    </button>
+                    <button class="mkt-nav-pill" t-on-click="() => this.openModel('mkt.dlq', 'Tin gửi lỗi cần xử lý')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>Xử lý lỗi &amp; Quyền riêng tư</span>
+                    </button>
                 </div>
             </header>
 
-            <div t-if="!this.state.data" class="mkt-card" style="text-align:center;padding:48px;">
-                Đang tải dữ liệu Unified Marketing Hub...
+            <div t-if="this.state.error" class="mkt-notice error">
+                <span><t t-esc="this.state.error"/></span>
+                <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.loadData()">Thử lại</button>
+            </div>
+
+            <div t-if="this.state.notice" class="mkt-notice success">
+                <span><t t-esc="this.state.notice"/></span>
+                <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => (this.state.notice = '')">Đóng</button>
+            </div>
+
+            <div t-if="!this.state.data &amp;&amp; !this.state.error" class="mkt-card" style="text-align:center;padding:48px;color:#5c7084;">
+                Đang tải bảng điều khiển Marketing...
             </div>
 
             <div t-if="this.state.data">
                 <!-- 6 Bento KPI Cards -->
                 <section class="mkt-kpi-grid">
-                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.campaign', 'Chiến Dịch Marketing')">
-                        <div class="mkt-kpi-label">Doanh Thu Quy Kết (UTM)</div>
-                        <div class="mkt-kpi-val" style="color:#1f6b4e;"><t t-esc="this.formatCompactMoney(this.state.data.kpis.total_revenue)"/></div>
+                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.campaign', 'Chiến dịch Marketing')">
+                        <div class="mkt-kpi-top">
+                            <span class="mkt-kpi-label">Doanh thu quy kết</span>
+                            <span class="mkt-kpi-icon" style="background:#e8f7f0;color:#166547;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </span>
+                        </div>
+                        <div class="mkt-kpi-val" style="color:#166547;"><t t-esc="this.formatCompactMoney(this.state.data.kpis.total_revenue)"/></div>
                         <div class="mkt-kpi-sub">
                             <span class="mkt-badge mkt-badge-ok">ROI <t t-esc="this.state.data.kpis.overall_roi"/>%</span>
-                            <span><t t-esc="this.state.data.kpis.total_orders"/> đơn quy kết</span>
+                            <span><t t-esc="this.state.data.kpis.total_orders"/> đơn hàng</span>
                         </div>
                     </div>
 
-                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.campaign', 'Chiến Dịch Marketing')">
-                        <div class="mkt-kpi-label">Chiến Dịch &amp; Ngân Sách</div>
+                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.campaign', 'Chiến dịch Marketing')">
+                        <div class="mkt-kpi-top">
+                            <span class="mkt-kpi-label">Chiến dịch &amp; Ngân sách</span>
+                            <span class="mkt-kpi-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"/></svg>
+                            </span>
+                        </div>
                         <div class="mkt-kpi-val"><t t-esc="this.state.data.kpis.running_campaigns"/> / <t t-esc="this.state.data.kpis.total_campaigns"/></div>
                         <div class="mkt-kpi-sub">
                             <span class="mkt-badge mkt-badge-info">Ngân sách <t t-esc="this.formatCompactMoney(this.state.data.kpis.total_budget)"/></span>
                         </div>
                     </div>
 
-                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.dispatch.queue', 'Hàng Đợi Outbox')">
-                        <div class="mkt-kpi-label">Tỷ Lệ Mở &amp; Click (Lọc Bot)</div>
+                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.dispatch.queue', 'Tiến trình gửi tin')">
+                        <div class="mkt-kpi-top">
+                            <span class="mkt-kpi-label">Tỷ lệ Mở &amp; Nhấn link</span>
+                            <span class="mkt-kpi-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            </span>
+                        </div>
                         <div class="mkt-kpi-val"><t t-esc="this.state.data.kpis.open_rate"/>% / <t t-esc="this.state.data.kpis.click_rate"/>%</div>
                         <div class="mkt-kpi-sub">
-                            <span>Đã gửi: <strong><t t-esc="this.state.data.kpis.sent_total"/></strong></span>
+                            <span>Gửi: <strong><t t-esc="this.state.data.kpis.sent_total"/></strong></span>
                             <span>• Nhận: <strong><t t-esc="this.state.data.kpis.delivered_total"/></strong></span>
                         </div>
                     </div>
 
-                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.card.config', 'Dynamic Marketing Cards')">
-                        <div class="mkt-kpi-label">Viral Marketing Card</div>
-                        <div class="mkt-kpi-val" style="color:#3b6790;"><t t-esc="this.state.data.kpis.share_total"/> <span style="font-size:14px;font-weight:500;">Shares</span></div>
+                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.card.config', 'Thẻ chia sẻ động')">
+                        <div class="mkt-kpi-top">
+                            <span class="mkt-kpi-label">Thẻ chia sẻ động</span>
+                            <span class="mkt-kpi-icon" style="background:#fef5e7;color:#9c5b11;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                            </span>
+                        </div>
+                        <div class="mkt-kpi-val" style="color:#2e5d88;"><t t-esc="this.state.data.kpis.share_total"/> <span style="font-size:14px;font-weight:500;">lượt chia sẻ</span></div>
                         <div class="mkt-kpi-sub">
-                            <span class="mkt-badge mkt-badge-info">OpenGraph 1200×630</span>
+                            <span class="mkt-badge mkt-badge-info">Chuẩn ảnh 1200×630</span>
                         </div>
                     </div>
 
                     <div class="mkt-kpi-card" t-on-click="() => this.openModel('khach_hang.potential_customer', 'Khách Hàng Tiềm Năng')">
-                        <div class="mkt-kpi-label">Lead CRM Từ Marketing</div>
+                        <div class="mkt-kpi-top">
+                            <span class="mkt-kpi-label">Khách tiềm năng (CRM)</span>
+                            <span class="mkt-kpi-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            </span>
+                        </div>
                         <div class="mkt-kpi-val"><t t-esc="this.state.data.kpis.lead_total"/></div>
                         <div class="mkt-kpi-sub">
-                            <span>Automation đang chạy: <strong><t t-esc="this.state.data.compliance.active_participants"/></strong></span>
+                            <span>Đang chăm sóc tự động: <strong><t t-esc="this.state.data.compliance.active_participants"/></strong></span>
                         </div>
                     </div>
 
-                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.dlq', 'Dead-Letter Queue')">
-                        <div class="mkt-kpi-label">Sức Khỏe Outbox &amp; DLQ</div>
-                        <div class="mkt-kpi-val" t-att-style="this.state.data.compliance.dlq_open > 0 ? 'color:#a83232;' : 'color:#1f6b4e;'">
-                            <t t-esc="this.state.data.compliance.dlq_open"/> <span style="font-size:14px;font-weight:500;">DLQ Mở</span>
+                    <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.dlq', 'Tin gửi lỗi cần xử lý')">
+                        <div class="mkt-kpi-top">
+                            <span class="mkt-kpi-label">Tin lỗi &amp; Chống chịu</span>
+                            <span class="mkt-kpi-icon" t-att-style="this.state.data.compliance.dlq_open > 0 ? 'background:#fdecec;color:#b42318;' : 'background:#e8f7f0;color:#166547;'">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </span>
+                        </div>
+                        <div class="mkt-kpi-val" t-att-style="this.state.data.compliance.dlq_open > 0 ? 'color:#b42318;' : 'color:#166547;'">
+                            <t t-esc="this.state.data.compliance.dlq_open"/> <span style="font-size:14px;font-weight:500;">tin cần xử lý</span>
                         </div>
                         <div class="mkt-kpi-sub">
-                            <span t-if="this.state.data.compliance.pending_approval > 0" class="mkt-badge mkt-badge-warn">
-                                <t t-esc="this.state.data.compliance.pending_approval"/> chờ duyệt NS
+                            <button t-if="this.state.data.compliance.dlq_open > 0"
+                                    class="mkt-btn-danger mkt-btn-xs"
+                                    t-att-disabled="this.state.retryingDlq"
+                                    t-on-click.stop="() => this.bulkRetryDlq()">
+                                <span t-if="this.state.retryingDlq">Đang thử lại...</span>
+                                <span t-else="">Thử lại tất cả</span>
+                            </button>
+                            <span t-elif="this.state.data.compliance.pending_approval > 0" class="mkt-badge mkt-badge-warn">
+                                <t t-esc="this.state.data.compliance.pending_approval"/> chờ duyệt ngân sách
                             </span>
-                            <span t-else="" class="mkt-badge mkt-badge-ok">Guardrail ổn định</span>
+                            <span t-else="" class="mkt-badge mkt-badge-ok">Hệ thống ổn định</span>
                         </div>
                     </div>
                 </section>
 
-                <!-- Row 2: 5-Stage Funnel + Channel Comparison -->
+                <!-- Row 2: 5-Stage Funnel + 6+2 Channels & Circuit Breaker Health -->
                 <section class="mkt-grid-2">
                     <div class="mkt-card">
                         <div class="mkt-card-head">
                             <div>
-                                <h3 class="mkt-card-title">Phễu Chuyển Đổi 5 Tầng (End-to-End Funnel)</h3>
-                                <p class="mkt-card-sub">Theo dõi dòng chảy từ CDP → Outbox → Tương tác thật → Lead CRM → Đơn hàng</p>
+                                <h3 class="mkt-card-title">Phễu Chuyển đổi 5 Tầng</h3>
+                                <p class="mkt-card-sub">Theo dõi hành trình từ tệp khách hàng đến đơn hàng chốt thực tế</p>
                             </div>
-                            <span class="mkt-badge mkt-badge-info">Model: <t t-esc="this.state.attributionModel"/></span>
+                            <span class="mkt-badge mkt-badge-info">Đã lọc click ảo</span>
                         </div>
                         <t t-foreach="this.state.data.funnel" t-as="st" t-key="st.stage">
                             <div class="mkt-funnel-row">
-                                <div style="font-size:13px;font-weight:600;"><t t-esc="st.stage"/></div>
+                                <div style="font-size:13px;font-weight:600;color:#2c4359;"><t t-esc="st.stage"/></div>
                                 <div class="mkt-bar-track">
                                     <div class="mkt-bar-fill" t-attf-style="width: {{ this.getFunnelPct(st.count) }}%; background: {{ st.color }};"/>
                                 </div>
@@ -124,16 +227,31 @@
                     <div class="mkt-card">
                         <div class="mkt-card-head">
                             <div>
-                                <h3 class="mkt-card-title">Hiệu Quả Theo 5 Kênh Phát Hành</h3>
-                                <p class="mkt-card-sub">Email · SMS Brandname · Zalo ZNS · Marketing Card · Social</p>
+                                <h3 class="mkt-card-title">Sức khỏe &amp; Hiệu quả 6+2 Kênh</h3>
+                                <p class="mkt-card-sub">Giám sát trạng thái kết nối thật, cầu dao tự ngắt và tỷ lệ tương tác</p>
                             </div>
-                            <button class="mkt-btn-outline" t-on-click="() => this.openClient('unified_marketing_hub.studio', 'Studio')">Mở Studio →</button>
+                            <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.openModel('mkt.channel.account', 'Tài khoản 6 kênh phát hành')">Cấu hình kênh</button>
                         </div>
                         <t t-foreach="this.state.data.channels" t-as="ch" t-key="ch.key">
-                            <div style="margin-bottom:11px;">
-                                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
-                                    <strong><t t-esc="ch.label"/></strong>
-                                    <span>Khối lượng: <b><t t-esc="ch.volume"/></b> • Tương tác: <b><t t-esc="ch.engaged"/></b> (<t t-esc="ch.rate"/>%)</span>
+                            <div class="mkt-channel-row">
+                                <div class="mkt-channel-head">
+                                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                        <strong><t t-esc="ch.label"/></strong>
+                                        <span t-att-class="ch.mode === 'production' ? 'mkt-badge mkt-badge-ok' : 'mkt-badge mkt-badge-muted'">
+                                            <t t-esc="ch.mode === 'production' ? 'Kết nối thật' : 'Thử nghiệm'"/>
+                                        </span>
+                                        <span t-if="ch.key !== 'card'" t-att-class="this.getCircuitBadge(ch.circuit_state)">
+                                            <t t-esc="this.getCircuitLabel(ch.circuit_state)"/>
+                                        </span>
+                                        <button t-if="ch.circuit_state !== 'closed' &amp;&amp; ch.account_id &amp;&amp; this.state.data.is_manager"
+                                                class="mkt-btn-outline mkt-btn-xs"
+                                                t-on-click.stop="() => this.resetCircuit(ch.account_id)">
+                                            Khôi phục
+                                        </button>
+                                    </div>
+                                    <span style="font-size:12.5px;color:#4b5f73;">
+                                        Đã gửi: <b><t t-esc="ch.volume"/></b> • Tương tác: <b><t t-esc="ch.engaged"/></b> (<t t-esc="ch.rate"/>%)
+                                    </span>
                                 </div>
                                 <div class="mkt-bar-track">
                                     <div class="mkt-bar-fill" t-attf-style="width: {{ this.getChannelBarWidth(ch) }}%; background: {{ ch.color }};"/>
@@ -143,26 +261,30 @@
                     </div>
                 </section>
 
-                <!-- Row 3: Top Campaigns ROI Table + Compliance & Guardrail Monitor -->
+                <!-- Row 3: Top Campaigns + Compliance & Operations -->
                 <section class="mkt-grid-2">
                     <div class="mkt-card">
                         <div class="mkt-card-head">
                             <div>
-                                <h3 class="mkt-card-title">Bảng Xếp Hạng Chiến Dịch &amp; Quy Kết Doanh Thu</h3>
-                                <p class="mkt-card-sub">Bấm vào dòng bất kỳ để mở hồ sơ chiến dịch (gắn QLVB &amp; Task KPI)</p>
+                                <h3 class="mkt-card-title">Xếp hạng Chiến dịch &amp; Doanh thu</h3>
+                                <p class="mkt-card-sub">Bấm vào chiến dịch bất kỳ để xem chi tiết, công việc KPI và văn bản đi</p>
                             </div>
-                            <button class="mkt-btn-primary" t-on-click="() => this.openModel('mkt.campaign', 'Chiến Dịch Marketing')">Tất cả chiến dịch</button>
+                            <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.openModel('mkt.campaign', 'Chiến dịch Marketing')">Xem tất cả</button>
                         </div>
-                        <div style="overflow-x:auto;">
+                        <div t-if="!this.state.data.top_campaigns.length" style="text-align:center;padding:30px;color:#5c7084;">
+                            Chưa có chiến dịch nào. Nhấn <strong>Tạo chiến dịch</strong> ở góc trên để bắt đầu.
+                        </div>
+                        <div t-else="" style="overflow-x:auto;">
                             <table class="mkt-table">
                                 <thead>
                                     <tr>
                                         <th>Chiến dịch</th>
                                         <th>Trạng thái</th>
                                         <th>Gửi / Mở</th>
-                                        <th>Lead</th>
+                                        <th>Tiềm năng</th>
                                         <th>Doanh thu</th>
                                         <th>ROI</th>
+                                        <th>Kiểm tra</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -170,13 +292,20 @@
                                         <tr t-on-click="() => this.openRecord('mkt.campaign', c.id, c.name)">
                                             <td>
                                                 <strong><t t-esc="c.code"/></strong> — <t t-esc="c.name"/>
-                                                <div style="font-size:11.5px;color:#64748b;">Phụ trách: <t t-esc="c.manager"/> <span t-if="c.has_vbd">• 📄 Đã lưu QLVB</span></div>
+                                                <div style="font-size:11.5px;color:#5c7084;">
+                                                    Phụ trách: <t t-esc="c.manager"/>
+                                                    <span t-if="c.campaign_category === 'transactional'" class="mkt-badge mkt-badge-info" style="margin-left:5px;padding:1px 6px;font-size:10.5px;">Giao dịch</span>
+                                                    <span t-if="c.has_vbd"> • Đã lưu Văn bản đi</span>
+                                                </div>
                                             </td>
                                             <td><span t-att-class="this.getStateBadge(c.state)"><t t-esc="this.getStateLabel(c.state)"/></span></td>
                                             <td><t t-esc="c.sent"/> / <t t-esc="c.open_rate"/>%</td>
                                             <td><strong><t t-esc="c.leads"/></strong></td>
-                                            <td style="font-weight:600;color:#1f6b4e;"><t t-esc="this.formatCompactMoney(c.revenue)"/></td>
+                                            <td style="font-weight:600;color:#166547;"><t t-esc="this.formatCompactMoney(c.revenue)"/></td>
                                             <td><strong><t t-esc="c.roi_pct"/>%</strong></td>
+                                            <td>
+                                                <button class="mkt-btn-outline mkt-btn-xs" t-on-click.stop="() => this.openPreflightDrawer(c.id)">Pre-Flight</button>
+                                            </td>
                                         </tr>
                                     </t>
                                 </tbody>
@@ -187,40 +316,448 @@
                     <div class="mkt-card">
                         <div class="mkt-card-head">
                             <div>
-                                <h3 class="mkt-card-title">Giám Sát Pháp Lý VN &amp; Bảo Vệ Vận Hành</h3>
-                                <p class="mkt-card-sub">Luật 91/2025/QH15 · NĐ 91/2020/NĐ-CP · Bot Filter · Exit Criteria</p>
+                                <h3 class="mkt-card-title">Tuân thủ Pháp lý &amp; An toàn Vận hành</h3>
+                                <p class="mkt-card-sub">Luật 91/2025/QH15 · Nghị định 91/2020 · Chuyển kênh dự phòng</p>
                             </div>
                         </div>
                         <div class="mkt-guard-grid">
-                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.consent.log', 'Consent Log')">
-                                <div class="mkt-guard-num" style="color:#1f6b4e;"><t t-esc="this.state.data.compliance.consent_granted"/></div>
-                                <div style="font-size:12px;color:#475569;">Consent hợp lệ (Luật 91/2025)</div>
+                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.consent.log', 'Lịch sử đồng ý nhận tin')">
+                                <div class="mkt-guard-num" style="color:#166547;"><t t-esc="this.state.data.compliance.consent_granted"/></div>
+                                <div style="font-size:12px;color:#4b5f73;">Đồng ý nhận tin hợp lệ</div>
                             </div>
-                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.suppression', 'Danh Sách Chặn')">
-                                <div class="mkt-guard-num" style="color:#9a5d14;"><t t-esc="this.state.data.compliance.suppressions"/></div>
-                                <div style="font-size:12px;color:#475569;">Opt-out / DNC (<t t-esc="this.state.data.compliance.dnc_count"/> DNC)</div>
+                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.suppression', 'Danh sách từ chối &amp; Chặn')">
+                                <div class="mkt-guard-num" style="color:#9c5b11;"><t t-esc="this.state.data.compliance.suppressions"/></div>
+                                <div style="font-size:12px;color:#4b5f73;">Từ chối / DNC (<t t-esc="this.state.data.compliance.dnc_count"/> DNC)</div>
                             </div>
-                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.tracking.event', 'Nhật Ký Tương Tác')">
-                                <div class="mkt-guard-num" style="color:#3b6790;"><t t-esc="this.state.data.compliance.bot_filtered"/></div>
-                                <div style="font-size:12px;color:#475569;">Bot Clicks (&lt;2s/Scanner) đã lọc</div>
+                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.tracking.event', 'Nhật ký tương tác')">
+                                <div class="mkt-guard-num" style="color:#2e5d88;"><t t-esc="this.state.data.compliance.bot_filtered"/></div>
+                                <div style="font-size:12px;color:#4b5f73;">Lượt click ảo đã lọc bỏ</div>
                             </div>
-                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.dispatch.queue', 'Hàng Đợi Outbox')">
-                                <div class="mkt-guard-num" style="color:#64748b;"><t t-esc="this.state.data.compliance.skipped_compliance"/></div>
-                                <div style="font-size:12px;color:#475569;">Tin chặn Compliance / Exit</div>
+                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.dispatch.queue', 'Tiến trình gửi tin')">
+                                <div class="mkt-guard-num" style="color:#1f7a6c;"><t t-esc="this.state.data.compliance.fallback_count"/></div>
+                                <div style="font-size:12px;color:#4b5f73;">Chuyển kênh dự phòng thành công</div>
                             </div>
-                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.automation.flow', 'Luồng Automation')">
-                                <div class="mkt-guard-num" style="color:#2d8a7e;"><t t-esc="this.state.data.compliance.exited_goal"/></div>
-                                <div style="font-size:12px;color:#475569;">Tự dừng khi đã mua (Goal Met)</div>
+                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.automation.flow', 'Danh sách kịch bản tự động')">
+                                <div class="mkt-guard-num" style="color:#166547;"><t t-esc="this.state.data.compliance.exited_goal"/></div>
+                                <div style="font-size:12px;color:#4b5f73;">Tự dừng khi khách đã mua</div>
                             </div>
-                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.channel.account', 'Kênh Phát Hành')">
-                                <div class="mkt-guard-num" t-att-style="this.state.data.compliance.unhealthy_channels > 0 ? 'color:#a83232;' : 'color:#1f6b4e;'">
+                            <div class="mkt-guard-box" t-on-click="() => this.openModel('mkt.channel.account', 'Tài khoản 6 kênh phát hành')">
+                                <div class="mkt-guard-num" t-att-style="this.state.data.compliance.unhealthy_channels > 0 ? 'color:#b42318;' : 'color:#166547;'">
                                     <t t-esc="this.state.data.compliance.unhealthy_channels"/>
                                 </div>
-                                <div style="font-size:12px;color:#475569;">Cảnh báo OAuth Token / Ví thấp</div>
+                                <div style="font-size:12px;color:#4b5f73;">Kênh cần kiểm tra sức khỏe</div>
                             </div>
                         </div>
                     </div>
                 </section>
+
+                <!-- Row 3.5: A/B Testing & Winner Selection (hiển thị khi có chiến dịch A/B) -->
+                <section t-if="this.state.data.ab_campaigns &amp;&amp; this.state.data.ab_campaigns.length" class="mkt-card" style="margin-bottom:18px;">
+                    <div class="mkt-card-head">
+                        <div>
+                            <h3 class="mkt-card-title">So sánh A/B Testing &amp; Chốt biến thể thắng cuộc</h3>
+                            <p class="mkt-card-sub">Theo dõi hiệu quả Biến thể A vs B (đã lọc Bot) và đẩy bản thắng cho nhóm khách Holdout còn lại</p>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;">
+                        <t t-foreach="this.state.data.ab_campaigns" t-as="ab" t-key="ab.campaign_id">
+                            <div style="padding:14px;background:#f8fbfe;border:1px solid #d5e1ec;border-radius:12px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                                    <div>
+                                        <strong><t t-esc="ab.code"/></strong> — <t t-esc="ab.name"/>
+                                        <div style="font-size:11.5px;color:#5c7084;">Tỷ lệ mẫu thử: <t t-esc="ab.test_sample_pct"/>%</div>
+                                    </div>
+                                    <span t-if="ab.selected_winner !== 'none'" class="mkt-badge mkt-badge-ok">Đã chốt Bản <t t-esc="ab.selected_winner"/></span>
+                                    <span t-elif="ab.recommended_winner !== 'none'" class="mkt-badge mkt-badge-info">Đề xuất: Bản <t t-esc="ab.recommended_winner"/></span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                                    <div style="background:#ffffff;border:1px solid #e0e9f2;border-radius:9px;padding:9px 11px;">
+                                        <div style="font-weight:700;color:#214e78;font-size:12.5px;">Biến thể A</div>
+                                        <div style="font-size:12px;color:#4b5f73;margin-top:3px;">Gửi: <b><t t-esc="ab.A.sent"/></b> • Mở: <b><t t-esc="ab.A.open_rate"/>%</b> • Click: <b><t t-esc="ab.A.click_rate"/>%</b></div>
+                                    </div>
+                                    <div style="background:#ffffff;border:1px solid #e0e9f2;border-radius:9px;padding:9px 11px;">
+                                        <div style="font-weight:700;color:#1f7a6c;font-size:12.5px;">Biến thể B</div>
+                                        <div style="font-size:12px;color:#4b5f73;margin-top:3px;">Gửi: <b><t t-esc="ab.B.sent"/></b> • Mở: <b><t t-esc="ab.B.open_rate"/>%</b> • Click: <b><t t-esc="ab.B.click_rate"/>%</b></div>
+                                    </div>
+                                </div>
+                                <div t-if="ab.state === 'running'" style="display:flex;gap:8px;">
+                                    <button class="mkt-btn-outline mkt-btn-xs" style="flex:1;" t-att-disabled="this.state.pickingWinnerId === ab.campaign_id" t-on-click="() => this.pickAbWinner(ab.campaign_id, 'A')">Chốt Bản A &amp; Gửi Holdout</button>
+                                    <button class="mkt-btn-teal mkt-btn-xs" style="flex:1;" t-att-disabled="this.state.pickingWinnerId === ab.campaign_id" t-on-click="() => this.pickAbWinner(ab.campaign_id, 'B')">Chốt Bản B &amp; Gửi Holdout</button>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </section>
+
+                <!-- Row 4: Recent Dispatches + Click-to-Trace Waterfall -->
+                <section class="mkt-card">
+                    <div class="mkt-card-head">
+                        <div>
+                            <h3 class="mkt-card-title">Nhật ký Gửi tin Gần nhất &amp; Truy vết từng chặng</h3>
+                            <p class="mkt-card-sub">Bấm vào dòng bất kỳ để mở ngăn kéo phân tích độ trễ từng bước (Trace Waterfall)</p>
+                        </div>
+                        <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.openModel('mkt.dispatch.queue', 'Tiến trình gửi tin')">Mở toàn bộ lịch sử</button>
+                    </div>
+                    <div t-if="!this.state.data.recent_dispatches.length" style="text-align:center;padding:28px;color:#5c7084;">
+                        Chưa có bản ghi gửi tin nào. Hãy thử nút <strong>Gửi thử 6 kênh</strong> để kiểm tra trực tiếp.
+                    </div>
+                    <div t-else="" style="overflow-x:auto;">
+                        <table class="mkt-table">
+                            <thead>
+                                <tr>
+                                    <th>Người nhận</th>
+                                    <th>Kênh</th>
+                                    <th>Tiêu đề</th>
+                                    <th>Trạng thái</th>
+                                    <th>Dự phòng</th>
+                                    <th>Độ trễ</th>
+                                    <th>Thời gian</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="this.state.data.recent_dispatches" t-as="d" t-key="d.id">
+                                    <tr t-on-click="() => this.openTraceDrawer(d.id)">
+                                        <td>
+                                            <strong><t t-esc="d.recipient"/></strong>
+                                            <div style="font-size:11.5px;color:#5c7084;"><t t-esc="d.address"/></div>
+                                        </td>
+                                        <td><span class="mkt-badge mkt-badge-info"><t t-esc="this.getChannelLabel(d.channel_type)"/></span></td>
+                                        <td style="max-width:260px;"><t t-esc="d.subject"/></td>
+                                        <td><span t-att-class="this.getStateBadge(d.state)"><t t-esc="this.getStateLabel(d.state)"/></span></td>
+                                        <td>
+                                            <span t-if="d.fallback_channel" class="mkt-badge mkt-badge-warn"><t t-esc="this.getChannelLabel(d.fallback_channel)"/></span>
+                                            <span t-else="" style="color:#94a3b8;">—</span>
+                                        </td>
+                                        <td><strong><t t-esc="d.latency_ms"/> ms</strong></td>
+                                        <td style="font-size:12px;color:#5c7084;"><t t-esc="d.sent_at"/></td>
+                                        <td>
+                                            <button class="mkt-btn-outline mkt-btn-xs" t-on-click.stop="() => this.openTraceDrawer(d.id)">Truy vết</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ==================== SLIDE-OVER 1: TRACE WATERFALL DRAWER ==================== -->
+            <div t-if="this.state.traceDrawerOpen" class="mkt-drawer-backdrop" t-on-click="() => this.closeTraceDrawer()">
+                <div class="mkt-drawer" t-on-click.stop="">
+                    <div class="mkt-drawer-header">
+                        <div>
+                            <h3 class="mkt-card-title">Truy vết hành trình gửi tin</h3>
+                            <p class="mkt-card-sub" t-if="this.state.traceDetail">
+                                #<t t-esc="this.state.traceDetail.id"/> • <t t-esc="this.getChannelLabel(this.state.traceDetail.channel_type)"/> • Tổng độ trễ: <strong><t t-esc="this.state.traceDetail.total_latency_ms"/> ms</strong>
+                            </p>
+                        </div>
+                        <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.closeTraceDrawer()">Đóng</button>
+                    </div>
+                    <div class="mkt-drawer-body">
+                        <div t-if="this.state.traceLoading" style="text-align:center;padding:36px;color:#5c7084;">Đang tải chi tiết truy vết...</div>
+                        <div t-if="!this.state.traceLoading &amp;&amp; this.state.traceDetail">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fbfe;border:1px solid #e2ebf3;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;">
+                                <div><span style="color:#5c7084;">Người nhận:</span> <strong><t t-esc="this.state.traceDetail.recipient_name"/></strong></div>
+                                <div><span style="color:#5c7084;">Trạng thái:</span> <span t-att-class="this.getStateBadge(this.state.traceDetail.state)"><t t-esc="this.getStateLabel(this.state.traceDetail.state)"/></span></div>
+                                <div><span style="color:#5c7084;">Địa chỉ:</span> <t t-esc="this.state.traceDetail.address"/></div>
+                                <div><span style="color:#5c7084;">Thời điểm:</span> <t t-esc="this.state.traceDetail.sent_at"/></div>
+                                <div t-if="this.state.traceDetail.fallback_channel" style="grid-column:span 2;color:#1f7a6c;">
+                                    <strong>Kênh dự phòng đã kích hoạt:</strong> <t t-esc="this.getChannelLabel(this.state.traceDetail.fallback_channel)"/>
+                                </div>
+                                <div t-if="this.state.traceDetail.last_error" style="grid-column:span 2;color:#b42318;">
+                                    <strong>Ghi chú / Lỗi:</strong> <t t-esc="this.state.traceDetail.last_error"/>
+                                </div>
+                            </div>
+
+                            <div class="mkt-studio-tabs" style="margin-bottom:12px;">
+                                <button t-attf-class="mkt-tab-btn {{ this.state.traceTab === 'timeline' ? 'active' : '' }}" style="padding:6px 12px;font-size:12.5px;" t-on-click="() => (this.state.traceTab = 'timeline')">Dòng thời gian từng chặng</button>
+                                <button t-attf-class="mkt-tab-btn {{ this.state.traceTab === 'payload' ? 'active' : '' }}" style="padding:6px 12px;font-size:12.5px;" t-on-click="() => (this.state.traceTab = 'payload')">Nội dung &amp; Mã định danh</button>
+                            </div>
+
+                            <div t-if="this.state.traceTab === 'timeline'">
+                                <t t-foreach="this.state.traceDetail.traces" t-as="tr" t-key="tr_index">
+                                    <div class="mkt-trace-step">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;">
+                                            <strong><t t-esc="tr.step"/></strong>
+                                            <span class="mkt-badge mkt-badge-info"><t t-esc="tr.duration_ms"/> ms</span>
+                                        </div>
+                                        <div style="font-size:11.5px;color:#5c7084;margin-top:3px;"><t t-esc="tr.timestamp"/></div>
+                                        <div class="mkt-trace-bar-wrap">
+                                            <div class="mkt-trace-bar" t-attf-style="width: {{ this.getTraceStepPct(tr.duration_ms) }}%;"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+
+                            <div t-if="this.state.traceTab === 'payload'" style="font-size:13px;">
+                                <div style="margin-bottom:10px;">
+                                    <div class="mkt-label">Tiêu đề</div>
+                                    <div style="padding:9px 12px;background:#f8fbfe;border:1px solid #e2ebf3;border-radius:9px;"><t t-esc="this.state.traceDetail.subject"/></div>
+                                </div>
+                                <div style="margin-bottom:10px;">
+                                    <div class="mkt-label">Mã giao dịch cổng ngoài</div>
+                                    <div style="padding:9px 12px;background:#f8fbfe;border:1px solid #e2ebf3;border-radius:9px;font-family:monospace;font-size:12px;"><t t-esc="this.state.traceDetail.external_msg_id || 'Chưa có'"/></div>
+                                </div>
+                                <div>
+                                    <div class="mkt-label">Nội dung gửi đi</div>
+                                    <pre style="padding:10px 12px;background:#f8fbfe;border:1px solid #e2ebf3;border-radius:9px;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;"><t t-esc="this.state.traceDetail.body_preview"/></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== SLIDE-OVER 2: 6-CHANNEL SIMULATOR & CHAOS TESTER ==================== -->
+            <div t-if="this.state.simDrawerOpen" class="mkt-drawer-backdrop" t-on-click="() => this.closeSimDrawer()">
+                <div class="mkt-drawer" t-on-click.stop="">
+                    <div class="mkt-drawer-header">
+                        <div>
+                            <h3 class="mkt-card-title">Phòng Gửi thử 6 Kênh &amp; Kiểm tra Chịu lỗi</h3>
+                            <p class="mkt-card-sub">Gửi đồng bộ đa kênh thực tế và kiểm chứng chuyển kênh dự phòng khi có sự cố</p>
+                        </div>
+                        <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.closeSimDrawer()">Đóng</button>
+                    </div>
+                    <div class="mkt-drawer-body" style="display:flex;flex-direction:column;gap:12px;">
+                        <div>
+                            <label class="mkt-label">Chọn khách hàng mẫu từ hệ thống</label>
+                            <select class="mkt-select" t-on-change="(ev) => this.onPickSimCustomer(ev.target.value)">
+                                <option value="">— Tự nhập thông tin người nhận —</option>
+                                <t t-foreach="(this.state.data &amp;&amp; this.state.data.demo_recipients) || []" t-as="rc" t-key="rc.id">
+                                    <option t-att-value="rc.id" t-att-selected="this.isSameId(rc.id, this.state.simForm.customer_id)">
+                                        <t t-esc="rc.name"/> (<t t-esc="rc.email || rc.phone"/>)
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div>
+                                <label class="mkt-label">Tên người nhận</label>
+                                <input class="mkt-input" t-att-value="this.state.simForm.recipient_name" t-on-input="(ev) => (this.state.simForm.recipient_name = ev.target.value)"/>
+                            </div>
+                            <div>
+                                <label class="mkt-label">Email nhận thật</label>
+                                <input class="mkt-input" t-att-value="this.state.simForm.email" t-on-input="(ev) => (this.state.simForm.email = ev.target.value)" placeholder="example@gmail.com"/>
+                            </div>
+                            <div>
+                                <label class="mkt-label">Số điện thoại (Zalo ZNS / SMS)</label>
+                                <input class="mkt-input" t-att-value="this.state.simForm.phone" t-on-input="(ev) => (this.state.simForm.phone = ev.target.value)" placeholder="09xxxxxxxx"/>
+                            </div>
+                            <div>
+                                <label class="mkt-label">Telegram Chat ID</label>
+                                <input class="mkt-input" t-att-value="this.state.simForm.telegram_chat_id" t-on-input="(ev) => (this.state.simForm.telegram_chat_id = ev.target.value)" placeholder="Để trống sẽ dùng Chat ID mặc định"/>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="mkt-label">Chọn các kênh gửi song song</label>
+                            <div class="mkt-sim-ch-grid">
+                                <div t-attf-class="mkt-sim-ch-pill {{ this.isSimChannelSelected('email') ? 'selected' : '' }}" t-on-click="() => this.toggleSimChannel('email')">
+                                    <input type="checkbox" t-att-checked="this.isSimChannelSelected('email')" style="pointer-events:none;"/> Email (SMTP Thẻ HTML)
+                                </div>
+                                <div t-attf-class="mkt-sim-ch-pill {{ this.isSimChannelSelected('telegram') ? 'selected' : '' }}" t-on-click="() => this.toggleSimChannel('telegram')">
+                                    <input type="checkbox" t-att-checked="this.isSimChannelSelected('telegram')" style="pointer-events:none;"/> Telegram Bot
+                                </div>
+                                <div t-attf-class="mkt-sim-ch-pill {{ this.isSimChannelSelected('webhook') ? 'selected' : '' }}" t-on-click="() => this.toggleSimChannel('webhook')">
+                                    <input type="checkbox" t-att-checked="this.isSimChannelSelected('webhook')" style="pointer-events:none;"/> Discord / Slack Webhook
+                                </div>
+                                <div t-attf-class="mkt-sim-ch-pill {{ this.isSimChannelSelected('in_app') ? 'selected' : '' }}" t-on-click="() => this.toggleSimChannel('in_app')">
+                                    <input type="checkbox" t-att-checked="this.isSimChannelSelected('in_app')" style="pointer-events:none;"/> Hộp thư In-App Portal
+                                </div>
+                                <div t-attf-class="mkt-sim-ch-pill {{ this.isSimChannelSelected('web_push') ? 'selected' : '' }}" t-on-click="() => this.toggleSimChannel('web_push')">
+                                    <input type="checkbox" t-att-checked="this.isSimChannelSelected('web_push')" style="pointer-events:none;"/> Web Push Trình duyệt
+                                </div>
+                                <div t-attf-class="mkt-sim-ch-pill {{ this.isSimChannelSelected('zalo_zns') ? 'selected' : '' }}" t-on-click="() => this.toggleSimChannel('zalo_zns')">
+                                    <input type="checkbox" t-att-checked="this.isSimChannelSelected('zalo_zns')" style="pointer-events:none;"/> Zalo ZNS (OpenAPI v2)
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="mkt-label">Tiêu đề thông báo</label>
+                            <input class="mkt-input" t-att-value="this.state.simForm.subject" t-on-input="(ev) => (this.state.simForm.subject = ev.target.value)"/>
+                        </div>
+                        <div>
+                            <label class="mkt-label">Nội dung gửi đi</label>
+                            <textarea rows="3" class="mkt-textarea" t-att-value="this.state.simForm.body" t-on-input="(ev) => (this.state.simForm.body = ev.target.value)"/>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div>
+                                <label class="mkt-label">Mức độ ưu tiên</label>
+                                <select class="mkt-select" t-on-change="(ev) => (this.state.simForm.priority = ev.target.value)">
+                                    <option value="high" t-att-selected="this.state.simForm.priority === 'high'">Ưu tiên cao (Bật dự phòng)</option>
+                                    <option value="standard" t-att-selected="this.state.simForm.priority === 'standard'">Tiêu chuẩn</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="mkt-label">Kịch bản kiểm thử</label>
+                                <select class="mkt-select" t-on-change="(ev) => (this.state.simForm.simulate_mode = ev.target.value)">
+                                    <option value="normal" t-att-selected="this.state.simForm.simulate_mode === 'normal'">Gửi thực tế bình thường</option>
+                                    <option value="circuit_fallback" t-att-selected="this.state.simForm.simulate_mode === 'circuit_fallback'">Giả lập lỗi cổng → Chuyển dự phòng</option>
+                                    <option value="rate_limit" t-att-selected="this.state.simForm.simulate_mode === 'rate_limit'">Giả lập vượt giới hạn tốc độ</option>
+                                    <option value="ttl_expired" t-att-selected="this.state.simForm.simulate_mode === 'ttl_expired'">Giả lập tin quá hạn hiệu lực</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button class="mkt-btn-primary" style="width:100%;padding:10px;" t-att-disabled="this.state.simRunning" t-on-click="() => this.runMultiChannelSimulator()">
+                            <span t-if="this.state.simRunning">Đang xử lý phát tán đa kênh...</span>
+                            <span t-else="">Thực thi gửi thử đa kênh ngay</span>
+                        </button>
+
+                        <div t-if="this.state.simResults.length" style="border-top:1px solid #e2ebf3;padding-top:12px;">
+                            <strong style="font-size:13.5px;">Kết quả thực thi từng kênh:</strong>
+                            <t t-foreach="this.state.simResults" t-as="sr" t-key="sr_index">
+                                <div class="mkt-trace-step" style="margin-top:8px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                        <strong><t t-esc="this.getChannelLabel(sr.channel)"/></strong>
+                                        <div style="display:flex;align-items:center;gap:6px;">
+                                            <span t-att-class="this.getStateBadge(sr.state)"><t t-esc="this.getStateLabel(sr.state)"/></span>
+                                            <button t-if="sr.dispatch_id" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => { this.closeSimDrawer(); this.openTraceDrawer(sr.dispatch_id); }">Xem truy vết</button>
+                                        </div>
+                                    </div>
+                                    <div style="font-size:12px;color:#5c7084;margin-top:4px;">
+                                        Độ trễ: <b><t t-esc="sr.latency_ms || 0"/> ms</b>
+                                        <span t-if="sr.fallback_channel"> • Dự phòng qua: <b><t t-esc="this.getChannelLabel(sr.fallback_channel)"/></b></span>
+                                        <span t-if="sr.detail"> — <t t-esc="sr.detail"/></span>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== SLIDE-OVER 3: PRE-FLIGHT AUDIT DRAWER ==================== -->
+            <div t-if="this.state.preflightDrawerOpen" class="mkt-drawer-backdrop" t-on-click="() => this.closePreflightDrawer()">
+                <div class="mkt-drawer" t-on-click.stop="">
+                    <div class="mkt-drawer-header">
+                        <div>
+                            <h3 class="mkt-card-title">Kiểm tra Pre-Flight trước phát sóng</h3>
+                            <p class="mkt-card-sub" t-if="this.state.preflightReport">
+                                <t t-esc="this.state.preflightReport.campaign_name"/>
+                            </p>
+                        </div>
+                        <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.closePreflightDrawer()">Đóng</button>
+                    </div>
+                    <div class="mkt-drawer-body">
+                        <div t-if="this.state.preflightLoading" style="text-align:center;padding:36px;color:#5c7084;">Đang phân tích tệp khách hàng, biến mẫu, ví cước và trùng lịch...</div>
+                        <div t-if="!this.state.preflightLoading &amp;&amp; this.state.preflightReport" style="display:flex;flex-direction:column;gap:14px;">
+                            <div t-attf-class="mkt-notice {{ this.state.preflightReport.ok ? 'success' : 'error' }}" style="margin-bottom:0;">
+                                <strong t-if="this.state.preflightReport.ok">Đạt chuẩn Pre-Flight — Sẵn sàng phát hành chiến dịch</strong>
+                                <strong t-else="">Phát hiện <t t-esc="this.state.preflightReport.blockers.length"/> lỗi chặn cần khắc phục trước khi chạy</strong>
+                            </div>
+
+                            <div class="mkt-guard-grid">
+                                <div class="mkt-guard-box">
+                                    <div class="mkt-guard-num"><t t-esc="this.state.preflightReport.raw_total"/></div>
+                                    <div style="font-size:11.5px;color:#5c7084;">Tổng khớp phân khúc</div>
+                                </div>
+                                <div class="mkt-guard-box">
+                                    <div class="mkt-guard-num" style="color:#9c5b11;"><t t-esc="this.state.preflightReport.excluded_count"/></div>
+                                    <div style="font-size:11.5px;color:#5c7084;">Bị loại trừ chủ động</div>
+                                </div>
+                                <div class="mkt-guard-box">
+                                    <div class="mkt-guard-num" style="color:#166547;"><t t-esc="this.state.preflightReport.total_reachable"/></div>
+                                    <div style="font-size:11.5px;color:#5c7084;">Dự kiến gửi được thật</div>
+                                </div>
+                                <div class="mkt-guard-box">
+                                    <div class="mkt-guard-num" style="color:#2e5d88;"><t t-esc="this.formatCompactMoney(this.state.preflightReport.total_real_cost)"/></div>
+                                    <div style="font-size:11.5px;color:#5c7084;">Chi phí thực dự kiến</div>
+                                </div>
+                            </div>
+
+                            <div t-if="this.state.preflightReport.blockers.length" style="padding:12px 14px;background:#fdf2f2;border:1px solid #f4c7c3;border-radius:11px;font-size:12.5px;color:#a82520;">
+                                <strong>Lỗi chặn bắt buộc sửa:</strong>
+                                <t t-foreach="this.state.preflightReport.blockers" t-as="bl" t-key="bl_index">
+                                    <div style="margin-top:4px;">• <t t-esc="bl"/></div>
+                                </t>
+                            </div>
+
+                            <div t-if="this.state.preflightReport.warnings.length" style="padding:12px 14px;background:#fef5e7;border:1px solid #f4d399;border-radius:11px;font-size:12.5px;color:#9c5b11;">
+                                <strong>Cảnh báo tối ưu (Overlap 48h: <t t-esc="this.state.preflightReport.overlap_pct"/>%):</strong>
+                                <t t-foreach="this.state.preflightReport.warnings" t-as="wn" t-key="wn_index">
+                                    <div style="margin-top:4px;">• <t t-esc="wn"/></div>
+                                </t>
+                            </div>
+
+                            <div t-if="this.state.preflightReport.channels.length">
+                                <div class="mkt-label" style="margin-bottom:6px;">Phân rã khả năng tiếp cận theo từng kênh</div>
+                                <table class="mkt-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Kênh</th>
+                                            <th>Khử trùng</th>
+                                            <th>Gửi thật</th>
+                                            <th>DNC/Chặn</th>
+                                            <th>Tắt kênh</th>
+                                            <th>Thiếu ĐY</th>
+                                            <th>Mỏi tin</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="this.state.preflightReport.channels" t-as="ch" t-key="ch.channel">
+                                            <tr>
+                                                <td><strong><t t-esc="this.getChannelLabel(ch.channel)"/></strong></td>
+                                                <td><t t-esc="ch.deduped"/></td>
+                                                <td style="color:#166547;font-weight:700;"><t t-esc="ch.reachable"/></td>
+                                                <td><t t-esc="ch.suppressed"/></td>
+                                                <td><t t-esc="ch.channel_disabled"/></td>
+                                                <td><t t-esc="ch.no_consent"/></td>
+                                                <td><t t-esc="ch.fatigue"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <button class="mkt-btn-primary" style="width:100%;"
+                                    t-on-click="() => this.openPreflightCampaign()">
+                                Mở cấu hình Chiến dịch này
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== SLIDE-OVER 4: 5 B2B IT CAMPAIGN BLUEPRINTS ==================== -->
+            <div t-if="this.state.blueprintDrawerOpen" class="mkt-drawer-backdrop" t-on-click="() => this.closeBlueprintDrawer()">
+                <div class="mkt-drawer" t-on-click.stop="">
+                    <div class="mkt-drawer-header">
+                        <div>
+                            <h3 class="mkt-card-title">Thư viện 5 Kịch bản mẫu B2B IT</h3>
+                            <p class="mkt-card-sub">Khởi tạo trong 1 chạm đầy đủ Chiến dịch + Email/Telegram/In-App + Thẻ VIP + Công việc KPI</p>
+                        </div>
+                        <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.closeBlueprintDrawer()">Đóng</button>
+                    </div>
+                    <div class="mkt-drawer-body" style="display:flex;flex-direction:column;gap:11px;">
+                        <t t-foreach="(this.state.data &amp;&amp; this.state.data.blueprints) || []" t-as="bp" t-key="bp.key">
+                            <div class="mkt-list-item" style="cursor:default;">
+                                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                                    <div>
+                                        <div style="font-weight:700;font-size:14px;color:#162433;"><t t-esc="bp.title"/></div>
+                                        <div style="font-size:12.5px;color:#4b5f73;margin-top:4px;line-height:1.45;"><t t-esc="bp.desc"/></div>
+                                    </div>
+                                    <span class="mkt-badge mkt-badge-info">
+                                        <t t-esc="bp.category === 'transactional' ? 'Giao dịch' : 'Quảng bá'"/>
+                                    </span>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #ebf1f6;">
+                                    <span style="font-size:12px;color:#5c7084;">Ngân sách gợi ý: <strong><t t-esc="this.formatCompactMoney(bp.budget)"/></strong></span>
+                                    <button class="mkt-btn-primary mkt-btn-xs"
+                                            t-att-disabled="this.state.creatingBlueprint === bp.key"
+                                            t-on-click="() => this.createFromBlueprint(bp.key)">
+                                        <span t-if="this.state.creatingBlueprint === bp.key">Đang khởi tạo...</span>
+                                        <span t-else="">Khởi tạo ngay</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
             </div>
         </div>
     </t>

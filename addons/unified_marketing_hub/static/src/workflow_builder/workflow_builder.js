@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, proxy, useProps, onMounted } from "@odoo/owl";
+import { Component, proxy, useProps, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
 
@@ -18,11 +18,35 @@ export class MktWorkflowBuilder extends Component {
             detail: null,
             selectedNodeId: null,
             editingNode: null,
+            actionCfg: {
+                score_delta: 15,
+                interest_level: "high",
+                task_name: "",
+                deadline_days: 3,
+                priority: "2",
+                care_note: "",
+                webhook_url: "",
+            },
+            zoom: 1,
             dryRunSteps: [],
+            dryRunOk: true,
             notice: "",
+            noticeType: "info",
         });
         this.dragging = null;
-        onMounted(() => this.loadFlows());
+        this._boundWindowUp = () => this.onStageUp();
+        onMounted(() => {
+            window.addEventListener("mouseup", this._boundWindowUp);
+            this.loadFlows();
+        });
+        onWillUnmount(() => {
+            window.removeEventListener("mouseup", this._boundWindowUp);
+        });
+    }
+
+    setNotice(msg, type = "info") {
+        this.state.notice = msg;
+        this.state.noticeType = type;
     }
 
     async loadFlows() {
@@ -35,11 +59,11 @@ export class MktWorkflowBuilder extends Component {
                     await this.selectFlow(this.state.flows[0].id);
                 } else {
                     const cur = this.state.flows.find((x) => x.id === this.state.selectedFlowId);
-                    if (cur) {
-                        this.state.currentVersions = cur.versions || [];
-                    }
+                    if (cur) this.state.currentVersions = cur.versions || [];
                 }
             }
+        } catch (err) {
+            this.setNotice((err && err.message) || "Không thể tải danh sách kịch bản tự động.", "error");
         } finally {
             this.state.loading = false;
         }
@@ -92,6 +116,59 @@ export class MktWorkflowBuilder extends Component {
             parent_node_id: node.parent_node_id || "",
             content_id: node.content_id || "",
         };
+        let parsed = {};
+        try {
+            parsed = JSON.parse(node.action_config_json || "{}");
+        } catch (_e) {
+            parsed = {};
+        }
+        this.state.actionCfg = {
+            score_delta: parsed.score_delta !== undefined ? parsed.score_delta : (parsed.delta !== undefined ? parsed.delta : 15),
+            interest_level: parsed.interest_level || "high",
+            task_name: parsed.task_title || parsed.task_name || "",
+            deadline_days: parsed.deadline_days !== undefined ? parsed.deadline_days : 3,
+            priority: String(parsed.priority || "2"),
+            care_note: parsed.note || "",
+            webhook_url: parsed.url || "",
+        };
+    }
+
+    buildActionConfigJson() {
+        const at = this.state.editingNode ? this.state.editingNode.action_type : "";
+        const c = this.state.actionCfg;
+        if (at === "update_lead_score") {
+            return JSON.stringify({ score_delta: Number(c.score_delta || 0), interest_level: c.interest_level || "high" });
+        }
+        if (at === "create_task") {
+            return JSON.stringify({
+                task_title: c.task_name || "",
+                deadline_days: Number(c.deadline_days || 3),
+                priority: String(c.priority || "2"),
+            });
+        }
+        if (at === "create_care_activity") {
+            return JSON.stringify({ note: c.care_note || "" });
+        }
+        if (at === "webhook") {
+            return JSON.stringify({ url: (c.webhook_url || "").trim() });
+        }
+        return "{}";
+    }
+
+    zoomIn() {
+        this.state.zoom = Math.min(1.4, Number((this.state.zoom + 0.1).toFixed(2)));
+    }
+
+    zoomOut() {
+        this.state.zoom = Math.max(0.6, Number((this.state.zoom - 0.1).toFixed(2)));
+    }
+
+    zoomReset() {
+        this.state.zoom = 1;
+    }
+
+    getZoomPct() {
+        return Math.round((this.state.zoom || 1) * 100);
     }
 
     onNodeDown(ev, node) {
@@ -108,12 +185,20 @@ export class MktWorkflowBuilder extends Component {
 
     onStageMove(ev) {
         if (!this.dragging) return;
-        const dx = ev.clientX - this.dragging.startX;
-        const dy = ev.clientY - this.dragging.startY;
+        const scale = this.state.zoom || 1;
+        const dx = (ev.clientX - this.dragging.startX) / scale;
+        const dy = (ev.clientY - this.dragging.startY) / scale;
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
             this.dragging.moved = true;
-            this.dragging.node.pos_x = Math.max(20, this.dragging.origX + dx);
-            this.dragging.node.pos_y = Math.max(20, this.dragging.origY + dy);
+            const nx = Math.max(20, Math.round(this.dragging.origX + dx));
+            const ny = Math.max(20, Math.round(this.dragging.origY + dy));
+            this.dragging.node.pos_x = nx;
+            this.dragging.node.pos_y = ny;
+            // Đồng bộ ngay vào editingNode tránh bị giật về tọa độ cũ khi bấm Lưu
+            if (this.state.editingNode && this.state.editingNode.id === this.dragging.node.id) {
+                this.state.editingNode.pos_x = nx;
+                this.state.editingNode.pos_y = ny;
+            }
         }
     }
 
@@ -142,7 +227,7 @@ export class MktWorkflowBuilder extends Component {
         for (const n of this.state.detail.nodes) {
             if (!n.parent_node_id || !byId[n.parent_node_id]) continue;
             const p = byId[n.parent_node_id];
-            const x1 = p.pos_x + 245;
+            const x1 = p.pos_x + 252;
             const y1 = p.pos_y + 52;
             const x2 = n.pos_x;
             const y2 = n.pos_y + 52;
@@ -169,45 +254,55 @@ export class MktWorkflowBuilder extends Component {
                 trigger_type: count === 0 ? "begin" : "opened",
                 delay_value: count === 0 ? 0 : 24,
                 delay_unit: "hours",
-                action_type: "send_sms",
-                pos_x: 80 + (count % 3) * 320,
-                pos_y: 80 + Math.floor(count / 3) * 190,
+                action_type: "send_telegram",
+                pos_x: 70 + (count % 3) * 330,
+                pos_y: 70 + Math.floor(count / 3) * 195,
             },
         });
-        if (res.ok) {
+        if (res && res.ok) {
             this.state.selectedNodeId = res.node_id;
-            this.state.notice = "✅ Đã thêm Node mới vào phiên bản Draft.";
+            this.setNotice("Đã thêm bước mới vào phiên bản bản nháp.", "success");
             await this.loadDetail();
         } else {
-            this.state.notice = "⚠️ " + res.error;
+            this.setNotice((res && res.error) || "Không thể thêm bước mới.", "error");
         }
     }
 
     async saveSelectedNode() {
         if (!this.state.editingNode || !this.state.detail) return;
+        const payload = {
+            ...this.state.editingNode,
+            action_config_json: this.buildActionConfigJson(),
+        };
         const res = await rpc("/mkt_hub/workflow/save_node", {
             version_id: this.state.detail.version.id,
-            node_data: this.state.editingNode,
+            node_data: payload,
         });
-        this.state.notice = res.ok ? "✅ Đã lưu cấu hình Node." : "⚠️ " + res.error;
-        if (res.ok) await this.loadDetail();
+        if (res && res.ok) {
+            this.setNotice("Đã lưu cấu hình bước thành công.", "success");
+            await this.loadDetail();
+        } else {
+            this.setNotice((res && res.error) || "Không thể lưu bước này.", "error");
+        }
     }
 
     async deleteSelectedNode() {
         if (!this.state.selectedNodeId) return;
         const res = await rpc("/mkt_hub/workflow/delete_node", { node_id: this.state.selectedNodeId });
-        this.state.notice = res.ok ? "🗑️ Đã xóa Node khỏi phiên bản Draft." : "⚠️ " + res.error;
-        if (res.ok) {
+        if (res && res.ok) {
             this.state.selectedNodeId = null;
+            this.setNotice("Đã xóa bước khỏi bản nháp.", "info");
             await this.loadDetail();
+        } else {
+            this.setNotice((res && res.error) || "Không thể xóa bước này.", "error");
         }
     }
 
     async createNewVersion() {
         if (!this.state.selectedFlowId) return;
         const res = await rpc("/mkt_hub/workflow/new_version", { flow_id: this.state.selectedFlowId });
-        if (res.ok) {
-            this.state.notice = `✅ Đã nhân bản đồ thị sang Version v${res.version_number} (Draft) để chỉnh sửa an toàn mà không ảnh hưởng khách đang chạy!`;
+        if (res && res.ok) {
+            this.setNotice(`Đã tạo phiên bản bản nháp v${res.version_number} — bạn có thể chỉnh sửa tự do mà không ảnh hưởng khách đang chạy.`, "success");
             await this.loadFlows();
             this.state.selectedVersionId = res.version_id;
             await this.loadDetail();
@@ -220,9 +315,16 @@ export class MktWorkflowBuilder extends Component {
             version_id: this.state.selectedVersionId,
             action,
         });
-        this.state.notice = res.ok
-            ? (action === "activate" ? "🚀 Luồng đã được kích hoạt (phiên bản cũ chuyển sang Draining)." : "⏸ Đã tạm dừng luồng.")
-            : "⚠️ " + res.error;
+        if (res && res.ok) {
+            this.setNotice(
+                action === "activate"
+                    ? "Đã kích hoạt kịch bản — phiên bản cũ sẽ tự động hoàn tất cho các khách đang đi giữa chừng."
+                    : "Đã tạm dừng kịch bản tự động.",
+                "success"
+            );
+        } else {
+            this.setNotice((res && res.error) || "Thao tác không thành công.", "error");
+        }
         await this.loadFlows();
         await this.loadDetail();
     }
@@ -232,45 +334,67 @@ export class MktWorkflowBuilder extends Component {
             flow_id: this.state.selectedFlowId,
             version_id: this.state.selectedVersionId,
         });
-        if (res.ok) {
-            this.state.dryRunSteps = res.steps || [];
-            this.state.notice = `✅ Dry-Run thành công qua ${this.state.dryRunSteps.length} Node — Idempotency & Exit Criteria đều hợp lệ.`;
+        this.state.dryRunSteps = (res && res.steps) || [];
+        this.state.dryRunOk = Boolean(res && res.ok);
+        if (this.state.dryRunOk) {
+            this.setNotice(`Kiểm tra kịch bản đạt yêu cầu qua ${this.state.dryRunSteps.length} bước.`, "success");
+        } else {
+            this.setNotice("Phát hiện lỗi cấu hình trong kịch bản — xem chi tiết màu đỏ ở bên dưới.", "error");
         }
+    }
+
+    getFlowStateLabel(st) {
+        const m = { draft: "Bản nháp", running: "Đang chạy", paused: "Tạm dừng", archived: "Lưu trữ" };
+        return m[st] || st;
+    }
+
+    getVersionStateLabel(st) {
+        const m = { draft: "Bản nháp", active: "Đang chạy", draining: "Đang hoàn tất", retired: "Đã đóng" };
+        return m[st] || st;
+    }
+
+    formatDelay(val, unit) {
+        if (!val) return "Ngay lập tức";
+        const u = { minutes: "phút", hours: "giờ", days: "ngày" };
+        return `${val} ${u[unit] || unit}`;
     }
 
     getTriggerLabel(t) {
         const m = {
             begin: "Khởi đầu",
             opened: "Khi mở Email",
-            clicked: "Khi Click (Lọc Bot)",
-            not_opened: "Không mở (Timeout)",
+            clicked: "Khi nhấn liên kết",
+            not_opened: "Không mở sau chờ",
             replied: "Khi phản hồi",
-            shared_card: "Chia sẻ Card",
-            converted: "Đã mua hàng",
-            timeout: "Sau Delay",
+            shared_card: "Khi chia sẻ thẻ",
+            converted: "Khi đã mua hàng",
+            timeout: "Sau thời gian chờ",
         };
         return m[t] || t;
     }
 
     getActionLabel(a) {
         const m = {
-            send_email: "📧 Email",
-            send_sms: "💬 SMS/ZNS",
-            send_card: "🎴 Card",
-            social_post: "📣 Social",
-            update_lead_score: "⭐ Lead Score",
-            create_task: "✅ Task KPI",
-            create_care_activity: "🤝 Chăm sóc",
-            convert_lead: "🔄 Convert KH",
-            webhook: "🔗 Webhook",
+            send_email: "Gửi Email",
+            send_sms: "Gửi SMS / ZNS",
+            send_telegram: "Gửi Telegram",
+            send_in_app: "Thông báo In-App",
+            send_web_push: "Web Push",
+            send_card: "Gửi Thẻ VIP",
+            social_post: "Đăng bài Social",
+            update_lead_score: "Cộng điểm CRM",
+            create_task: "Tạo công việc KPI",
+            create_care_activity: "Ghi lịch chăm sóc",
+            convert_lead: "Chuyển thành KH",
+            webhook: "Gọi Webhook",
         };
         return m[a] || a;
     }
 
     getActionBadge(a) {
-        if (a === "send_email" || a === "send_card") return "mkt-badge mkt-badge-info";
-        if (a === "send_sms" || a === "create_task") return "mkt-badge mkt-badge-ok";
-        if (a === "update_lead_score" || a === "convert_lead") return "mkt-badge mkt-badge-warn";
+        if (["send_email", "send_card", "send_telegram", "send_web_push"].includes(a)) return "mkt-badge mkt-badge-info";
+        if (["send_sms", "send_in_app", "create_task"].includes(a)) return "mkt-badge mkt-badge-ok";
+        if (["update_lead_score", "convert_lead"].includes(a)) return "mkt-badge mkt-badge-warn";
         return "mkt-badge mkt-badge-muted";
     }
 }

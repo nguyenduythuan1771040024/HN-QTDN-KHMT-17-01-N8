@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from odoo import models, fields, api
 from odoo.exceptions import UserError, ValidationError
 from ..services.compliance_guard import adjust_for_quiet_hours, check_recipient_compliance
-from ..services.content_validator import is_safe_public_url, render_safe_template
+from ..services.content_validator import is_safe_public_url, render_safe_template, safe_urlopen
 from ..services.normalizer import build_dedup_key, normalize_email, normalize_phone_e164
 
 _logger = logging.getLogger(__name__)
@@ -301,9 +301,9 @@ class MktAutomationFlow(models.Model):
         running_flows = self.sudo().search([('state', '=', 'running')])
         running_flows.action_enroll_matching_records()
 
-        # 1. Đánh thức nhánh `not_opened` / `timeout` cho các participant đã hoàn tất node cha nhưng chưa mở
+        # 1. Đánh thức nhánh `not_opened` / `timeout` cho các participant của luồng ĐANG CHẠY
         Participant = self.env['mkt.participant'].sudo()
-        for part in Participant.search([('state', '=', 'running')]):
+        for part in Participant.search([('state', '=', 'running'), ('flow_id.state', '=', 'running')]):
             done_traces = part.trace_ids.filtered(lambda t: t.state == 'done' and t.executed_at)
             for dt_trace in done_traces:
                 timeout_children = part.flow_version_id.node_ids.filtered(
@@ -313,16 +313,16 @@ class MktAutomationFlow(models.Model):
                     due_at = dt_trace.executed_at + child._get_delay_timedelta()
                     if now < due_at:
                         continue
-                    # Nếu là nhánh not_opened -> chỉ kích hoạt nếu dispatch cha chưa có open/click thật
                     if child.trigger_type == 'not_opened' and dt_trace.dispatch_id:
                         if dt_trace.dispatch_id.state in ('opened', 'clicked', 'replied'):
                             continue
                     part._schedule_node(child, base_time=now, force_immediate=True)
 
-        # 2. Thực thi các trace đến hạn
+        # 2. Thực thi các trace đến hạn (CHỈ của luồng đang ở trạng thái running)
         due_traces = self.env['mkt.execution.trace'].sudo().search([
             ('state', '=', 'scheduled'),
             ('scheduled_at', '<=', now),
+            ('participant_id.flow_id.state', '=', 'running'),
         ], order='scheduled_at asc, id asc', limit=100)
         for trace in due_traces:
             trace.execute_step(now_utc=now)
@@ -394,13 +394,16 @@ class MktWorkflowNode(models.Model):
     action_type = fields.Selection([
         ('send_email', 'Gửi Email Marketing'),
         ('send_sms', 'Gửi SMS / Zalo ZNS'),
-        ('send_card', 'Render & Gửi Dynamic Marketing Card'),
-        ('social_post', 'Đăng Social Post'),
-        ('update_lead_score', 'Cập nhật Lead Score & Mức quan tâm CRM'),
-        ('create_task', 'Tự động tạo Công việc (Task KPI)'),
+        ('send_telegram', 'Gửi Telegram Bot'),
+        ('send_in_app', 'Gửi thông báo In-App'),
+        ('send_web_push', 'Gửi Web Push trình duyệt'),
+        ('send_card', 'Tạo & Gửi Thẻ Marketing cá nhân hóa'),
+        ('social_post', 'Đăng bài Social theo lịch'),
+        ('update_lead_score', 'Cập nhật điểm tương tác & Mức quan tâm'),
+        ('create_task', 'Tự động tạo Công việc KPI'),
         ('create_care_activity', 'Ghi Hoạt động Chăm sóc CRM'),
-        ('convert_lead', 'Tự động chuyển Lead → Khách hàng'),
-        ('webhook', 'Gọi Webhook ngoài (Chống SSRF)'),
+        ('convert_lead', 'Tự động chuyển Lead thành Khách hàng'),
+        ('webhook', 'Gửi Discord / Slack / Custom Webhook'),
     ], string='Hành động thực thi', required=True, default='send_email')
 
     content_id = fields.Many2one('mkt.content', string='Nội dung sử dụng')
@@ -415,18 +418,50 @@ class MktWorkflowNode(models.Model):
     pos_x = fields.Integer(string='Tọa độ X', default=80)
     pos_y = fields.Integer(string='Tọa độ Y', default=80)
 
+    @api.constrains('parent_node_id', 'flow_version_id')
+    def _check_parent_node_graph(self):
+        for rec in self:
+            if not rec.parent_node_id:
+                continue
+            if rec.parent_node_id.id == rec.id:
+                raise ValidationError('Bước không thể tự trỏ làm bước cha của chính nó!')
+            if rec.parent_node_id.flow_version_id.id != rec.flow_version_id.id:
+                raise ValidationError('Bước cha phải thuộc cùng phiên bản luồng!')
+            visited = {rec.id}
+            cur = rec.parent_node_id
+            while cur:
+                if cur.id in visited:
+                    raise ValidationError('Đồ thị kịch bản chứa chu trình vòng lặp (cycle) — vui lòng chọn lại bước cha!')
+                visited.add(cur.id)
+                cur = cur.parent_node_id
+
     def _check_version_unlocked(self):
         if self.env.context.get('install_mode') or self.env.context.get('allow_locked_clone'):
             return
         for rec in self:
             if rec.flow_version_id and rec.flow_version_id.state in ('active', 'draining', 'retired'):
                 raise UserError(
-                    f'Flow Versioning: Không thể sửa/xóa cấu trúc đồ thị trên phiên bản "{rec.flow_version_id.name}" '
-                    f'đang chạy/draining! Hãy bấm "Tạo phiên bản mới" để chỉnh sửa an toàn.'
+                    f'Phiên bản "{rec.flow_version_id.name}" đang chạy nên đã khóa chỉnh sửa cấu trúc. '
+                    f'Hãy bấm "Tạo bản nháp mới" để chỉnh sửa an toàn!'
                 )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.context.get('install_mode') and not self.env.context.get('allow_locked_clone'):
+            Ver = self.env['mkt.flow.version'].sudo()
+            for vals in vals_list:
+                vid = vals.get('flow_version_id')
+                if vid:
+                    ver = Ver.browse(int(vid))
+                    if ver.exists() and ver.state in ('active', 'draining', 'retired'):
+                        raise UserError(
+                            f'Phiên bản "{ver.name}" đang chạy nên không thể thêm bước mới. '
+                            f'Hãy bấm "Tạo bản nháp mới" trước khi chỉnh sửa!'
+                        )
+        return super().create(vals_list)
+
     def write(self, vals):
-        structural_fields = {'parent_node_id', 'trigger_type', 'delay_value', 'delay_unit', 'action_type', 'content_id', 'card_config_id', 'action_config_json'}
+        structural_fields = {'name', 'parent_node_id', 'trigger_type', 'delay_value', 'delay_unit', 'action_type', 'content_id', 'card_config_id', 'action_config_json'}
         if structural_fields.intersection(vals.keys()):
             self._check_version_unlocked()
         return super().write(vals)
@@ -697,23 +732,48 @@ class MktExecutionTrace(models.Model):
 
         self.write({'state': 'running'})
 
+        base_url = self.env['ir.config_parameter'].sudo().get_str('web.base.url', 'http://127.0.0.1:8069').rstrip('/')
+        portal_url = self.env['ir.config_parameter'].sudo().get_str('mkt.web_portal_url', 'http://localhost:3000').rstrip('/')
+
         try:
-            # --- Nhóm hành động phát hành kênh (Email / SMS / Card) ---
-            if node.action_type in ('send_email', 'send_sms', 'send_card'):
-                ch_type = 'sms' if node.action_type == 'send_sms' else 'email'
-                addr = info['phone'] if ch_type == 'sms' else info['email']
+            # --- Nhóm hành động phát hành kênh (Email / SMS / ZNS / Telegram / In-App / Web Push / Card) ---
+            if node.action_type in ('send_email', 'send_sms', 'send_telegram', 'send_in_app', 'send_web_push', 'send_card'):
+                content = node.content_id
+                if content and content.ai_generated and content.state != 'approved':
+                    self.write({'state': 'skipped', 'executed_at': now, 'result_note': f'Nội dung AI "{content.name}" chưa được duyệt.'})
+                    return False
+
+                if node.action_type == 'send_sms':
+                    ch_type = 'zalo_zns' if (content and content.channel_type == 'zalo_zns') else 'sms'
+                    addr = info['phone']
+                elif node.action_type == 'send_telegram':
+                    ch_type = 'telegram'
+                    addr = (getattr(part.customer_id, 'telegram_chat_id', '') or '').strip() if part.customer_id else ''
+                elif node.action_type in ('send_in_app', 'send_web_push'):
+                    ch_type = 'in_app' if node.action_type == 'send_in_app' else 'web_push'
+                    addr = f'{ch_type}:cust_{part.customer_id.id}' if part.customer_id else (info['email'] or info['phone'])
+                else:
+                    ch_type = 'email'
+                    addr = info['email']
+
                 if not addr:
                     self.write({'state': 'skipped', 'executed_at': now, 'result_note': f'Thiếu địa chỉ {ch_type} hợp lệ.'})
                     return False
 
+                camp_cat = flow.campaign_id.campaign_category or 'promotional'
                 allowed, ccode, cdetail = check_recipient_compliance(
-                    self.env, addr, ch_type, require_consent=bool(flow.campaign_id.require_consent), now_utc=now
+                    self.env, addr, ch_type,
+                    require_consent=bool(flow.campaign_id.require_consent),
+                    now_utc=now,
+                    customer=part.customer_id if part.customer_id else None,
+                    campaign_category=camp_cat,
+                    check_fatigue=True,
                 )
                 if not allowed:
                     self.write({'state': 'skipped', 'executed_at': now, 'result_note': f'[{ccode}] {cdetail}'})
                     return False
 
-                card_url = flow.campaign_id.fallback_url or 'http://localhost:3000'
+                card_url = flow.campaign_id.fallback_url or f'{portal_url}/products.html'
                 if node.action_type == 'send_card' or node.card_config_id:
                     card_cfg = node.card_config_id or self.env['mkt.card.config'].sudo().search(
                         [('campaign_id', '=', flow.campaign_id.id)], limit=1
@@ -725,7 +785,7 @@ class MktExecutionTrace(models.Model):
                             lead_id=part.lead_id.id if part.lead_id else False,
                             recipient_name=info['name'],
                         )
-                        card_url = f'/mkt/card/{inst.share_slug}'
+                        card_url = f'{base_url}/mkt/card/{inst.share_slug}'
 
                 dedup_key = build_dedup_key(f'flow:{flow.id}:v:{part.flow_version_id.id}:n:{node.id}', ch_type, addr)
                 Dispatch = self.env['mkt.dispatch.queue'].sudo()
@@ -734,14 +794,15 @@ class MktExecutionTrace(models.Model):
                     self.write({'state': 'done', 'executed_at': now, 'dispatch_id': existing_job.id, 'result_note': 'Đã có job idempotent.'})
                     return True
 
-                content = node.content_id
+                access_tok = Dispatch._make_access_token(dedup_key)
+                unsub_abs = f'{base_url}/mkt/preferences/{access_tok}'
                 ctx_vars = {
                     'name': info['name'],
                     'first_name': (info['name'].split()[-1] if info['name'] else ''),
                     'customer_name': info['name'],
                     'campaign_name': flow.campaign_id.name,
                     'card_url': card_url,
-                    'unsubscribe_url': f'/mkt/preferences/{dedup_key[:24]}',
+                    'unsubscribe_url': unsub_abs,
                 }
                 is_html = ch_type == 'email'
                 subj = render_safe_template(content.subject if content else node.name, ctx_vars, is_html=False)
@@ -749,14 +810,18 @@ class MktExecutionTrace(models.Model):
                 rendered_body = render_safe_template(raw_body, ctx_vars, is_html=is_html)
 
                 sched_utc = now
-                if ch_type == 'sms':
-                    sched_utc, _ = adjust_for_quiet_hours(now)
+                if camp_cat == 'promotional' and ch_type in ('sms', 'zalo_zns', 'telegram', 'web_push'):
+                    q_start = (getattr(part.customer_id, 'mkt_quiet_hours_start', '') or '22:00') if part.customer_id else '22:00'
+                    q_end = (getattr(part.customer_id, 'mkt_quiet_hours_end', '') or '07:00') if part.customer_id else '07:00'
+                    sched_utc, _ = adjust_for_quiet_hours(now, start_hhmm=q_start, end_hhmm=q_end)
 
+                ch_acc = content.channel_account_id if (content and content.channel_account_id) else self.env['mkt.channel.account'].sudo().search([('channel_type', '=', ch_type), ('active', '=', True)], limit=1)
                 job = Dispatch.create({
                     'campaign_id': flow.campaign_id.id,
                     'content_id': content.id if content else False,
-                    'channel_account_id': content.channel_account_id.id if (content and content.channel_account_id) else False,
+                    'channel_account_id': ch_acc.id if ch_acc else False,
                     'channel_type': ch_type,
+                    'priority': 'high' if action_cfg.get('priority') == 'high' else 'standard',
                     'participant_id': part.id,
                     'trace_id': self.id,
                     'customer_id': part.customer_id.id if part.customer_id else False,
@@ -764,31 +829,44 @@ class MktExecutionTrace(models.Model):
                     'recipient_name': info['name'] or 'Anh/Chị',
                     'normalized_address': addr,
                     'dedup_key': dedup_key,
+                    'access_token': access_tok,
                     'rendered_subject': subj,
                     'rendered_body': rendered_body,
-                    'unsubscribe_url': ctx_vars['unsubscribe_url'],
+                    'unsubscribe_url': unsub_abs,
                     'scheduled_at': sched_utc,
-                    'estimated_cost': content.sms_estimated_unit_cost if (content and ch_type == 'sms') else 15.0,
+                    'estimated_cost': content.sms_estimated_unit_cost if (content and ch_type in ('sms', 'zalo_zns')) else (15.0 if ch_type == 'email' else 0.0),
                     'state': 'queued',
                 })
-                self.write({'state': 'done', 'executed_at': now, 'dispatch_id': job.id, 'result_note': f'Đã đẩy vào Outbox (#{job.id}).'})
+                self.write({'state': 'done', 'executed_at': now, 'dispatch_id': job.id, 'result_note': f'Đã đẩy vào hàng đợi gửi (#{job.id}).'})
 
-            # --- Cập nhật Lead Score / Mức quan tâm (có cờ skip_mkt_automation chống Infinite Loop!) ---
+            # --- Đăng bài Social Post ---
+            elif node.action_type == 'social_post':
+                pubs = self.env['mkt.social.publication'].sudo().search([
+                    ('content_id', '=', node.content_id.id),
+                    ('state', 'in', ('draft', 'scheduled')),
+                ]) if node.content_id else self.env['mkt.social.publication'].sudo().browse()
+                if pubs:
+                    pubs.action_publish_single_channel()
+                    self.write({'state': 'done', 'executed_at': now, 'result_note': f'Đã phát hành {len(pubs)} bài Social.'})
+                else:
+                    self.write({'state': 'skipped', 'executed_at': now, 'result_note': 'Không có bài đăng Social nào đang chờ.'})
+
+            # --- Cập nhật Lead Score / Mức quan tâm (đồng bộ cả 2 chuẩn khóa delta & score_delta) ---
             elif node.action_type == 'update_lead_score':
-                delta = int(action_cfg.get('score_delta', 15))
+                raw_delta = action_cfg.get('score_delta') if action_cfg.get('score_delta') is not None else action_cfg.get('delta', 15)
+                delta = int(raw_delta or 15)
                 write_vals = {'lead_score': (rec.lead_score or 0) + delta}
                 if rec._name == 'khach_hang.potential_customer' and action_cfg.get('interest_level'):
                     write_vals['interest_level'] = action_cfg['interest_level']
                 rec.with_context(skip_mkt_automation=True).sudo().write(write_vals)
                 self.write({'state': 'done', 'executed_at': now, 'result_note': f'Đã cập nhật Lead Score (+{delta}) với cờ skip_mkt_automation.'})
 
-            # --- Tạo Task KPI liên kết task_management ---
+            # --- Tạo Task KPI liên kết task_management (đồng bộ cả task_title & task_name) ---
             elif node.action_type == 'create_task':
                 Task = self.env['task.management.task'].sudo()
-                # Tái sử dụng thuật toán cân bằng tải nhân sự từ task_management
                 OrderModel = self.env['khach_hang.order'].sudo()
                 nv = OrderModel._find_available_nhan_vien() if hasattr(OrderModel, '_find_available_nhan_vien') else False
-                title = action_cfg.get('task_title') or f'[Marketing] Chăm sóc: {info["name"]}'
+                title = (action_cfg.get('task_title') or action_cfg.get('task_name') or '').strip() or f'[Marketing] Chăm sóc: {info["name"]}'
                 Task.with_context(skip_mkt_automation=True).create({
                     'name': title,
                     'description': f'<p>Tự động tạo từ Automation <b>{flow.name}</b> — Bước: {node.name}.</p>',
@@ -821,7 +899,7 @@ class MktExecutionTrace(models.Model):
                     part.lead_id.with_context(skip_mkt_automation=True).sudo().action_convert_to_customer()
                 self.write({'state': 'done', 'executed_at': now, 'result_note': 'Đã chuyển đổi Lead thành Khách hàng chính thức.'})
 
-            # --- Gọi Webhook ngoài có kiểm soát SSRF ---
+            # --- Gọi Webhook ngoài (Discord / Slack / Custom) có kiểm soát SSRF ---
             elif node.action_type == 'webhook':
                 url = (action_cfg.get('url') or '').strip()
                 if not is_safe_public_url(url):
@@ -829,7 +907,7 @@ class MktExecutionTrace(models.Model):
                     return False
                 payload = json.dumps({'flow': flow.name, 'node': node.name, 'recipient': info['name']}).encode('utf-8')
                 req = urllib.request.Request(url, data=payload, headers={'Content-Type': 'application/json'}, method='POST')
-                with urllib.request.urlopen(req, timeout=10) as resp:
+                with safe_urlopen(req, timeout=10) as resp:
                     self.write({'state': 'done', 'executed_at': now, 'result_note': f'Webhook HTTP {resp.status}'})
 
             else:
@@ -842,10 +920,13 @@ class MktExecutionTrace(models.Model):
             for child in direct_children:
                 part._schedule_node(child, base_time=now)
 
-            # Nếu không còn node con nào nữa -> đánh dấu participant hoàn thành
-            has_any_children = bool(part.flow_version_id.node_ids.filtered(lambda n: n.parent_node_id.id == node.id))
-            has_pending = bool(part.trace_ids.filtered(lambda t: t.state == 'scheduled'))
-            if not has_any_children and not has_pending and part.state == 'running':
+            # Chỉ đánh dấu hoàn thành khi KHÔNG còn bước con chưa chạy hoặc nhánh song song đang chờ
+            executed_node_ids = set(part.trace_ids.filtered(lambda t: t.state in ('done', 'skipped', 'cancelled', 'failed')).mapped('node_id').ids)
+            has_pending = bool(part.trace_ids.filtered(lambda t: t.state in ('scheduled', 'running')))
+            has_waiting_children = bool(part.flow_version_id.node_ids.filtered(
+                lambda n: n.parent_node_id.id in executed_node_ids and n.id not in executed_node_ids
+            ))
+            if not has_pending and not has_waiting_children and part.state == 'running':
                 part.write({'state': 'completed'})
 
             return True

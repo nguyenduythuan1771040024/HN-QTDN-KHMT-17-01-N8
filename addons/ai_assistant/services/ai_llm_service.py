@@ -147,32 +147,69 @@ class AiLlmService(models.AbstractModel):
                         'disambiguation': {
                             'status': 'ambiguous',
                             'query': cand,
+                            'original_prompt': prompt_text,
                             'reasons': resolved_global.get('reasons', []),
                             'counts': resolved_global.get('counts', {}),
+                            'options': resolved_global.get('options', []),
                         },
                     },
                 }
 
         return analysis, resolved_global, None
 
+    def _get_pending_disambiguation(self, session):
+        """Kiểm tra nếu tin nhắn gần nhất của trợ lý đang chờ người dùng làm rõ thực thể mơ hồ."""
+        if not session or not session.message_ids:
+            return None
+        msgs = list(session.message_ids[-4:])
+        for msg in reversed(msgs):
+            if msg.role == 'assistant':
+                try:
+                    data = json.loads(msg.structured_json or '{}')
+                except Exception:
+                    return None
+                dis = data.get('disambiguation')
+                if isinstance(dis, dict) and dis.get('status') == 'ambiguous':
+                    return dis
+                return None
+        return None
+
     @api.model
     def chat(self, session, prompt_text, image_b64=None, image_filename=None, screen_context=None):
         guard = self.env['ai.security.guard']
         guard.check_kill_switch_and_rate_limit()
 
+        # Kiểm tra hội thoại nhiều lượt (Multi-turn Disambiguation): nếu lượt trước bot đang hỏi làm rõ
+        pending_dis = None if image_b64 else self._get_pending_disambiguation(session)
+        effective_prompt = prompt_text or ''
+        if pending_dis and effective_prompt.strip():
+            raw_follow = effective_prompt.strip()
+            # Nếu người dùng trả lời ngắn gọn (tên đầy đủ / phòng ban / CCCD), ghép ngữ cảnh lượt trước
+            if len(raw_follow.split()) <= 8 and not any(k in raw_follow.lower() for k in ('thống kê', 'báo cáo', 'tồn kho', 'chiến dịch', 'doanh thu')):
+                orig_q = pending_dis.get('query') or ''
+                orig_prompt = pending_dis.get('original_prompt') or ''
+                if orig_q and orig_prompt and orig_q.lower() in orig_prompt.lower():
+                    effective_prompt = re.sub(re.escape(orig_q), raw_follow, orig_prompt, count=1, flags=re.IGNORECASE)
+                else:
+                    effective_prompt = f'Xem thông tin chi tiết của {raw_follow}'
+
         # Lớp 1: Chặn câu hỏi ngoài lề ERP tại chỗ (tốn 0 request API)
-        blocked_reply = guard.check_erp_domain_gate(prompt_text, has_image=bool(image_b64))
+        blocked_reply = guard.check_erp_domain_gate(
+            effective_prompt,
+            has_image=bool(image_b64),
+            allow_disambiguation_followup=bool(pending_dis),
+        )
         if blocked_reply:
             return {'reply': blocked_reply, 'payload': {}}
 
         # Lớp 1.5: Chốt chặn Anti-Ambiguity (chống trả lời bừa khi tên chung chung/trùng nhiều người hoặc trùng chéo KH)
         analysis, resolved, disambig_response = (None, None, None)
         if not image_b64:
-            analysis, resolved, disambig_response = self._check_ambiguity_pregate(prompt_text)
+            analysis, resolved, disambig_response = self._check_ambiguity_pregate(effective_prompt)
             if disambig_response:
                 guard.log_event(
-                    'chat',
-                    summary=f'[Disambiguation] Yêu cầu làm rõ thực thể mơ hồ "{analysis.get("candidate_name", "")}": {(prompt_text or "")[:80]}',
+                    'tool',
+                    summary=f'[Disambiguation] Yêu cầu làm rõ thực thể mơ hồ "{analysis.get("candidate_name", "")}": {effective_prompt[:80]}',
                     status='ok',
                     tokens_used=0,
                 )
@@ -180,7 +217,7 @@ class AiLlmService(models.AbstractModel):
 
         # Lớp 2: Kiểm tra Cache 10 phút (chỉ khi không có ảnh OCR)
         if not image_b64:
-            cached = guard.get_cached_response(prompt_text, screen_context=screen_context)
+            cached = guard.get_cached_response(effective_prompt, screen_context=screen_context)
             if cached:
                 return cached
 
@@ -192,8 +229,8 @@ class AiLlmService(models.AbstractModel):
         if not cfg.get('api_key'):
             if image_b64:
                 raise UserError('Tính năng OCR ảnh cần cấu hình API Key LLM hỗ trợ Vision (Cài đặt → Trợ lý AI & OCR).')
-            res = self._local_erp_fallback(prompt_text, 'Chưa cấu hình API Key ngoài', analysis=analysis, resolved=resolved)
-            guard.log_event('chat', summary=f'[Local ORM] {(prompt_text or "")[:100]}', tokens_used=0)
+            res = self._local_erp_fallback(effective_prompt, 'Chưa cấu hình API Key ngoài', analysis=analysis, resolved=resolved)
+            guard.log_event('tool', summary=f'[Local ORM] {effective_prompt[:100]}', tokens_used=0)
             return res
 
         tool_registry = self.env['ai.tool.registry']
@@ -254,11 +291,14 @@ class AiLlmService(models.AbstractModel):
                         fn_args = {}
                     result = tool_registry.execute_tool(fn_name, fn_args, side_effects)
                     # Nếu tool trả về ambiguous/must_clarify, ép dừng ngay và trả thông điệp làm rõ chuẩn
-                    if isinstance(result, dict) and result.get('must_clarify') and result.get('clarification_markdown'):
-                        final_reply = result['clarification_markdown']
+                    clar_text = result.get('clarification_markdown') or result.get('summary_text') if isinstance(result, dict) else ''
+                    if isinstance(result, dict) and result.get('must_clarify') and clar_text:
+                        final_reply = clar_text
                         side_effects['disambiguation'] = {
                             'status': 'ambiguous',
+                            'original_prompt': effective_prompt,
                             'counts': result.get('counts', {}),
+                            'options': result.get('options', []),
                         }
                         break
                     messages.append({'role': 'tool', 'tool_call_id': tc['id'], 'content': json.dumps(result, ensure_ascii=False)})
@@ -267,13 +307,13 @@ class AiLlmService(models.AbstractModel):
         except UserError as ue:
             if image_b64:
                 raise
-            res = self._local_erp_fallback(prompt_text, str(ue)[:100], analysis=analysis, resolved=resolved)
-            guard.log_event('chat', summary=f'[Local Fallback] {(prompt_text or "")[:100]}', tokens_used=0)
+            res = self._local_erp_fallback(effective_prompt, str(ue)[:100], analysis=analysis, resolved=resolved)
+            guard.log_event('tool', summary=f'[Local Fallback] {effective_prompt[:100]}', tokens_used=0)
             return res
 
-        guard.log_event('ocr' if image_b64 else 'chat', summary=(prompt_text or 'OCR')[:120], tokens_used=total_tokens)
+        guard.log_event('ocr' if image_b64 else 'chat', summary=(effective_prompt or 'OCR')[:120], tokens_used=total_tokens)
         if not image_b64 and final_reply:
-            guard.save_cached_response(prompt_text, final_reply, side_effects, screen_context=screen_context)
+            guard.save_cached_response(effective_prompt, final_reply, side_effects, screen_context=screen_context)
 
         return {'reply': final_reply or 'Đã xử lý xong yêu cầu.', 'payload': side_effects}
 
@@ -350,6 +390,20 @@ class AiLlmService(models.AbstractModel):
                 'payload': side_effects,
             }
 
+        if exact_ids.get('doc_code'):
+            code = exact_ids['doc_code']
+            data = reg.execute_tool('query_documents', {'keyword': code, 'limit': 10}, side_effects)
+            rows = "\n".join([f"| {d['loai']} | {d['so_hieu_van_ban']} | {d['ten_van_ban']} | {d['ngay']} | {d['trang_thai']} |" for d in data.get('sample', [])])
+            tbl = f"| Phân loại | Số hiệu | Tên văn bản | Ngày | Trạng thái |\n|---|---|---|---|---|\n{rows}" if rows else f"Không tìm thấy văn bản mã `{code}`."
+            return {'reply': f"### Tra cứu Văn bản `{code}`\n\n{tbl}", 'payload': side_effects}
+
+        if exact_ids.get('email') or exact_ids.get('phone'):
+            id_val = exact_ids.get('email') or exact_ids.get('phone')
+            res_id = resolver.resolve_entity(id_val)
+            if res_id.get('status') == 'unique':
+                resolved = res_id
+                cand = id_val
+
         # 1. Nếu câu hỏi nhắc tên đối tượng cụ thể đã phân giải duy nhất (UNIQUE) hoặc không tìm thấy (NOT FOUND)
         if cand and resolved is not None:
             if resolved.get('status') == 'not_found' and not any(k in txt for k in ('bảo hành', 'thanh toán', 'giờ làm việc', 'triển khai', 'hotline', 'liên hệ')):
@@ -361,12 +415,12 @@ class AiLlmService(models.AbstractModel):
                 rtype = resolved.get('resolved_type')
                 rec = resolved.get('resolved_record') or {}
                 if rtype == 'employees':
-                    cccd = rec.get('ma_dinh_danh', '')
-                    task_data = reg.execute_tool('query_tasks_and_kpi', {'employee_keyword': cccd}, {})
-                    order_data = reg.execute_tool('query_orders_and_revenue', {'salesperson_keyword': cccd}, {})
+                    emp_lookup = rec.get('ho_va_ten', '') or rec.get('ma_dinh_danh', '')
+                    task_data = reg.execute_tool('query_tasks_and_kpi', {'employee_keyword': emp_lookup}, side_effects)
+                    order_data = reg.execute_tool('query_orders_and_revenue', {'salesperson_keyword': emp_lookup}, side_effects)
                     return {
                         'reply': (
-                            f"### Thông tin & Hiệu suất Nhân viên — {rec['ho_va_ten']} (`{cccd}`)\n\n"
+                            f"### Thông tin & Hiệu suất Nhân viên — {rec['ho_va_ten']} (`{rec.get('ma_dinh_danh', '')}`)\n\n"
                             f"- **Phòng ban:** {rec['don_vi']} | **Chức vụ:** {rec['chuc_vu']} | **Trạng thái:** {rec['trang_thai']}\n"
                             f"- **Ngày sinh:** {rec['ngay_sinh']} | **Quê quán:** {rec['que_quan']}\n"
                             f"- **Liên hệ (DLP):** Email `{rec['email']}` | SĐT `{rec['so_dien_thoai']}`\n"
@@ -391,6 +445,16 @@ class AiLlmService(models.AbstractModel):
                         ),
                         'payload': side_effects,
                     }
+                if rtype == 'leads':
+                    return {
+                        'reply': (
+                            f"### Hồ sơ Khách hàng Tiềm năng (Lead) — {rec['name']}\n\n"
+                            f"- **Liên hệ (DLP):** `{rec.get('contact_info') or 'N/A'}`\n"
+                            f"- **Nguồn:** {rec.get('source') or 'N/A'} | **Mức quan tâm:** `{rec.get('interest_level') or 'N/A'}`\n\n"
+                            f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
+                        ),
+                        'payload': side_effects,
+                    }
                 if rtype == 'products':
                     return {
                         'reply': (
@@ -398,6 +462,28 @@ class AiLlmService(models.AbstractModel):
                             f"- **Danh mục:** {rec.get('category') or 'Khác'}\n"
                             f"- **Giá bán:** {rec.get('price', 0):,.0f} ₫\n"
                             f"- **Tồn kho hiện tại:** {rec.get('stock_quantity', 0)}\n\n"
+                            f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
+                        ),
+                        'payload': side_effects,
+                    }
+                if rtype == 'campaigns':
+                    data = reg.execute_tool('query_marketing_campaigns', {'code': rec.get('code', '')}, side_effects)
+                    c = (data.get('campaigns') or [{}])[0]
+                    return {
+                        'reply': (
+                            f"### Chiến dịch Marketing `{rec.get('code')}` — {rec.get('name')}\n\n"
+                            f"- **Trạng thái:** `{c.get('state', rec.get('state'))}` | **Lead:** {c.get('leads', 0)}\n"
+                            f"- **Doanh thu quy kết:** {c.get('revenue', 0):,.0f} ₫ | **ROI:** {c.get('roi_pct', 0):.1f}%\n\n"
+                            f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
+                        ),
+                        'payload': side_effects,
+                    }
+                if rtype == 'documents':
+                    return {
+                        'reply': (
+                            f"### Thông tin Văn bản `{rec.get('so_hieu')}`\n\n"
+                            f"- **Tên văn bản:** {rec.get('ten_van_ban')}\n"
+                            f"- **Phân loại:** {'Văn bản đến' if rec.get('model') == 'van_ban_den' else 'Văn bản đi'}\n\n"
                             f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
                         ),
                         'payload': side_effects,
@@ -431,7 +517,8 @@ class AiLlmService(models.AbstractModel):
                 'payload': side_effects,
             }
 
-        if any(k in txt for k in ('marketing', 'chiến dịch', 'chien dich', 'campaign', 'roi', 'utm', 'sms', 'zns', 'social', 'automation', 'card')):
+        has_roi_word = bool(re.search(r'\broi\b', txt)) and 'rời bỏ' not in txt and 'roi bo' not in txt_ascii
+        if has_roi_word or any(k in txt for k in ('marketing', 'chiến dịch', 'chien dich', 'campaign', 'utm', 'sms', 'zns', 'social', 'automation', 'card', 'telegram', 'web push')):
             data = reg.execute_tool('query_marketing_campaigns', {}, side_effects)
             rows = "\n".join([
                 f"| {c['code']} | {c['name']} | {c['state']} | {c['leads']} | {c['revenue']:,.0f} ₫ | {c['roi_pct']:.1f}% |"
@@ -494,8 +581,10 @@ class AiLlmService(models.AbstractModel):
                 'payload': side_effects,
             }
 
-        # 4. Kho tri thức RAG (Chính sách, bảo hành, thanh toán, giờ làm việc, liên hệ)
-        if any(k in txt or k in txt_ascii for k in ('bảo hành', 'bao hanh', 'giờ làm việc', 'gio lam viec', 'phương thức thanh toán', 'thanh toán', 'thanh toan', 'triển khai', 'trien khai', 'hotline', 'liên hệ', 'lien he', 'hướng dẫn đặt hàng')):
+        # 4. Kho tri thức RAG (Chính sách, bảo hành, phương thức thanh toán, giờ làm việc, liên hệ)
+        # Không chặn các câu hỏi nghiệp vụ hóa đơn/công nợ chưa thanh toán
+        is_invoice_query = any(k in txt or k in txt_ascii for k in ('hóa đơn', 'hoa don', 'công nợ', 'cong no', 'chưa thanh toán', 'chua thanh toan'))
+        if not is_invoice_query and any(k in txt or k in txt_ascii for k in ('bảo hành', 'bao hanh', 'giờ làm việc', 'gio lam viec', 'phương thức thanh toán', 'phuong thuc thanh toan', 'thanh toán', 'thanh toan', 'triển khai', 'trien khai', 'hotline', 'liên hệ', 'lien he', 'hướng dẫn đặt hàng')):
             kb_data = reg.execute_tool('search_knowledge_base', {'query': raw, 'limit': 3}, side_effects)
             docs = kb_data.get('documents') or []
             if docs:
@@ -543,14 +632,15 @@ class AiLlmService(models.AbstractModel):
                 'payload': side_effects,
             }
 
-        # 7. Sản phẩm & Tồn kho
+        # 7. Sản phẩm & Tồn kho (không khớp nhầm "đánh giá khách hàng" sang "giá ")
+        is_feedback_query = any(k in txt or k in txt_ascii for k in ('đánh giá', 'danh gia', 'phản hồi', 'phan hoi', 'churn', 'rời bỏ', 'roi bo'))
         if any(k in txt or k in txt_ascii for k in ('tồn kho thấp', 'ton kho thap', 'cảnh báo tồn kho', 'canh bao ton kho', 'sắp hết hàng', 'sap het hang')):
             data = reg.execute_tool('get_low_stock_alerts', {}, side_effects)
             rows = "\n".join([f"| {p['name']} | {p['stock']} | {p['threshold']} | {p['price']:,.0f} ₫ |" for p in data.get('products', [])[:10]])
             table = f"| Sản phẩm | Tồn kho | Ngưỡng | Giá bán |\n|---|---:|---:|---:|\n{rows}" if rows else "Tồn kho hiện ổn định."
             return {'reply': f"### Cảnh báo Tồn kho thấp ({data.get('low_stock_count', 0)} SP)\n\n{table}", 'payload': side_effects}
 
-        if any(k in txt or k in txt_ascii for k in ('sản phẩm', 'san pham', 'tồn kho', 'ton kho', 'bảng giá', 'bang gia', 'giá ', 'gói ')):
+        if not is_feedback_query and any(k in txt or k in txt_ascii for k in ('sản phẩm', 'san pham', 'tồn kho', 'ton kho', 'bảng giá', 'bang gia', 'giá bán', 'gia ban', 'giá ', 'gói ')):
             p_args = {}
             price_m = re.search(r'dưới\s*([\d]+(?:[.,][\d]+)?)\s*(triệu|tr|nghìn|k)?', txt)
             if price_m:
@@ -649,10 +739,42 @@ class AiLlmService(models.AbstractModel):
                 emp_args['tuoi_min'] = int(age_min.group(1))
             if age_max:
                 emp_args['tuoi_max'] = int(age_max.group(1))
-            # Nhận diện tỉnh/thành quê quán phổ biến
-            for prov in ('Hà Nội', 'Hải Phòng', 'Đà Nẵng', 'TP. Hồ Chí Minh', 'Cần Thơ', 'Nam Định', 'Thái Bình', 'Hải Dương', 'Bắc Ninh', 'Quảng Ninh', 'Thanh Hóa', 'Nghệ An', 'Hà Tĩnh', 'Huế', 'Bình Dương', 'Đồng Nai'):
-                if prov.lower() in txt or strip_accents(prov) in txt_ascii:
-                    emp_args['que_quan'] = prov
+            # Nhận diện đủ 30 tỉnh/thành quê quán phổ biến + alias HCM
+            prov_aliases = [
+                ('TP. Hồ Chí Minh', ('tp. hồ chí minh', 'tp hồ chí minh', 'hồ chí minh', 'ho chi minh', 'tphcm', 'hcm')),
+                ('Hà Nội', ('hà nội', 'ha noi')),
+                ('Hải Phòng', ('hải phòng', 'hai phong')),
+                ('Đà Nẵng', ('đà nẵng', 'da nang')),
+                ('Cần Thơ', ('cần thơ', 'can tho')),
+                ('Nam Định', ('nam định', 'nam dinh')),
+                ('Thái Bình', ('thái bình', 'thai binh')),
+                ('Hải Dương', ('hải dương', 'hai duong')),
+                ('Bắc Ninh', ('bắc ninh', 'bac ninh')),
+                ('Quảng Ninh', ('quảng ninh', 'quang ninh')),
+                ('Thanh Hóa', ('thanh hóa', 'thanh hoa')),
+                ('Nghệ An', ('nghệ an', 'nghe an')),
+                ('Hà Tĩnh', ('hà tĩnh', 'ha tinh')),
+                ('Thừa Thiên Huế', ('thừa thiên huế', 'huế', 'hue')),
+                ('Bình Dương', ('bình dương', 'binh duong')),
+                ('Đồng Nai', ('đồng nai', 'dong nai')),
+                ('Vĩnh Phúc', ('vĩnh phúc', 'vinh phuc')),
+                ('Phú Thọ', ('phú thọ', 'phu tho')),
+                ('Ninh Bình', ('ninh bình', 'ninh binh')),
+                ('Hưng Yên', ('hưng yên', 'hung yen')),
+                ('Bắc Giang', ('bắc giang', 'bac giang')),
+                ('Thái Nguyên', ('thái nguyên', 'thai nguyen')),
+                ('Quảng Nam', ('quảng nam', 'quang nam')),
+                ('Hà Nam', ('hà nam', 'ha nam')),
+                ('Khánh Hòa', ('khánh hòa', 'khanh hoa')),
+                ('Lâm Đồng', ('lâm đồng', 'lam dong')),
+                ('Lào Cai', ('lào cai', 'lao cai')),
+                ('Lạng Sơn', ('lạng sơn', 'lang son')),
+                ('Đắk Lắk', ('đắk lắk', 'dak lak')),
+                ('Bà Rịa - Vũng Tàu', ('vũng tàu', 'vung tau', 'bà rịa', 'ba ria')),
+            ]
+            for canonical, aliases in prov_aliases:
+                if any(a in txt or a in txt_ascii for a in aliases):
+                    emp_args['que_quan'] = canonical
                     break
 
             data = reg.execute_tool('query_employees', emp_args, side_effects)

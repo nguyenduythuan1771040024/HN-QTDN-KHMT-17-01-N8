@@ -55,3 +55,8 @@ package.json
 /venv_15_01/
 /odoo-wsl.conf
 /.odoo-wsl.lock
+.env
+.env.*
+*.env.local
+.mkt.env.local
+local_secrets.*

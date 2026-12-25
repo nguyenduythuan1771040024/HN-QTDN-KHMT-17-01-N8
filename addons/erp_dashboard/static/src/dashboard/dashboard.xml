@@ -32,7 +32,7 @@
 
                 <!-- Quick Launch Dock -->
                 <div class="erp-quick-dock">
-                    <button class="erp-dock-item" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Unified Marketing Hub')">
+                    <button t-if="!this.state.data || this.state.data.has_marketing_hub" class="erp-dock-item" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Tổng quan Marketing')">
                         <span class="erp-dock-icon bg-emerald"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
                         <span>Marketing Hub</span>
                     </button>
@@ -159,7 +159,7 @@
                         </div>
                     </div>
 
-                    <div class="erp-kpi-card" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Unified Marketing Hub')">
+                    <div t-if="this.state.data.has_marketing_hub" class="erp-kpi-card" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Tổng quan Marketing')">
                         <div class="erp-kpi-head">
                             <span class="erp-kpi-label">Marketing Hub (ROI)</span>
                             <span class="erp-kpi-ico ico-emerald"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
@@ -168,8 +168,24 @@
                             <t t-esc="this.formatCompactMoney(this.state.data.mkt_revenue)"/>
                         </div>
                         <div class="erp-kpi-foot">
-                            <span class="erp-chip chip-indigo"><t t-esc="this.state.data.mkt_running"/>/<t t-esc="this.state.data.mkt_campaigns"/> CD chạy</span>
-                            <span class="erp-muted-sm"><t t-esc="this.state.data.mkt_leads"/> Lead</span>
+                            <span class="erp-chip chip-indigo"><t t-esc="this.state.data.mkt_running"/>/<t t-esc="this.state.data.mkt_campaigns"/> chiến dịch</span>
+                            <span class="erp-muted-sm"><t t-esc="this.state.data.mkt_leads"/> tiềm năng</span>
+                        </div>
+                    </div>
+
+                    <div t-if="this.state.data.has_marketing_hub" class="erp-kpi-card" t-on-click="() => this.openList('mkt.dlq', 'Tin gửi lỗi cần xử lý')">
+                        <div class="erp-kpi-head">
+                            <span class="erp-kpi-label">Vận Hành &amp; Cảnh Báo</span>
+                            <span class="erp-kpi-ico ico-amber"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                        </div>
+                        <div t-attf-class="erp-kpi-value {{ (this.state.data.mkt_dlq_open + this.state.data.mkt_pending_approval + this.state.data.mkt_unhealthy_channels) > 0 ? 'text-amber' : 'text-emerald' }}">
+                            <t t-esc="this.state.data.mkt_dlq_open + this.state.data.mkt_pending_approval + this.state.data.mkt_unhealthy_channels"/> <span class="erp-kpi-denom">mục</span>
+                        </div>
+                        <div class="erp-kpi-foot">
+                            <span t-if="this.state.data.mkt_dlq_open > 0" class="erp-chip chip-danger"><t t-esc="this.state.data.mkt_dlq_open"/> tin lỗi</span>
+                            <span t-elif="this.state.data.mkt_pending_approval > 0" class="erp-chip chip-warn"><t t-esc="this.state.data.mkt_pending_approval"/> chờ duyệt NS</span>
+                            <span t-else="" class="erp-chip chip-success">6 kênh ổn định</span>
+                            <span class="erp-muted-sm" t-if="this.state.data.mkt_unhealthy_channels > 0"><t t-esc="this.state.data.mkt_unhealthy_channels"/> kênh lỗi</span>
                         </div>
                     </div>
                 </section>
@@ -348,8 +364,23 @@
                         </div>
                     </div>
 
-                    <!-- Right Column: Tasks + Low Stock -->
+                    <!-- Right Column: AI Summary + Tasks + Low Stock -->
                     <div class="erp-side-stack">
+                        <!-- Daily AI Executive Brief (F10) -->
+                        <div t-if="this.state.data.ai_summary" class="erp-card">
+                            <div class="erp-card-head" style="margin-bottom:10px;">
+                                <div>
+                                    <h3 class="erp-card-title">Bản tin Điều hành hằng ngày</h3>
+                                    <p class="erp-card-sub">Tổng hợp tự động ngày <t t-esc="this.state.data.ai_summary.date"/></p>
+                                </div>
+                                <button class="erp-link-btn" t-on-click="() => this.openList('chatbot.ai.summary', 'Tổng hợp Điều hành AI')">
+                                    <span>Chi tiết</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                </button>
+                            </div>
+                            <div class="erp-ai-brief"><t t-esc="this.state.data.ai_summary.text"/></div>
+                        </div>
+
                         <!-- Urgent Tasks -->
                         <div class="erp-card">
                             <div class="erp-card-head">

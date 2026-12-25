@@ -539,12 +539,13 @@ class AiToolRegistry(models.AbstractModel):
         })
 
         if 'task.management.task' in self.env:
-            for t in self.env['task.management.task'].search([('nhan_vien_id', '!=', False)]):
+            task_dom = [('nhan_vien_id', '!=', False)]
+            if target_emp_ids is not None:
+                task_dom.append(('nhan_vien_id', 'in', list(target_emp_ids)))
+            elif dept_emp_ids is not None:
+                task_dom.append(('nhan_vien_id', 'in', list(dept_emp_ids)))
+            for t in self.env['task.management.task'].search(task_dom):
                 eid = t.nhan_vien_id.id
-                if dept_emp_ids is not None and eid not in dept_emp_ids:
-                    continue
-                if target_emp_ids is not None and eid not in target_emp_ids:
-                    continue
                 p = perf[eid]
                 p['tasks_total'] += 1
                 if t.state == 'done':
@@ -554,12 +555,13 @@ class AiToolRegistry(models.AbstractModel):
                 p['progress_sum'] += float(t.progress or 0)
 
         if 'khach_hang.order' in self.env:
-            for o in self.env['khach_hang.order'].search([('salesperson_id', '!=', False), ('state', '!=', 'cancel')]):
+            ord_dom = [('salesperson_id', '!=', False), ('state', '!=', 'cancel')]
+            if target_emp_ids is not None:
+                ord_dom.append(('salesperson_id', 'in', list(target_emp_ids)))
+            elif dept_emp_ids is not None:
+                ord_dom.append(('salesperson_id', 'in', list(dept_emp_ids)))
+            for o in self.env['khach_hang.order'].search(ord_dom):
                 eid = o.salesperson_id.id
-                if dept_emp_ids is not None and eid not in dept_emp_ids:
-                    continue
-                if target_emp_ids is not None and eid not in target_emp_ids:
-                    continue
                 p = perf[eid]
                 p['orders_count'] += 1
                 if o.state == 'done':
@@ -714,10 +716,12 @@ class AiToolRegistry(models.AbstractModel):
             rows.sort(key=lambda r: (-r['total_spent'], -r['order_count']))
 
         leads = []
+        total_leads = 0
         if include_leads and 'khach_hang.potential_customer' in self.env:
             all_leads = self.env['khach_hang.potential_customer'].search([])
             if kw:
                 all_leads = all_leads.filtered(lambda l: match_phrase_tokens(l.name, kw) > 0)
+            total_leads = len(all_leads)
             for l in all_leads[:limit]:
                 leads.append(guard.redact_record_dict({
                     'id': l.id,
@@ -747,7 +751,7 @@ class AiToolRegistry(models.AbstractModel):
         out = {
             'total_customers': len(rows),
             'customers': rows[:limit],
-            'total_leads': len(leads),
+            'total_leads': total_leads,
             'leads': leads,
         }
         if disambig:
@@ -791,11 +795,16 @@ class AiToolRegistry(models.AbstractModel):
             'description': (p.description or '')[:160],
         } for p in prods[:limit]]
 
-        if items:
+        if prods:
+            max_exp = self.env['ai.security.guard'].get_export_limit()
             side_effects['export'] = self.env['ai.export.cache'].create_export(
                 'Danh_muc_san_pham_ton_kho',
                 ['Sản phẩm', 'Danh mục', 'Giá bán (VNĐ)', 'Tồn kho', 'Ngưỡng cảnh báo', 'Cảnh báo thấp'],
-                [[i['name'], i['category'], i['price'], i['stock_quantity'], i['stock_alert_threshold'], 'Có' if i['is_low_stock'] else 'Không'] for i in items],
+                [[
+                    p.name, p.category_id.name if p.category_id else 'Khác',
+                    p.price or 0.0, p.stock_quantity or 0, p.stock_alert_threshold or 0,
+                    'Có' if p.is_low_stock else 'Không',
+                ] for p in prods[:max_exp]],
             )
         return {
             'total_products': len(prods),
@@ -931,8 +940,8 @@ class AiToolRegistry(models.AbstractModel):
         orders = Order.search(domain)
         state_labels = {'draft': 'Nháp', 'confirmed': 'Đã xác nhận', 'shipping': 'Đang giao', 'done': 'Hoàn thành', 'cancel': 'Đã hủy'}
         by_state = {v: 0 for v in state_labels.values()}
-        by_salesperson = defaultdict(lambda: {'orders': 0, 'revenue': 0.0, 'cccd': ''})
-        by_customer = defaultdict(lambda: {'orders': 0, 'revenue': 0.0})
+        by_salesperson = defaultdict(lambda: {'salesperson': '', 'orders': 0, 'revenue': 0.0, 'cccd': ''})
+        by_customer = defaultdict(lambda: {'customer': '', 'orders': 0, 'revenue': 0.0})
         total_rev = 0.0
         export_rows = []
         order_samples = []
@@ -945,12 +954,14 @@ class AiToolRegistry(models.AbstractModel):
             if o.state != 'cancel':
                 total_rev += amt
                 if o.salesperson_id:
-                    sp = by_salesperson[o.salesperson_id.ho_va_ten]
+                    sp = by_salesperson[o.salesperson_id.id]
+                    sp['salesperson'] = o.salesperson_id.ho_va_ten or ''
                     sp['orders'] += 1
                     sp['revenue'] += amt
                     sp['cccd'] = o.salesperson_id.ma_dinh_danh or ''
                 if o.customer_id:
-                    cs = by_customer[o.customer_id.name]
+                    cs = by_customer[o.customer_id.id]
+                    cs['customer'] = o.customer_id.name or ''
                     cs['orders'] += 1
                     cs['revenue'] += amt
             dt_str = o.date_order.strftime('%d/%m/%Y') if o.date_order else ''
@@ -965,17 +976,17 @@ class AiToolRegistry(models.AbstractModel):
                 })
             export_rows.append([o.name, dt_str, o.customer_id.name or '', o.salesperson_id.ho_va_ten or '', amt, lbl])
 
-        inv_dom = [('order_id', 'in', orders.ids)] if (cust_kw or sp_kw or args.get('order_code')) else []
+        inv_dom = [('order_id', 'in', orders.ids)] if (cust_kw or sp_kw or args.get('order_code') or args.get('state')) else []
         paid_amt = sum(Invoice.search(inv_dom + [('state', '=', 'paid')]).mapped('amount_total'))
         unpaid_amt = sum(Invoice.search(inv_dom + [('state', 'in', ('unpaid', 'overdue'))]).mapped('amount_total'))
         overdue_inv_cnt = Invoice.search_count(inv_dom + [('state', '=', 'overdue')])
 
         top_sp = sorted(
-            [{'salesperson': k, 'cccd': v['cccd'], 'orders': v['orders'], 'revenue': v['revenue']} for k, v in by_salesperson.items()],
+            [{'salesperson': v['salesperson'], 'cccd': v['cccd'], 'orders': v['orders'], 'revenue': v['revenue']} for v in by_salesperson.values()],
             key=lambda x: -x['revenue'],
         )[:8]
         top_cust = sorted(
-            [{'customer': k, 'orders': v['orders'], 'revenue': v['revenue']} for k, v in by_customer.items()],
+            [{'customer': v['customer'], 'orders': v['orders'], 'revenue': v['revenue']} for v in by_customer.values()],
             key=lambda x: -x['revenue'],
         )[:8]
 

@@ -191,6 +191,46 @@
             margin-top: -5px;
             align-self: flex-start;
         }
+        .msg-rate-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .msg-rate-btn {
+            border: 1px solid #d5e2ef;
+            background: #f8fbfe;
+            color: #475569;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .msg-rate-btn.active {
+            border-color: #2e5d88;
+            background: #eaf3fb;
+            color: #1c466e;
+            font-weight: 600;
+        }
+        .rate-bar {
+            padding: 8px 16px;
+            background: #f8fbfe;
+            border-top: 1px solid #e5ecf3;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #475569;
+        }
+        .star-btn {
+            background: none;
+            border: none;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 2px;
+        }
+        .star-btn.filled { color: #d99b26; }
     </style>
 </head>
 <body>
@@ -218,6 +258,17 @@
             <button onclick="sendSuggestion('Hướng dẫn đặt hàng và liên hệ tư vấn')">Liên hệ tư vấn</button>
         </div>
 
+        <div class="rate-bar" id="convRateBar">
+            <span id="convRateLabel">Đánh giá cuộc hỗ trợ:</span>
+            <div>
+                <button class="star-btn" data-star="1" onclick="rateConv(1)">★</button>
+                <button class="star-btn" data-star="2" onclick="rateConv(2)">★</button>
+                <button class="star-btn" data-star="3" onclick="rateConv(3)">★</button>
+                <button class="star-btn" data-star="4" onclick="rateConv(4)">★</button>
+                <button class="star-btn" data-star="5" onclick="rateConv(5)">★</button>
+            </div>
+        </div>
+
         <div class="chat-input">
             <input type="text" id="msgInput" placeholder="Nhập câu hỏi của bạn..."
                    onkeypress="if(event.key==='Enter') sendMessage()">
@@ -232,15 +283,59 @@
     <script>
         const SESSION_ID = 'web_' + Date.now();
         const API_URL = '/chatbot/api/chat/v2';
+        let CONVERSATION_ID = null;
 
-        function addMessage(text, type) {
+        function addMessage(text, type, messageId) {
             const container = document.getElementById('chatMessages');
             const div = document.createElement('div');
             div.className = 'message ' + type;
-            div.textContent = text;
+            const bodySpan = document.createElement('div');
+            bodySpan.textContent = text;
+            div.appendChild(bodySpan);
+            if (type === 'bot' && messageId) {
+                const row = document.createElement('div');
+                row.className = 'msg-rate-row';
+                row.innerHTML =
+                    `<button type="button" class="msg-rate-btn" onclick="rateMsg(${Number(messageId)}, 'up', this)">Hữu ích</button>` +
+                    `<button type="button" class="msg-rate-btn" onclick="rateMsg(${Number(messageId)}, 'down', this)">Chưa đúng</button>`;
+                div.appendChild(row);
+            }
             container.appendChild(div);
             container.scrollTop = container.scrollHeight;
             return div;
+        }
+
+        async function rateMsg(messageId, rating, btn) {
+            try {
+                const resp = await fetch('/chatbot/api/rate-message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { message_id: messageId, rating, session_id: SESSION_ID } })
+                });
+                const data = await resp.json();
+                if (data.result && data.result.success) {
+                    btn.parentElement.querySelectorAll('.msg-rate-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                }
+            } catch (e) {}
+        }
+
+        async function rateConv(stars) {
+            if (!CONVERSATION_ID) return;
+            try {
+                const resp = await fetch('/chatbot/api/rate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { conversation_id: CONVERSATION_ID, rating: String(stars), session_id: SESSION_ID } })
+                });
+                const data = await resp.json();
+                if (data.result && data.result.success) {
+                    document.querySelectorAll('#convRateBar .star-btn').forEach(b => {
+                        b.classList.toggle('filled', Number(b.dataset.star) <= stars);
+                    });
+                    document.getElementById('convRateLabel').textContent = `Cảm ơn bạn đã đánh giá ${stars}/5 sao!`;
+                }
+            } catch (e) {}
         }
 
         function addTyping() {
@@ -291,7 +386,9 @@
                 removeTyping();
 
                 if (data.result && data.result.success) {
-                    addMessage(data.result.response, 'bot');
+                    CONVERSATION_ID = data.result.conversation_id;
+                    addMessage(data.result.response, 'bot', data.result.message_id);
+                    if (CONVERSATION_ID) document.getElementById('convRateBar').style.display = 'flex';
                     if (data.result.metadata && data.result.metadata.response_time) {
                         addResponseTime(data.result.metadata.response_time);
                     }

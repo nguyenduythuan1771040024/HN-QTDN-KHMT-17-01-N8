@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Dynamic & Static Segmentation Engine với chuẩn hóa E.164/Email và khử trùng đa nguồn."""
+"""Dynamic, No-Code Visual & Static Segmentation Engine với chuẩn hóa E.164/Email và 11 Preset B2B IT."""
 import ast
+from datetime import datetime, timedelta
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
 from ..services.normalizer import normalize_email, normalize_phone_e164
@@ -8,7 +9,7 @@ from ..services.normalizer import normalize_email, normalize_phone_e164
 
 class MktSegment(models.Model):
     _name = 'mkt.segment'
-    _description = 'Phân Khúc Khách Hàng (Dynamic / Static CDP)'
+    _description = 'Phân Khúc Khách Hàng (No-Code / Dynamic / Static CDP)'
     _inherit = ['mail.thread']
     _order = 'name'
 
@@ -23,20 +24,59 @@ class MktSegment(models.Model):
     ], string='Nguồn dữ liệu đích', required=True, default='khach_hang.customer', tracking=True)
 
     is_dynamic = fields.Boolean(string='Phân khúc động (Tự cập nhật theo bộ lọc)', default=True)
+    use_visual_filters = fields.Boolean(
+        string='Dùng bộ lọc trực quan (Không cần viết code)',
+        default=False,
+        help='Bật để lọc khách hàng bằng các ô chọn đơn giản thay vì cú pháp Odoo Domain.',
+    )
     domain_filter = fields.Text(
-        string='Bộ lọc động (Odoo Domain)',
+        string='Bộ lọc nâng cao (Odoo Domain)',
         default='[]',
         help="VD: [('churn_risk_label', '=', 'high')] hoặc [('interest_level', '=', 'high')]",
     )
     preset_rule = fields.Selection([
-        ('custom', 'Tùy chỉnh theo Domain / Danh sách tĩnh'),
+        ('custom', 'Tùy chỉnh (Bộ lọc trực quan / Domain / Tĩnh)'),
         ('all_customers', 'Toàn bộ Khách hàng CRM'),
-        ('churn_high', 'Khách hàng có nguy cơ rời bỏ cao/trung bình (Churn Win-back)'),
+        ('churn_high', 'Khách hàng nguy cơ rời bỏ cao/trung bình (Win-back)'),
         ('vip_customers', 'Khách hàng VIP (≥ 1 đơn hàng)'),
+        ('unpaid_invoice_customers', 'Khách hàng có Hóa đơn chưa thanh toán / quá hạn'),
+        ('dormant_60d', 'Khách hàng ngủ đông (> 60 ngày chưa có đơn mới)'),
+        ('upsell_candidates', 'Khách hàng mua gói đơn lẻ (Cơ hội Upsell ERP)'),
+        ('telegram_connected', 'Khách hàng đã kết nối Telegram Bot'),
         ('hot_leads', 'Lead tiềm năng mức quan tâm Cao'),
+        ('stale_hot_leads', 'Lead nóng > 3 ngày chưa có chăm sóc mới'),
         ('all_leads', 'Toàn bộ Khách hàng tiềm năng (Lead)'),
         ('all_unified', 'Toàn bộ Khách hàng + Lead hợp nhất'),
-    ], string='Mẫu phân khúc nhanh', default='custom')
+    ], string='Mẫu phân khúc nhanh B2B IT', default='custom')
+
+    # Bộ lọc trực quan No-Code (dành cho Chuyên viên Marketing)
+    filter_churn_risk = fields.Selection([
+        ('any', 'Tất cả mức rủi ro'),
+        ('high', 'Nguy cơ rời bỏ Cao'),
+        ('medium', 'Nguy cơ rời bỏ Trung bình'),
+        ('low', 'Ổn định (Thấp)'),
+    ], string='Mức rủi ro rời bỏ', default='any')
+    filter_min_orders = fields.Integer(string='Số đơn hàng tối thiểu (>=)', default=0)
+    filter_min_lead_score = fields.Integer(string='Điểm tương tác tối thiểu (>=)', default=0)
+    filter_dormant_days = fields.Integer(string='Chưa mua hàng tối thiểu (số ngày)', default=0)
+    filter_lead_interest = fields.Selection([
+        ('any', 'Tất cả mức quan tâm'),
+        ('high', 'Quan tâm Cao'),
+        ('medium', 'Quan tâm Trung bình'),
+        ('low', 'Quan tâm Thấp'),
+    ], string='Mức quan tâm Lead', default='any')
+    filter_lead_source = fields.Selection([
+        ('any', 'Tất cả nguồn Lead'),
+        ('advertising', 'Quảng cáo / Marketing'),
+        ('referral', 'Giới thiệu'),
+        ('self_search', 'Tự tìm kiếm'),
+    ], string='Nguồn Lead', default='any')
+    filter_require_channel = fields.Selection([
+        ('any', 'Không giới hạn kênh'),
+        ('email', 'Bắt buộc có Email hợp lệ'),
+        ('phone', 'Bắt buộc có SĐT hợp lệ'),
+        ('telegram', 'Bắt buộc có Telegram Chat ID'),
+    ], string='Điều kiện kênh liên hệ', default='any')
 
     static_customer_ids = fields.Many2many(
         'khach_hang.customer', 'mkt_segment_customer_rel', 'segment_id', 'customer_id',
@@ -55,10 +95,10 @@ class MktSegment(models.Model):
     valid_phone_count = fields.Integer(string='SĐT E.164 hợp lệ (đã khử trùng)', compute='_compute_member_stats')
     active = fields.Boolean(default=True)
 
-    @api.constrains('domain_filter')
+    @api.constrains('domain_filter', 'is_dynamic', 'use_visual_filters')
     def _check_domain_filter(self):
         for rec in self:
-            if rec.is_dynamic and rec.domain_filter:
+            if rec.is_dynamic and not rec.use_visual_filters and rec.domain_filter:
                 try:
                     parsed = ast.literal_eval(rec.domain_filter.strip())
                     if not isinstance(parsed, list):
@@ -78,22 +118,53 @@ class MktSegment(models.Model):
         except Exception:
             return []
 
-    def get_matched_records(self):
-        """
-        Trả về danh sách ứng viên thống nhất từ 1 hoặc cả 2 model CRM.
-        Mỗi phần tử là dict: {
-            'model': 'khach_hang.customer' | 'khach_hang.potential_customer',
-            'record': recordset(1),
-            'customer_id': int|False,
-            'lead_id': int|False,
-            'name': str,
-            'email': normalized_email,
-            'phone': normalized_e164,
-        }
-        """
+    def _filter_visual(self):
+        """Chạy bộ lọc trực quan No-Code cho Khách hàng và/hoặc Lead mà không cần viết Python Domain."""
         self.ensure_one()
         Customer = self.env['khach_hang.customer'].sudo()
         Lead = self.env['khach_hang.potential_customer'].sudo()
+        Order = self.env['khach_hang.order'].sudo()
+        customers = Customer.browse()
+        leads = Lead.browse()
+
+        if self.target_model in ('khach_hang.customer', 'both'):
+            c_dom = []
+            if self.filter_churn_risk and self.filter_churn_risk != 'any':
+                c_dom.append(('churn_risk_label', '=', self.filter_churn_risk))
+            if self.filter_min_orders and self.filter_min_orders > 0:
+                c_dom.append(('order_count', '>=', self.filter_min_orders))
+            if self.filter_min_lead_score and self.filter_min_lead_score > 0:
+                c_dom.append(('lead_score', '>=', self.filter_min_lead_score))
+            if self.filter_require_channel == 'telegram':
+                c_dom.append(('telegram_chat_id', '!=', False))
+            customers = Customer.search(c_dom)
+            if self.filter_dormant_days and self.filter_dormant_days > 0:
+                cutoff = datetime.utcnow() - timedelta(days=int(self.filter_dormant_days))
+                active_cust_ids = set(Order.search([
+                    ('state', '!=', 'cancel'),
+                    ('date_order', '>=', cutoff),
+                ]).mapped('customer_id').ids)
+                customers = customers.filtered(lambda c: c.id not in active_cust_ids)
+
+        if self.target_model in ('khach_hang.potential_customer', 'both'):
+            l_dom = []
+            if self.filter_lead_interest and self.filter_lead_interest != 'any':
+                l_dom.append(('interest_level', '=', self.filter_lead_interest))
+            if self.filter_lead_source and self.filter_lead_source != 'any':
+                l_dom.append(('source', '=', self.filter_lead_source))
+            if self.filter_min_lead_score and self.filter_min_lead_score > 0:
+                l_dom.append(('lead_score', '>=', self.filter_min_lead_score))
+            leads = Lead.search(l_dom)
+
+        return customers, leads
+
+    def get_matched_records(self):
+        """Trả về danh sách ứng viên thống nhất từ 1 hoặc cả 2 model CRM."""
+        self.ensure_one()
+        Customer = self.env['khach_hang.customer'].sudo()
+        Lead = self.env['khach_hang.potential_customer'].sudo()
+        Order = self.env['khach_hang.order'].sudo()
+        Invoice = self.env['khach_hang.invoice'].sudo()
 
         customers = Customer.browse()
         leads = Lead.browse()
@@ -104,26 +175,60 @@ class MktSegment(models.Model):
             customers = Customer.search([('churn_risk_label', 'in', ('high', 'medium'))])
         elif self.preset_rule == 'vip_customers':
             customers = Customer.search([('order_count', '>=', 1)])
+        elif self.preset_rule == 'unpaid_invoice_customers':
+            unpaid_cids = Invoice.search([('state', 'in', ('unpaid', 'overdue'))]).mapped('customer_id').ids
+            customers = Customer.browse(list(set(unpaid_cids)))
+        elif self.preset_rule == 'dormant_60d':
+            cutoff = datetime.utcnow() - timedelta(days=60)
+            active_cids = set(Order.search([('state', '!=', 'cancel'), ('date_order', '>=', cutoff)]).mapped('customer_id').ids)
+            customers = Customer.search([]).filtered(lambda c: c.id not in active_cids)
+        elif self.preset_rule == 'upsell_candidates':
+            customers = Customer.search([('order_count', '=', 1)])
+        elif self.preset_rule == 'telegram_connected':
+            customers = Customer.search([('telegram_chat_id', '!=', False), ('mkt_enable_telegram', '=', True)])
         elif self.preset_rule == 'hot_leads':
             leads = Lead.search([('interest_level', '=', 'high')])
+        elif self.preset_rule == 'stale_hot_leads':
+            cutoff_3d = datetime.utcnow() - timedelta(days=3)
+            leads = Lead.search([('interest_level', '=', 'high'), ('write_date', '<=', cutoff_3d)])
         elif self.preset_rule == 'all_leads':
             leads = Lead.search([])
         elif self.preset_rule == 'all_unified':
             customers = Customer.search([])
             leads = Lead.search([])
         else:
-            if self.is_dynamic:
+            if self.use_visual_filters:
+                customers, leads = self._filter_visual()
+            elif self.is_dynamic:
                 dom = self._parse_domain()
-                if self.target_model in ('khach_hang.customer', 'both'):
+                if self.target_model == 'khach_hang.customer':
                     try:
-                        customers = Customer.search(dom if self.target_model == 'khach_hang.customer' else [])
-                    except Exception:
+                        customers = Customer.search(dom)
+                    except Exception as e:
+                        raise ValidationError(f'Bộ lọc Domain của phân khúc "{self.name}" không hợp lệ cho Khách hàng: {e}')
+                elif self.target_model == 'khach_hang.potential_customer':
+                    try:
+                        leads = Lead.search(dom)
+                    except Exception as e:
+                        raise ValidationError(f'Bộ lọc Domain của phân khúc "{self.name}" không hợp lệ cho Lead: {e}')
+                else:
+                    if not dom:
                         customers = Customer.search([])
-                if self.target_model in ('khach_hang.potential_customer', 'both'):
-                    try:
-                        leads = Lead.search(dom if self.target_model == 'khach_hang.potential_customer' else [])
-                    except Exception:
                         leads = Lead.search([])
+                    else:
+                        matched_any = False
+                        try:
+                            customers = Customer.search(dom)
+                            matched_any = True
+                        except Exception:
+                            customers = Customer.browse()
+                        try:
+                            leads = Lead.search(dom)
+                            matched_any = True
+                        except Exception:
+                            leads = Lead.browse()
+                        if not matched_any:
+                            raise ValidationError(f'Bộ lọc Domain của phân khúc "{self.name}" không khớp trường nào của Khách hàng hay Lead.')
             else:
                 if self.target_model in ('khach_hang.customer', 'both'):
                     customers = self.static_customer_ids
@@ -131,20 +236,37 @@ class MktSegment(models.Model):
                     leads = self.static_lead_ids
 
         items = []
+        req_ch = self.filter_require_channel if (self.preset_rule == 'custom' and self.use_visual_filters) else 'any'
         for c in customers:
+            em = normalize_email(c.email)
+            ph = normalize_phone_e164(c.phone)
+            tg = (getattr(c, 'telegram_chat_id', '') or '').strip()
+            if req_ch == 'email' and not em:
+                continue
+            if req_ch == 'phone' and not ph:
+                continue
+            if req_ch == 'telegram' and not tg:
+                continue
             items.append({
                 'model': 'khach_hang.customer',
                 'record': c,
                 'customer_id': c.id,
                 'lead_id': False,
                 'name': c.name or '',
-                'email': normalize_email(c.email),
-                'phone': normalize_phone_e164(c.phone),
+                'email': em,
+                'phone': ph,
+                'telegram_chat_id': tg,
             })
         for l in leads:
             contact = (l.contact_info or '').strip()
             email_val = normalize_email(l.email_normalized or (contact if '@' in contact else ''))
             phone_val = normalize_phone_e164(l.phone_e164 or (contact if contact and '@' not in contact else ''))
+            if req_ch == 'email' and not email_val:
+                continue
+            if req_ch == 'phone' and not phone_val:
+                continue
+            if req_ch == 'telegram':
+                continue
             items.append({
                 'model': 'khach_hang.potential_customer',
                 'record': l,
@@ -153,10 +275,16 @@ class MktSegment(models.Model):
                 'name': l.name or '',
                 'email': email_val,
                 'phone': phone_val,
+                'telegram_chat_id': '',
             })
         return items
 
-    @api.depends('target_model', 'is_dynamic', 'domain_filter', 'preset_rule', 'static_customer_ids', 'static_lead_ids')
+    @api.depends(
+        'target_model', 'is_dynamic', 'use_visual_filters', 'domain_filter', 'preset_rule',
+        'static_customer_ids', 'static_lead_ids', 'filter_churn_risk', 'filter_min_orders',
+        'filter_min_lead_score', 'filter_dormant_days', 'filter_lead_interest',
+        'filter_lead_source', 'filter_require_channel',
+    )
     def _compute_member_stats(self):
         for rec in self:
             try:
@@ -172,12 +300,13 @@ class MktSegment(models.Model):
         items = self.get_matched_records()
         emails = len({i['email'] for i in items if i['email']})
         phones = len({i['phone'] for i in items if i['phone']})
+        tgs = len({i['telegram_chat_id'] for i in items if i.get('telegram_chat_id')})
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': f'Phân khúc: {self.name}',
-                'message': f'Khớp {len(items)} hồ sơ | {emails} Email hợp lệ (đã khử trùng) | {phones} SĐT E.164 hợp lệ.',
+                'message': f'Khớp {len(items)} hồ sơ | {emails} Email | {phones} SĐT E.164 | {tgs} Telegram hợp lệ.',
                 'type': 'info',
                 'sticky': False,
             },

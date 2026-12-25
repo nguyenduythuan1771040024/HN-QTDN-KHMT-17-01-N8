@@ -1,4 +1,5 @@
 from . import mkt_channel
+from . import mkt_notification_channels
 from . import mkt_compliance
 from . import mkt_segment
 from . import mkt_campaign

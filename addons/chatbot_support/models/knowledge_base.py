@@ -153,7 +153,7 @@ class ChatbotKnowledgeBase(models.Model):
 
     def write(self, vals):
         result = super().write(vals)
-        if ('content' in vals or 'content_plain' in vals) and not self.env.context.get('install_mode'):
+        if any(k in vals for k in ('name', 'keywords', 'content', 'content_plain')) and not self.env.context.get('install_mode'):
             self._generate_embedding_silent()
         return result
 
@@ -284,8 +284,15 @@ class ChatbotKnowledgeBase(models.Model):
                 bigram_hits = len(q_bigrams_ascii & tc['bigrams_as']) * 0.7
             lex_raw += bigram_hits * 2.2
 
-            coverage = (matched_terms / max(len(set(q_exact)), 1)) if q_exact else 0.0
-            lex_norm = min(1.0, (lex_raw / max_possible_lex) * 0.75 + coverage * 0.35 + (0.04 * int(d.priority or 0))) if (matched_terms > 0 or bigram_hits > 0) else 0.0
+            # Chống thổi phồng điểm khi câu hỏi nhiều từ nhưng chỉ trúng duy nhất 1 từ chung chung trong thân bài
+            # (VD: "Nam nào làm tốt nhất?" trúng mỗi chữ "Nam" trong "Đại Nam" / "Nam Từ Liêm")
+            unique_q_len = len(set(q_exact))
+            title_or_kw_hit = any((w in tc['name_exact'] or w in tc['kw_exact']) for w in set(q_exact))
+            if unique_q_len >= 2 and matched_terms <= 1 and bigram_hits == 0 and not title_or_kw_hit:
+                lex_norm = 0.0
+            else:
+                coverage = (matched_terms / max(unique_q_len, 1)) if q_exact else 0.0
+                lex_norm = min(1.0, (lex_raw / max_possible_lex) * 0.75 + coverage * 0.35 + (0.04 * int(d.priority or 0))) if (matched_terms > 0 or bigram_hits > 0) else 0.0
 
             sem_score = semantic_scores.get(d.id, 0.0)
             if sem_score > 0.0 and lex_norm > 0.0:

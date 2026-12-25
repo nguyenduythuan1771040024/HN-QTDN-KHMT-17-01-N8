@@ -1,61 +1,98 @@
 # -*- coding: utf-8 -*-
 """
-Public HTTP endpoints cho Unified Marketing Hub:
-- /mkt/r/<short_code>: Link Tracker redirect (UTM + Bot Filter + Fallback chống 404)
-- /mkt/px/<token>.gif: Tracking pixel 1x1 GIF
+Public HTTP endpoints cho Unified Marketing Hub (Đã vá bảo mật P0):
+- /mkt/r/<short_code>: Link Tracker redirect (UTM + Bot Filter + chống Open Redirect + Fallback chống 404)
+- /mkt/px/<token>.gif: Tracking pixel 1x1 GIF (khớp chính xác access_token — chống SQL LIKE wildcard!)
 - /mkt/card/<share_slug>: Trang chia sẻ Dynamic Marketing Card có OpenGraph + ?v=<ts>
 - /mkt/card/<share_slug>/image.png: Phục vụ ảnh PNG đã pre-render
-- /mkt/preferences/<token>: Trang Quản lý Quyền riêng tư & Hủy đăng ký (Luật 91/2025 & NĐ 91/2020)
-- /mkt/webhook/<provider>: Webhook HMAC-SHA256 chống Retry Storm
+- /mkt/preferences/<token>: Trang Quản lý Quyền riêng tư đa kênh (khớp chính xác access_token + che PII + CSRF token)
+- /mkt/webhook/<provider>: Webhook HMAC-SHA256 fail-closed chống giả mạo & Retry Storm
 """
 import base64
 import hashlib
 import hmac
 import html
 import json
+import re
+import time
+from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 from odoo import http
 from odoo.http import request
+from ..services.content_validator import sanitize_redirect_url
 
 TRANSPARENT_GIF = base64.b64decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7')
+VALID_TOKEN_RE = re.compile(r'^[a-fA-F0-9]{16,64}$')
+_SHARE_RATE_BUCKET = {}
+
+
+def _get_client_ip():
+    xff = (request.httprequest.headers.get('X-Forwarded-For') or '').strip()
+    if xff:
+        return xff.split(',')[0].strip()[:64]
+    return (request.httprequest.remote_addr or '')[:64]
+
+
+def _mask_public_address(addr):
+    s = str(addr or '').strip()
+    if '@' in s:
+        loc, dom = s.split('@', 1)
+        return (loc[:2] + '***' if len(loc) > 2 else '***') + '@' + dom
+    if len(s) > 6:
+        return s[:4] + '****' + s[-3:]
+    return '***'
+
+
+def _find_dispatch_by_token(token):
+    """Chỉ chấp nhận access_token chính xác (hoặc dedup_key đủ 64 ký tự hex), tuyệt đối KHÔNG dùng LIKE wildcard."""
+    tok = (token or '').strip()
+    if not tok or not VALID_TOKEN_RE.match(tok):
+        return request.env['mkt.dispatch.queue'].sudo().browse()
+    Dispatch = request.env['mkt.dispatch.queue'].sudo()
+    rec = Dispatch.search([('access_token', '=', tok)], limit=1)
+    if not rec and len(tok) == 64:
+        rec = Dispatch.search([('dedup_key', '=', tok)], limit=1)
+    return rec
+
+
+def _make_pref_csrf(token):
+    secret = request.env['ir.config_parameter'].sudo().get_str('database.secret', 'dainam_mkt_secret')
+    return hmac.new(secret.encode('utf-8'), f'pref-csrf:{token}'.encode('utf-8'), hashlib.sha256).hexdigest()[:32]
 
 
 class MktPublicRoutes(http.Controller):
 
     @http.route('/mkt/r/<string:short_code>', type='http', auth='public', methods=['GET'], csrf=False)
     def redirect_tracked_link(self, short_code, tk='', **kwargs):
+        portal_url = request.env['ir.config_parameter'].sudo().get_str('mkt.web_portal_url', 'http://localhost:3000').rstrip('/')
+        default_dest = f'{portal_url}/products.html'
         Link = request.env['mkt.link.tracker'].sudo()
         link = Link.search([('short_code', '=', short_code)], limit=1)
         if not link:
-            return request.redirect('http://localhost:3000/products.html', code=302)
+            return request.redirect(default_dest, code=302, local=False)
 
-        dispatch = None
-        if tk:
-            dispatch = request.env['mkt.dispatch.queue'].sudo().search([('dedup_key', '=like', f'{tk}%')], limit=1)
-
+        dispatch = _find_dispatch_by_token(tk) if tk else None
         ua = request.httprequest.headers.get('User-Agent', '')
-        ip = request.httprequest.remote_addr or ''
+        ip = _get_client_ip()
         request.env['mkt.tracking.event'].sudo().record_interaction(
             'click',
-            dispatch=dispatch,
+            dispatch=dispatch if (dispatch and dispatch.exists()) else None,
             link=link,
             campaign=link.campaign_id,
             user_agent=ua,
             ip_address=ip,
         )
-        dest = link.get_resolved_redirect_url(dispatch_token=tk)
+        dest = sanitize_redirect_url(link.get_resolved_redirect_url(dispatch_token=tk if (dispatch and dispatch.exists()) else ''), default_url=default_dest)
         return request.redirect(dest, code=302, local=False)
 
     @http.route('/mkt/px/<string:token>.gif', type='http', auth='public', methods=['GET'], csrf=False)
     def tracking_pixel(self, token, **kwargs):
-        dispatch = request.env['mkt.dispatch.queue'].sudo().search([('dedup_key', '=like', f'{token}%')], limit=1)
-        if dispatch:
-            ua = request.httprequest.headers.get('User-Agent', '')
-            ip = request.httprequest.remote_addr or ''
+        dispatch = _find_dispatch_by_token(token)
+        if dispatch and dispatch.exists():
             request.env['mkt.tracking.event'].sudo().record_interaction(
                 'open',
                 dispatch=dispatch,
-                user_agent=ua,
-                ip_address=ip,
+                user_agent=request.httprequest.headers.get('User-Agent', ''),
+                ip_address=_get_client_ip(),
             )
         return request.make_response(
             TRANSPARENT_GIF,
@@ -119,27 +156,27 @@ class MktPublicRoutes(http.Controller):
 <meta property="og:url" content="{html.escape(page_url)}"/>
 <style>
   body {{ margin:0; font-family:Inter,system-ui,sans-serif; background:#f6f8fb; color:#1e293b; display:flex; justify-content:center; padding:32px 16px; }}
-  .wrap {{ max-width:860px; width:100%; background:#fff; border:1px solid #e5ecf3; border-radius:18px; padding:28px; box-shadow:0 12px 36px rgba(15,23,42,.08); }}
+  .wrap {{ max-width:860px; width:100%; background:#fff; border:1px solid #dce6f0; border-radius:18px; padding:28px; box-shadow:0 10px 30px rgba(15,23,42,.06); }}
   .pill {{ display:inline-block; background:#ebf3fa; color:#3b6790; font-weight:600; font-size:12px; padding:5px 12px; border-radius:999px; letter-spacing:.04em; }}
-  h1 {{ margin:12px 0 8px; font-size:26px; }}
-  .sub {{ color:#64748b; margin-bottom:20px; }}
-  .card-img {{ width:100%; border-radius:14px; border:1px solid #e5ecf3; display:block; }}
+  h1 {{ margin:12px 0 8px; font-size:25px; color:#162433; }}
+  .sub {{ color:#5c6f82; margin-bottom:20px; line-height:1.5; }}
+  .card-img {{ width:100%; border-radius:14px; border:1px solid #dce6f0; display:block; }}
   .actions {{ display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }}
   .btn {{ padding:11px 20px; border-radius:10px; font-weight:600; text-decoration:none; border:none; cursor:pointer; font-size:14px; }}
   .btn-primary {{ background:#3b6790; color:#fff; }}
   .btn-teal {{ background:#2d8a7e; color:#fff; }}
-  .suggest {{ margin-top:20px; padding:14px 16px; background:#f8fafc; border:1px solid #e5ecf3; border-radius:12px; font-size:14px; color:#334155; }}
+  .suggest {{ margin-top:20px; padding:14px 16px; background:#f8fafc; border:1px solid #dce6f0; border-radius:12px; font-size:14px; color:#334155; }}
 </style>
 </head>
 <body>
   <div class="wrap">
-    <span class="pill">DAINAM TECH ERP • DYNAMIC MARKETING CARD</span>
+    <span class="pill">DAINAM TECH ERP • THẺ ƯU ĐÃI CÁ NHÂN HÓA</span>
     <h1>{safe_title}</h1>
-    <p class="sub">Thẻ cá nhân hóa dành riêng cho <strong>{safe_recipient}</strong> — {safe_desc}</p>
+    <p class="sub">Dành riêng cho <strong>{safe_recipient}</strong> — {safe_desc}</p>
     <img class="card-img" src="/mkt/card/{safe_slug}/image.png?v={inst.og_version or 1}" alt="{safe_title}"/>
     <div class="actions">
       <a class="btn btn-primary" href="/mkt/card/{safe_slug}/go">{safe_cta}</a>
-      <button class="btn btn-teal" id="shareBtn" type="button">Chia sẻ thẻ lên Mạng xã hội (+1 Share)</button>
+      <button class="btn btn-teal" id="shareBtn" type="button">Chia sẻ thẻ &amp; Sao chép bài mẫu</button>
     </div>
     <div class="suggest">
       <strong>Gợi ý nội dung chia sẻ:</strong><br/>
@@ -152,6 +189,7 @@ class MktPublicRoutes(http.Controller):
         if (navigator.clipboard) await navigator.clipboard.writeText(document.getElementById('postText').innerText);
         await fetch('/mkt/card/{safe_slug}/share', {{ method: 'POST' }});
         this.innerText = 'Đã ghi nhận chia sẻ & sao chép nội dung!';
+        this.disabled = true;
       }} catch (e) {{}}
     }});
   </script>
@@ -164,6 +202,17 @@ class MktPublicRoutes(http.Controller):
         inst = request.env['mkt.card.instance'].sudo().search([('share_slug', '=', share_slug)], limit=1)
         if not inst:
             return request.make_response('{"success":false}', status=404, headers=[('Content-Type', 'application/json')])
+        # Chống spam cộng điểm Lead Score lặp vô hạn: giới hạn 1 lượt/IP/slug trong 60 giây
+        ip = _get_client_ip()
+        rl_key = (share_slug, ip)
+        now_ts = time.time()
+        last_ts = _SHARE_RATE_BUCKET.get(rl_key, 0.0)
+        if now_ts - last_ts < 60.0:
+            return request.make_response(
+                json.dumps({'success': True, 'share_count': inst.share_count, 'throttled': True}),
+                headers=[('Content-Type', 'application/json')],
+            )
+        _SHARE_RATE_BUCKET[rl_key] = now_ts
         inst.record_share()
         return request.make_response(
             json.dumps({'success': True, 'share_count': inst.share_count}),
@@ -172,9 +221,11 @@ class MktPublicRoutes(http.Controller):
 
     @http.route('/mkt/card/<string:share_slug>/go', type='http', auth='public', methods=['GET'], csrf=False)
     def card_cta_redirect(self, share_slug, **kwargs):
+        portal_url = request.env['ir.config_parameter'].sudo().get_str('mkt.web_portal_url', 'http://localhost:3000').rstrip('/')
+        default_dest = f'{portal_url}/products.html'
         inst = request.env['mkt.card.instance'].sudo().search([('share_slug', '=', share_slug)], limit=1)
         if not inst:
-            return request.redirect('http://localhost:3000/products.html', code=302)
+            return request.redirect(default_dest, code=302, local=False)
         inst.sudo().write({'click_count': (inst.click_count or 0) + 1})
         request.env['mkt.tracking.event'].sudo().record_interaction(
             'click',
@@ -182,51 +233,93 @@ class MktPublicRoutes(http.Controller):
             customer=inst.customer_id,
             lead=inst.lead_id,
             user_agent=request.httprequest.headers.get('User-Agent', ''),
-            ip_address=request.httprequest.remote_addr or '',
+            ip_address=_get_client_ip(),
             metadata={'card_slug': share_slug},
         )
         camp = inst.campaign_id
-        target = inst.card_config_id.target_url or (camp.fallback_url if camp else '') or 'http://localhost:3000/products.html'
-        sep = '&' if '?' in target else '?'
-        utm_q = f'utm_source=marketing_card&utm_medium=share_card&utm_campaign={camp.utm_campaign if camp else "card"}'
-        return request.redirect(f'{target}{sep}{utm_q}', code=302, local=False)
+        is_expired = camp and (camp.state in ('done', 'cancelled') or (camp.end_date and camp.end_date < http.request.env['mkt.campaign']._fields['end_date'].now()))
+        raw_target = (camp.fallback_url if (is_expired and camp and camp.fallback_url) else (inst.card_config_id.target_url or (camp.fallback_url if camp else '') or default_dest))
+        safe_target = sanitize_redirect_url(raw_target, default_url=default_dest)
+        parsed = urlparse(safe_target)
+        q = dict(parse_qsl(parsed.query))
+        q.setdefault('utm_source', 'marketing_card')
+        q.setdefault('utm_medium', 'share_card')
+        q.setdefault('utm_campaign', camp.utm_campaign if camp else 'card')
+        final_dest = urlunparse(parsed._replace(query=urlencode(q)))
+        return request.redirect(final_dest, code=302, local=False)
 
     @http.route('/mkt/preferences/<string:token>', type='http', auth='public', methods=['GET', 'POST'], csrf=False)
     def preference_center(self, token, **kwargs):
-        dispatch = request.env['mkt.dispatch.queue'].sudo().search([('dedup_key', '=like', f'{token}%')], limit=1)
-        status_msg = ''
-        if request.httprequest.method == 'POST' and dispatch:
-            ch = request.params.get('channel') or dispatch.channel_type
-            request.env['mkt.consent.log'].sudo().create({
-                'customer_id': dispatch.customer_id.id if dispatch.customer_id else False,
-                'lead_id': dispatch.lead_id.id if dispatch.lead_id else False,
-                'raw_address': dispatch.normalized_address,
-                'normalized_address': dispatch.normalized_address,
-                'channel_type': ch,
-                'action': 'withdrawn',
-                'consent_source': 'unsubscribe_link',
-                'ip_address': request.httprequest.remote_addr or '',
-                'evidence_note': f'Khách chủ động hủy đăng ký qua trang /mkt/preferences/{token}',
-            })
-            request.env['mkt.tracking.event'].sudo().record_interaction('opt_out', dispatch=dispatch)
-            status_msg = '✅ Đã ghi nhận rút lại đồng ý & dừng ngay toàn bộ tin quảng cáo trên kênh này (tuân thủ Luật 91/2025/QH15).'
+        dispatch = _find_dispatch_by_token(token)
+        if not dispatch or not dispatch.exists():
+            return request.make_response(
+                '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"/><title>Liên kết không hợp lệ</title></head>'
+                '<body style="font-family:Inter,sans-serif;background:#f6f8fb;display:flex;justify-content:center;padding:56px 16px;color:#1e293b;">'
+                '<div style="max-width:480px;background:#fff;border:1px solid #dce6f0;border-radius:16px;padding:28px;text-align:center;">'
+                '<h2>Liên kết quản lý quyền riêng tư không hợp lệ hoặc đã hết hạn</h2>'
+                '<p style="color:#64748b;font-size:14px;">Vui lòng đăng nhập Cổng Khách hàng DaiNam Tech để quản lý tùy chọn nhận thông báo.</p>'
+                '</div></body></html>',
+                status=404,
+                headers=[('Content-Type', 'text/html; charset=utf-8')],
+            )
 
-        addr_display = html.escape(dispatch.normalized_address if dispatch else 'Tài khoản nhận tin')
-        ch_display = html.escape(dispatch.channel_type if dispatch else 'email')
-        msg_block = f'<p style="padding:12px;background:#e9f5ef;color:#1f6b4e;border-radius:10px;">{status_msg}</p>' if status_msg else ''
+        expected_csrf = _make_pref_csrf(token)
+        status_msg = ''
+        err_msg = ''
+        if request.httprequest.method == 'POST':
+            form_csrf = (request.params.get('pref_csrf') or '').strip()
+            if not hmac.compare_digest(form_csrf, expected_csrf):
+                err_msg = 'Phiên xác thực không hợp lệ. Vui lòng tải lại trang và thử lại.'
+            else:
+                ch = (request.params.get('channel') or dispatch.channel_type).strip()
+                if ch not in ('email', 'sms', 'zalo_zns', 'telegram', 'web_push', 'in_app', 'all'):
+                    ch = dispatch.channel_type
+                request.env['mkt.consent.log'].sudo().create({
+                    'customer_id': dispatch.customer_id.id if dispatch.customer_id else False,
+                    'lead_id': dispatch.lead_id.id if dispatch.lead_id else False,
+                    'raw_address': dispatch.normalized_address,
+                    'normalized_address': dispatch.normalized_address,
+                    'channel_type': ch,
+                    'action': 'withdrawn',
+                    'consent_source': 'unsubscribe_link',
+                    'ip_address': _get_client_ip(),
+                    'evidence_note': f'Khách chủ động hủy đăng ký qua trang quyền riêng tư (Kênh: {ch}).',
+                })
+                request.env['mkt.tracking.event'].sudo().record_interaction('opt_out', dispatch=dispatch, ip_address=_get_client_ip())
+                status_msg = 'Đã ghi nhận rút lại đồng ý và dừng ngay toàn bộ tin quảng cáo trên phạm vi đã chọn (tuân thủ Luật 91/2025/QH15).'
+
+        addr_display = html.escape(_mask_public_address(dispatch.normalized_address))
+        ch_display = html.escape(dispatch.channel_type or 'email')
+        msg_block = f'<div style="padding:12px 14px;background:#e9f5ef;border:1px solid #b9e0cd;color:#1f6b4e;border-radius:10px;font-size:13.5px;margin:14px 0;">{html.escape(status_msg)}</div>' if status_msg else ''
+        err_block = f'<div style="padding:12px 14px;background:#fceeee;border:1px solid #f5c2c2;color:#a83232;border-radius:10px;font-size:13.5px;margin:14px 0;">{html.escape(err_msg)}</div>' if err_msg else ''
         page = f"""<!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"/><title>Quản lý quyền riêng tư — DaiNam Tech</title>
-<style>body{{font-family:Inter,sans-serif;background:#f6f8fb;display:flex;justify-content:center;padding:48px 16px;color:#1e293b;}}
-.box{{max-width:520px;width:100%;background:#fff;border:1px solid #e5ecf3;border-radius:16px;padding:28px;}}
-.btn{{background:#a83232;color:#fff;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:600;}}</style>
+<html lang="vi"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Quản lý quyền riêng tư — DaiNam Tech</title>
+<style>
+  body{{font-family:Inter,system-ui,sans-serif;background:#f6f8fb;display:flex;justify-content:center;padding:48px 16px;color:#1e293b;margin:0;}}
+  .box{{max-width:520px;width:100%;background:#fff;border:1px solid #dce6f0;border-radius:16px;padding:28px;box-shadow:0 8px 28px rgba(15,23,42,.05);}}
+  .pill{{display:inline-block;background:#ebf3fa;color:#285077;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.04em;}}
+  .btn{{background:#a83232;color:#fff;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;width:100%;}}
+  .btn-sub{{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13.5px;width:100%;margin-top:8px;}}
+</style>
 </head><body><div class="box">
-<h2>Quản lý nhận tin &amp; Quyền riêng tư</h2>
-<p style="color:#64748b;font-size:14px;">Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 &amp; Nghị định 91/2020/NĐ-CP.</p>
-<p>Địa chỉ: <strong>{addr_display}</strong> | Kênh: <strong>{ch_display}</strong></p>
-{msg_block}
-<form method="post">
+<span class="pill">DAINAM TECH ERP • QUYỀN RIÊNG TƯ</span>
+<h2 style="margin:12px 0 6px;font-size:21px;">Quản lý nhận tin quảng cáo</h2>
+<p style="color:#5c6f82;font-size:13.5px;line-height:1.5;margin-top:0;">Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 &amp; Nghị định 91/2020/NĐ-CP.</p>
+<p style="font-size:13.5px;background:#f8fafc;border:1px solid #e5ecf3;border-radius:10px;padding:10px 14px;">
+  Địa chỉ liên hệ: <strong>{addr_display}</strong><br/>
+  Kênh gửi hiện tại: <strong>{ch_display}</strong>
+</p>
+{msg_block}{err_block}
+<form method="post" style="margin-top:16px;">
+  <input type="hidden" name="pref_csrf" value="{expected_csrf}"/>
   <input type="hidden" name="channel" value="{ch_display}"/>
-  <button type="submit" class="btn">Xác nhận hủy đăng ký nhận tin quảng cáo</button>
+  <button type="submit" class="btn">Hủy nhận tin trên kênh này ({ch_display})</button>
+</form>
+<form method="post">
+  <input type="hidden" name="pref_csrf" value="{expected_csrf}"/>
+  <input type="hidden" name="channel" value="all"/>
+  <button type="submit" class="btn-sub">Hủy nhận tin quảng cáo trên tất cả các kênh</button>
 </form>
 </div></body></html>"""
         return request.make_response(page, headers=[('Content-Type', 'text/html; charset=utf-8')])
@@ -234,10 +327,9 @@ class MktPublicRoutes(http.Controller):
     @http.route('/mkt/webhook/<string:provider>', type='http', auth='public', methods=['POST'], csrf=False, cors='*')
     def incoming_webhook(self, provider, **kwargs):
         """
-        Tiếp nhận Webhook từ Email/SMS/Social Gateway:
-        - Xác thực chữ ký HMAC-SHA256 (nếu channel account có webhook_secret).
+        Tiếp nhận Webhook từ Email/SMS/Social/Telegram Gateway (Fail-Closed HMAC-SHA256):
+        - Bắt buộc provider khớp tài khoản kênh đang hoạt động VÀ kênh phải có `webhook_secret`.
         - Khử trùng theo `external_event_id` chống Retry Storm.
-        - Trả về 200 OK ngay lập tức.
         """
         raw_body = request.httprequest.get_data() or b'{}'
         try:
@@ -245,15 +337,28 @@ class MktPublicRoutes(http.Controller):
         except Exception:
             return request.make_response('{"ok":false,"error":"Invalid JSON"}', status=400, headers=[('Content-Type', 'application/json')])
 
-        account = request.env['mkt.channel.account'].sudo().search([('channel_type', '=', provider), ('active', '=', True)], limit=1)
-        if account and account.webhook_secret:
-            sig_hdr = request.httprequest.headers.get('X-Mkt-Signature', '')
-            expected = hmac.new(account.webhook_secret.encode('utf-8'), raw_body, hashlib.sha256).hexdigest()
-            if not hmac.compare_digest(sig_hdr, expected):
-                return request.make_response('{"ok":false,"error":"Invalid HMAC"}', status=403, headers=[('Content-Type', 'application/json')])
+        account = request.env['mkt.channel.account'].sudo().search([
+            ('channel_type', '=', provider),
+            ('active', '=', True),
+        ], limit=1)
+        if not account:
+            return request.make_response('{"ok":false,"error":"Unknown channel provider"}', status=404, headers=[('Content-Type', 'application/json')])
+
+        secret = (account.webhook_secret or '').strip()
+        if not secret:
+            return request.make_response(
+                '{"ok":false,"error":"Webhook secret is not configured on this channel"}',
+                status=403,
+                headers=[('Content-Type', 'application/json')],
+            )
+
+        sig_hdr = (request.httprequest.headers.get('X-Mkt-Signature') or '').strip()
+        expected = hmac.new(secret.encode('utf-8'), raw_body, hashlib.sha256).hexdigest()
+        if not sig_hdr or not hmac.compare_digest(sig_hdr, expected):
+            return request.make_response('{"ok":false,"error":"Invalid HMAC signature"}', status=403, headers=[('Content-Type', 'application/json')])
 
         # Kịch bản 1: Webhook tương tác Social (Comment / Inbox)
-        if payload.get('interaction_type') and account:
+        if payload.get('interaction_type'):
             ext_id = str(payload.get('external_event_id') or '').strip()
             if not ext_id:
                 return request.make_response('{"ok":false,"error":"Missing external_event_id"}', status=400, headers=[('Content-Type', 'application/json')])
@@ -270,7 +375,7 @@ class MktPublicRoutes(http.Controller):
                 })
             return request.make_response('{"ok":true,"deduped":true}', headers=[('Content-Type', 'application/json')])
 
-        # Kịch bản 2: Webhook trạng thái gửi Email/SMS (delivered, open, click, bounce_hard, bounce_soft, opt_out)
+        # Kịch bản 2: Webhook trạng thái gửi (delivered, open, click, bounce_hard, bounce_soft, opt_out)
         ext_msg_id = payload.get('external_msg_id')
         ev_type = payload.get('event_type')
         if ext_msg_id and ev_type:
@@ -280,7 +385,7 @@ class MktPublicRoutes(http.Controller):
                     ev_type,
                     dispatch=dispatch,
                     user_agent=payload.get('user_agent', ''),
-                    ip_address=payload.get('ip_address', ''),
+                    ip_address=payload.get('ip_address') or _get_client_ip(),
                     metadata=payload,
                 )
         return request.make_response('{"ok":true}', headers=[('Content-Type', 'application/json')])

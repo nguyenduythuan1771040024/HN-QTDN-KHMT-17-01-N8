@@ -289,15 +289,15 @@ class ChatbotController(http.Controller):
         """
         Kiểm soát Zero-Trust & Chống trả lời mơ hồ trên Chatbot CSKH:
         - Khách công khai/Portal hỏi về đánh giá nhân viên hoặc tra cứu người theo tên chung chung (VD: "An nào làm tốt nhất"):
-          chặn truy cập dữ liệu nhân sự nội bộ theo Zero-Trust và yêu cầu làm rõ.
+          chặn truy cập dữ liệu nhân sự nội bộ theo Zero-Trust NGAY (không quét bảng nhân viên nội bộ, chống DoS & oracle).
         - Nhân viên nội bộ hỏi tên chung chung trùng nhiều người hoặc trùng chéo Nhân viên <-> Khách hàng:
-          KHÔNG tự đoán 1 kết quả, trả về yêu cầu làm rõ chuẩn từ `ai.entity.resolver`.
+          dùng đúng phiên user hiện tại (không .sudo() để giữ nguyên DLP), trả về yêu cầu làm rõ từ `ai.entity.resolver`.
         """
-        msg_low = (message or '').strip().lower()
         if 'ai.entity.resolver' not in request.env:
             return None, {}
-        resolver = request.env['ai.entity.resolver'].sudo()
-        analysis = resolver.analyze_prompt(message)
+        # Khách vãng lai: không dùng .sudo() quét bảng nhan_vien nội bộ
+        resolver_analyze = request.env['ai.entity.resolver'].sudo() if not is_staff else request.env['ai.entity.resolver']
+        analysis = resolver_analyze.analyze_prompt(message)
         cand = analysis.get('candidate_name') or ''
         if not cand or analysis.get('exact_ids'):
             return None, {}
@@ -306,35 +306,30 @@ class ChatbotController(http.Controller):
         if analysis.get('entity_hint') == 'product' and not analysis.get('is_ranking'):
             return None, {}
 
-        resolved = resolver.resolve_entity(cand, entity_hint=None)
+        if not is_staff:
+            # Zero-Trust cho khách công khai: chặn ngay nếu có dấu hiệu hỏi nhân sự/xếp hạng/tra cứu người khác
+            if analysis.get('is_ranking') or analysis.get('entity_hint') in ('employee', 'customer') or len(cand.split()) <= 2:
+                return (
+                    f'Yêu cầu với từ khóa chung chung **"{cand}"** có thể liên quan đến dữ liệu nội bộ ERP hoặc khách hàng khác. '
+                    f'Theo nguyên tắc bảo mật Zero-Trust, Chatbot CSKH chỉ hỗ trợ tư vấn sản phẩm, chính sách bảo hành/thanh toán '
+                    f'và tra cứu **đơn hàng của chính bạn** sau khi đăng nhập tài khoản (hoặc cung cấp mã đơn cụ thể như `ORD001`).\n'
+                    f'Nếu bạn là nhân viên nội bộ, vui lòng đăng nhập **Odoo ERP → Trợ lý AI** và cung cấp '
+                    f'**họ tên đầy đủ, mã CCCD 12 số hoặc phòng ban**.'
+                ), {'model_used': 'zero-trust-disambiguation', 'ambiguous': True, 'intent': 'clarification_required'}
+            return None, {}
+
+        resolved = request.env['ai.entity.resolver'].resolve_entity(cand, entity_hint=None)
         if resolved.get('status') == 'ambiguous':
-            if not is_staff:
-                # Zero-Trust: không tiết lộ danh sách nhân viên hay khách hàng khác cho người dùng công khai
-                if (
-                    analysis.get('is_ranking')
-                    or resolved['counts'].get('employees', 0) > 0
-                    or resolved['counts'].get('customers', 0) > 0
-                    or resolved['counts'].get('leads', 0) > 0
-                ):
-                    return (
-                        f'🔒 Yêu cầu với tên chung chung **"{cand}"** đang trùng nhiều đối tượng hoặc liên quan đến '
-                        f'dữ liệu nội bộ ERP / khách hàng khác. Theo nguyên tắc bảo mật Zero-Trust, Chatbot CSKH '
-                        f'chỉ hỗ trợ tư vấn sản phẩm, chính sách bảo hành/thanh toán và tra cứu **đơn hàng của chính bạn** '
-                        f'sau khi đăng nhập tài khoản (hoặc cung cấp mã đơn cụ thể như `ORD001`).\n'
-                        f'Nếu bạn là nhân viên nội bộ, vui lòng đăng nhập **Odoo ERP → Trợ lý AI** và cung cấp '
-                        f'**họ tên đầy đủ, mã CCCD 12 số hoặc phòng ban**.'
-                    ), {'model_used': 'zero-trust-disambiguation', 'ambiguous': True, 'intent': 'clarification_required'}
-            else:
-                return resolver.build_clarification_markdown(
-                    cand,
-                    resolved['counts'],
-                    resolved['matches'],
-                    reasons=resolved.get('reasons'),
-                    entity_hint=analysis.get('entity_hint'),
-                    is_ranking=analysis.get('is_ranking', False),
-                    emp_exact_given_count=resolved.get('emp_exact_given_count', 0),
-                    emp_middle_only_count=resolved.get('emp_middle_only_count', 0),
-                ), {'model_used': 'disambiguation-guard', 'ambiguous': True, 'counts': resolved.get('counts', {}), 'intent': 'clarification_required'}
+            return request.env['ai.entity.resolver'].build_clarification_markdown(
+                cand,
+                resolved['counts'],
+                resolved['matches'],
+                reasons=resolved.get('reasons'),
+                entity_hint=analysis.get('entity_hint'),
+                is_ranking=analysis.get('is_ranking', False),
+                emp_exact_given_count=resolved.get('emp_exact_given_count', 0),
+                emp_middle_only_count=resolved.get('emp_middle_only_count', 0),
+            ), {'model_used': 'disambiguation-guard', 'ambiguous': True, 'counts': resolved.get('counts', {}), 'intent': 'clarification_required'}
         return None, {}
 
     def _retrieve_documents(self, query, config):
@@ -528,8 +523,14 @@ Câu hỏi của khách hàng: {user_message}"""
             domain.append(('price', '<=', max_price))
 
         all_prods = Product.search(domain, order='price asc')
-        stop = {'tìm', 'sản', 'phẩm', 'nào', 'giá', 'bao', 'nhiêu', 'dưới', 'triệu', 'rẻ', 'đắt', 'mua', 'cho', 'xem', 'vấn', 'nghìn', 'của', 'gói', 'dịch', 'vụ', 'có', 'không', 'tôi', 'muốn'}
-        keywords = [w for w in re.findall(r'[^\W_]+', message.lower(), flags=re.UNICODE) if len(w) >= 2 and w not in stop and not w.isdigit()][:4]
+        # Loại bỏ cụm giá ("dưới 15tr", "20 triệu") trước khi tách từ khóa tên sản phẩm
+        cleaned_msg = re.sub(r'(?:dưới|trên|khoảng|tầm)?\s*[\d]+(?:[.,][\d]+)?\s*(?:triệu|tr|nghìn|k|vnđ|vnd|đ)\b', ' ', message.lower())
+        stop = {
+            'tìm', 'tư', 'vấn', 'sản', 'phẩm', 'nào', 'giá', 'bao', 'nhiêu', 'dưới', 'trên',
+            'khoảng', 'tầm', 'triệu', 'tr', 'k', 'rẻ', 'đắt', 'mua', 'cho', 'xem', 'nghìn',
+            'của', 'gói', 'dịch', 'vụ', 'có', 'không', 'tôi', 'muốn', 'mình', 'giúp', 'với',
+        }
+        keywords = [w for w in re.findall(r'[^\W_]+', cleaned_msg, flags=re.UNICODE) if len(w) >= 2 and w not in stop and not w.isdigit()][:4]
 
         if keywords:
             matched = []

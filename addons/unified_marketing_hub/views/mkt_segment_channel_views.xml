@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Segment Search -->
+    <record id="view_mkt_segment_search" model="ir.ui.view">
+        <field name="name">mkt.segment.search</field>
+        <field name="model">mkt.segment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <filter string="Phân khúc động" name="dynamic" domain="[('is_dynamic', '=', True)]"/>
+                <filter string="Danh sách tĩnh" name="static" domain="[('is_dynamic', '=', False)]"/>
+                <group>
+                    <filter string="Đối tượng áp dụng" name="group_target" context="{'group_by': 'target_model'}"/>
+                    <filter string="Phòng ban" name="group_dept" context="{'group_by': 'don_vi_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <!-- Segment Views -->
     <record id="view_mkt_segment_list" model="ir.ui.view">
         <field name="name">mkt.segment.list</field>
@@ -24,26 +42,40 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_preview_audience" string="Kiểm tra Sanity &amp; Đếm đối tượng" type="object" class="btn-primary"/>
+                    <button name="action_preview_audience" string="Xem trước tệp khách hàng" type="object" class="btn-primary"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
-                        <h1><field name="name" placeholder="VD: Khách hàng nguy cơ rời bỏ (Churn Win-back)..."/></h1>
+                        <h1><field name="name" placeholder="VD: Khách hàng nguy cơ rời bỏ cần chăm sóc lại..."/></h1>
                     </div>
                     <group>
-                        <group string="Cấu hình Phân khúc CDP">
+                        <group string="Tiêu chí phân khúc">
                             <field name="code"/>
                             <field name="target_model"/>
                             <field name="preset_rule"/>
                             <field name="is_dynamic"/>
-                            <field name="domain_filter" invisible="not is_dynamic or preset_rule != 'custom'"/>
+                            <field name="use_visual_filters" invisible="not is_dynamic or preset_rule != 'custom'"/>
+                            <field name="domain_filter" invisible="not is_dynamic or preset_rule != 'custom' or use_visual_filters"/>
                         </group>
-                        <group string="Phạm vi &amp; Thống kê khử trùng">
+                        <group string="Phạm vi &amp; Thống kê sau khử trùng">
                             <field name="company_id"/>
                             <field name="don_vi_id"/>
                             <field name="member_count"/>
                             <field name="valid_email_count"/>
                             <field name="valid_phone_count"/>
+                        </group>
+                    </group>
+                    <group string="Bộ lọc trực quan không cần viết code (No-Code)" invisible="not is_dynamic or preset_rule != 'custom' or not use_visual_filters">
+                        <group string="Tiêu chí Khách hàng &amp; Kênh">
+                            <field name="filter_churn_risk" invisible="target_model == 'khach_hang.potential_customer'"/>
+                            <field name="filter_min_orders" invisible="target_model == 'khach_hang.potential_customer'"/>
+                            <field name="filter_dormant_days" invisible="target_model == 'khach_hang.potential_customer'"/>
+                            <field name="filter_require_channel"/>
+                        </group>
+                        <group string="Tiêu chí Điểm tương tác &amp; Lead">
+                            <field name="filter_min_lead_score"/>
+                            <field name="filter_lead_interest" invisible="target_model == 'khach_hang.customer'"/>
+                            <field name="filter_lead_source" invisible="target_model == 'khach_hang.customer'"/>
                         </group>
                     </group>
                     <group string="Chọn danh sách tĩnh" invisible="is_dynamic or preset_rule != 'custom'">
@@ -60,9 +92,32 @@
     </record>
 
     <record id="action_mkt_segment" model="ir.actions.act_window">
-        <field name="name">Phân Khúc Khách Hàng (CDP)</field>
+        <field name="name">Phân khúc khách hàng</field>
         <field name="res_model">mkt.segment</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_mkt_segment_search"/>
+    </record>
+
+    <!-- Channel Account Search -->
+    <record id="view_mkt_channel_search" model="ir.ui.view">
+        <field name="name">mkt.channel.account.search</field>
+        <field name="model">mkt.channel.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="sender_identity"/>
+                <filter string="Đang chạy kết nối thật" name="production" domain="[('mode', '=', 'production')]"/>
+                <filter string="Chế độ thử nghiệm" name="sandbox" domain="[('mode', '=', 'sandbox')]"/>
+                <filter string="Cầu dao đang ngắt mạch" name="circuit_open" domain="[('circuit_state', '=', 'open')]"/>
+                <filter string="Cảnh báo sức khỏe" name="unhealthy" domain="[('health_status', '!=', 'ok')]"/>
+                <group>
+                    <filter string="Loại kênh" name="group_channel" context="{'group_by': 'channel_type'}"/>
+                    <filter string="Chế độ" name="group_mode" context="{'group_by': 'mode'}"/>
+                    <filter string="Sức khỏe" name="group_health" context="{'group_by': 'health_status'}"/>
+                </group>
+            </search>
+        </field>
     </record>
 
     <!-- Channel Account Views -->
@@ -70,19 +125,23 @@
         <field name="name">mkt.channel.account.list</field>
         <field name="model">mkt.channel.account</field>
         <field name="arch" type="xml">
-            <list decoration-danger="health_status in ('expired', 'error')" decoration-warning="health_status in ('expiring_soon', 'low_balance')">
+            <list decoration-danger="health_status in ('expired', 'error', 'circuit_open')" decoration-warning="health_status in ('expiring_soon', 'low_balance')">
                 <field name="code"/>
                 <field name="name"/>
                 <field name="channel_type"/>
-                <field name="mode" widget="badge"/>
+                <field name="mode" widget="badge" decoration-success="mode == 'production'" decoration-info="mode == 'sandbox'"/>
                 <field name="sender_identity"/>
-                <field name="wallet_balance"/>
-                <field name="unit_cost"/>
-                <field name="token_expires_at"/>
+                <field name="rate_limit_per_sec" string="Giới hạn (tin/s)" optional="show"/>
+                <field name="circuit_state" string="Cầu dao" widget="badge"
+                       decoration-success="circuit_state == 'closed'"
+                       decoration-warning="circuit_state == 'half_open'"
+                       decoration-danger="circuit_state == 'open'"/>
+                <field name="fallback_channel_id" optional="show"/>
+                <field name="wallet_balance" optional="show"/>
                 <field name="health_status" widget="badge"
                        decoration-success="health_status == 'ok'"
                        decoration-warning="health_status in ('expiring_soon', 'low_balance')"
-                       decoration-danger="health_status in ('expired', 'error')"/>
+                       decoration-danger="health_status in ('expired', 'error', 'circuit_open')"/>
             </list>
         </field>
     </record>
@@ -93,34 +152,87 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_run_health_check" string="Kiểm tra sức khỏe &amp; OAuth Token" type="object" class="btn-primary"/>
+                    <button name="action_run_health_check" string="Kiểm tra sức khỏe kênh" type="object" class="btn-primary"/>
+                    <button name="action_reset_circuit_breaker" string="Khôi phục cầu dao" type="object" class="btn-secondary" invisible="circuit_state == 'closed'"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="circuit_state != 'open'">
+                        <strong>Cầu dao đang ngắt mạch (Circuit OPEN):</strong> Kênh này liên tiếp gặp sự cố nên đang tạm dừng gửi để bảo vệ hệ thống. Nhấn <em>Khôi phục cầu dao</em> sau khi đã xử lý lỗi.
+                    </div>
                     <div class="oe_title">
+                        <label for="name" string="Tên tài khoản kênh"/>
                         <h1><field name="name"/></h1>
                     </div>
                     <group>
-                        <group string="Kết nối kênh phát hành">
+                        <group string="Thông tin chung">
                             <field name="code"/>
                             <field name="channel_type"/>
                             <field name="mode"/>
                             <field name="sender_identity"/>
-                            <field name="spf_dkim_verified" invisible="channel_type != 'email'"/>
-                            <field name="api_endpoint" invisible="mode == 'sandbox'"/>
-                            <field name="api_key" password="True" invisible="mode == 'sandbox'"/>
-                            <field name="webhook_secret" password="True"/>
+                            <field name="active"/>
                         </group>
-                        <group string="Quản trị, Ví SMS/ZNS &amp; OAuth">
+                        <group string="Quản trị &amp; Trạng thái">
                             <field name="company_id"/>
                             <field name="don_vi_id"/>
                             <field name="owner_id"/>
-                            <field name="wallet_balance"/>
-                            <field name="unit_cost"/>
-                            <field name="token_expires_at"/>
                             <field name="health_status" widget="badge"/>
                             <field name="last_health_check"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Kết nối &amp; Bảo mật">
+                            <group>
+                                <group string="Cấu hình Email (SMTP STARTTLS)" invisible="channel_type != 'email'">
+                                    <field name="smtp_host" placeholder="smtp.gmail.com"/>
+                                    <field name="smtp_port"/>
+                                    <field name="smtp_username"/>
+                                    <field name="smtp_password" password="True"/>
+                                    <field name="spf_dkim_verified"/>
+                                </group>
+                                <group string="Cấu hình Telegram Bot" invisible="channel_type != 'telegram'">
+                                    <field name="api_key" string="Telegram Bot Token" password="True"/>
+                                    <field name="default_chat_id" placeholder="VD: 5512345678"/>
+                                </group>
+                                <group string="Cấu hình Web Push (VAPID)" invisible="channel_type != 'web_push'">
+                                    <field name="vapid_subject"/>
+                                    <field name="vapid_public_key"/>
+                                    <field name="vapid_private_key" password="True"/>
+                                </group>
+                                <group string="Cấu hình Webhook / API Cổng ngoài" invisible="channel_type in ('email', 'telegram', 'web_push', 'in_app')">
+                                    <field name="api_endpoint" placeholder="https://discord.com/api/webhooks/... hoặc API Endpoint"/>
+                                    <field name="api_key" password="True"/>
+                                    <field name="webhook_secret" password="True"/>
+                                </group>
+                                <group string="Thông báo trong ứng dụng (In-App)" invisible="channel_type != 'in_app'">
+                                    <div class="text-muted">
+                                        Kênh In-App đẩy trực tiếp thông báo đến Hộp thư trên Cổng Khách hàng và thanh thông báo thời gian thực nội bộ — không cần khóa API ngoài.
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Chống chịu lỗi &amp; Dự phòng">
+                            <group>
+                                <group string="Điều tiết lưu lượng &amp; Chuyển kênh dự phòng">
+                                    <field name="rate_limit_per_sec"/>
+                                    <field name="fallback_channel_id"/>
+                                </group>
+                                <group string="Cầu dao tự ngắt (Circuit Breaker)">
+                                    <field name="circuit_state" widget="badge"/>
+                                    <field name="consecutive_failures"/>
+                                    <field name="failure_threshold"/>
+                                    <field name="circuit_cooldown_sec"/>
+                                    <field name="circuit_opened_until"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Ví cước &amp; Hạn Token">
+                            <group>
+                                <field name="wallet_balance"/>
+                                <field name="unit_cost"/>
+                                <field name="token_expires_at"/>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
                 <chatter/>
             </form>
@@ -128,8 +240,9 @@
     </record>
 
     <record id="action_mkt_channel" model="ir.actions.act_window">
-        <field name="name">Tài Khoản Kênh Phát Hành</field>
+        <field name="name">Tài khoản 6 kênh phát hành</field>
         <field name="res_model">mkt.channel.account</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_mkt_channel_search"/>
     </record>
 </odoo>

@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """Content Studio đa kênh (Email HTML, SMS/Zalo ZNS, Social Post, Card) + AI Draft qua DLP."""
+import html
 import json
+from markupsafe import Markup
 from odoo import models, fields, api
 from odoo.exceptions import UserError
+from odoo.tools.mail import html_sanitize
 from ..services.content_validator import check_email_html, preflight_social_post, validate_zns_template
 from ..services.normalizer import analyze_sms_segments, normalize_sms_smart_chars
 
@@ -17,11 +20,15 @@ class MktContent(models.Model):
     campaign_id = fields.Many2one('mkt.campaign', string='Chiến dịch', required=True, ondelete='cascade', index=True)
     channel_type = fields.Selection([
         ('email', 'Email Marketing (HTML)'),
-        ('sms', 'SMS Brandname'),
+        ('telegram', 'Telegram Bot'),
         ('zalo_zns', 'Zalo ZNS'),
+        ('web_push', 'Web Push Trình duyệt'),
+        ('in_app', 'Thông báo In-App'),
+        ('webhook', 'Discord / Slack Webhook'),
+        ('sms', 'SMS Brandname'),
         ('social', 'Social Post (Đa nền tảng)'),
         ('card', 'Dynamic Marketing Card'),
-        ('push', 'Web Push Notification'),
+        ('push', 'Web Push (Legacy)'),
     ], string='Kênh phát hành', required=True, default='email', tracking=True)
     channel_account_id = fields.Many2one('mkt.channel.account', string='Tài khoản kênh phát hành')
 
@@ -88,7 +95,35 @@ class MktContent(models.Model):
                 rec.sms_segment_count = 0
                 rec.sms_estimated_unit_cost = 0.0
 
-    @api.depends('channel_type', 'body_html', 'body_text', 'channel_account_id.unit_cost',
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('channel_type') == 'push':
+                vals['channel_type'] = 'web_push'
+            if vals.get('body_html'):
+                vals['body_html'] = html_sanitize(
+                    vals['body_html'],
+                    strip_style=False,
+                    strip_classes=False,
+                    sanitize_attributes=True,
+                    sanitize_style=False,
+                )
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.get('channel_type') == 'push':
+            vals['channel_type'] = 'web_push'
+        if vals.get('body_html'):
+            vals['body_html'] = html_sanitize(
+                vals['body_html'],
+                strip_style=False,
+                strip_classes=False,
+                sanitize_attributes=True,
+                sanitize_style=False,
+            )
+        return super().write(vals)
+
+    @api.depends('channel_type', 'body_html', 'body_text', 'channel_account_id.unit_cost', 'channel_account_id.channel_type',
                  'zns_template_id', 'zns_template_approved', 'zns_param_schema_json', 'media_count', 'media_size_mb')
     def _compute_content_validation(self):
         for rec in self:
@@ -110,7 +145,8 @@ class MktContent(models.Model):
                 if rec.channel_type == 'zalo_zns':
                     warnings.extend(validate_zns_template(rec.zns_template_id, rec.zns_template_approved, rec.zns_param_schema_json))
             elif rec.channel_type == 'social':
-                pf = preflight_social_post('facebook', rec.body_text, rec.media_count, rec.media_size_mb)
+                platform = rec.channel_account_id.channel_type if (rec.channel_account_id and rec.channel_account_id.channel_type in ('facebook', 'instagram', 'linkedin', 'youtube', 'zalo_oa')) else 'facebook'
+                pf = preflight_social_post(platform, rec.body_text, rec.media_count, rec.media_size_mb)
                 warnings.extend(pf['errors'] + pf['warnings'])
 
             rec.validation_warnings = '\n'.join(f'• {w}' for w in warnings) if warnings else ''
@@ -130,14 +166,14 @@ class MktContent(models.Model):
                 if errs:
                     raise UserError('Không thể duyệt mẫu Zalo ZNS:\n' + '\n'.join(errs))
             rec.write({'state': 'approved'})
-            rec.message_post(body=f'✅ <b>{self.env.user.name}</b> đã kiểm duyệt và phê duyệt nội dung phát hành.')
+            rec.message_post(body=Markup('<b>%s</b> đã kiểm duyệt và phê duyệt nội dung phát hành.') % self.env.user.name)
         return True
 
     def action_generate_ai_copy(self, goal_hint=''):
         """
         Sinh nội dung Marketing thông qua Trợ lý AI & Kiểm soát AI (DLP):
         - Kiểm tra Kill Switch & Rate Limit qua `ai.security.guard`.
-        - Che dấu toàn bộ PII trước khi gửi prompt ra LLM ngoài.
+        - Che dấu toàn bộ PII (Email, SĐT, CCCD) trong văn bản tự do trước khi gửi LLM ngoài.
         - Ép buộc kết quả lưu ở trạng thái `draft` (Human-in-the-loop) và ghi `ai.audit.log`.
         """
         guard = self.env['ai.security.guard']
@@ -146,13 +182,13 @@ class MktContent(models.Model):
         cfg = llm.get_config()
 
         for rec in self:
-            # Che dấu PII trong dữ liệu ngữ cảnh trước khi ghép prompt
-            safe_ctx = guard.redact_record_dict({
-                'campaign': rec.campaign_id.name or '',
+            raw_goal = goal_hint or rec.campaign_id.description or 'Tăng chuyển đổi khách hàng doanh nghiệp'
+            safe_ctx = {
+                'campaign': guard.mask_free_text_pii(rec.campaign_id.name or ''),
                 'channel': rec.channel_type,
-                'products': ', '.join(rec.campaign_id.product_ids.mapped('name')[:4]) or 'DaiNam Tech ERP',
-                'goal': goal_hint or rec.campaign_id.description or 'Tăng chuyển đổi khách hàng doanh nghiệp',
-            })
+                'products': guard.mask_free_text_pii(', '.join(rec.campaign_id.product_ids.mapped('name')[:4]) or 'DaiNam Tech ERP'),
+                'goal': guard.mask_free_text_pii(raw_goal),
+            }
             prompt_summary = (
                 f"Soạn nội dung {safe_ctx['channel']} cho chiến dịch '{safe_ctx['campaign']}', "
                 f"sản phẩm: {safe_ctx['products']}. Mục tiêu: {safe_ctx['goal']}."
@@ -173,7 +209,10 @@ class MktContent(models.Model):
                         {'role': 'user', 'content': prompt_summary},
                     ])
                     raw = res['choices'][0]['message'].get('content', '').strip()
-                    raw = raw.strip('`').lstrip('json').strip()
+                    if raw.startswith('```'):
+                        raw = raw.strip('`').strip()
+                        if raw.lower().startswith('json'):
+                            raw = raw[4:].strip()
                     parsed = json.loads(raw)
                     generated_subject = parsed.get('subject') or ''
                     generated_body = parsed.get('body') or ''
@@ -183,34 +222,34 @@ class MktContent(models.Model):
 
             # Local Marketing Copy Engine fallback (chạy mượt 100% khi không có API Key ngoài)
             if not generated_body:
-                prod_str = safe_ctx['products']
+                prod_str = html.escape(safe_ctx['products'])
+                camp_safe = html.escape(rec.campaign_id.name or '')
+                code_safe = html.escape(rec.campaign_id.code or '')
                 if rec.channel_type == 'email':
-                    generated_subject = f'[{rec.campaign_id.code}] Giải pháp {prod_str} dành riêng cho {{{{ name | default:"Anh/Chị" }}}}'
+                    generated_subject = f'[{rec.campaign_id.code}] Giải pháp {safe_ctx["products"]} dành riêng cho {{{{ name | default:"Anh/Chị" }}}}'
                     generated_body = (
-                        f'<div style="font-family:Inter,Arial,sans-serif;color:#1e293b;max-width:640px;margin:auto;padding:24px;background:#ffffff;border:1px solid #e5ecf3;border-radius:12px;">'
-                        f'<p style="color:#2d8a7e;font-weight:600;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;">DAINAM TECH ERP • {rec.campaign_id.code}</p>'
-                        f'<h2 style="color:#1e293b;margin:8px 0 16px;">Xin chào {{{{ name | default:"Anh/Chị" }}}},</h2>'
-                        f'<p>DaiNam Tech trân trọng giới thiệu chương trình <b>{rec.campaign_id.name}</b> dành cho doanh nghiệp quan tâm tới <b>{prod_str}</b>.</p>'
-                        f'<p>Hệ thống giúp tự động hóa quy trình CRM, Kho, Hóa đơn, Công việc KPI và Trợ lý AI có kiểm soát bảo mật.</p>'
-                        f'<p style="margin:24px 0;"><a href="{{{{ card_url }}}}" style="background:#3b6790;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Xem Thẻ Ưu Đãi Cá Nhân Hóa</a></p>'
+                        f'<p>Kính chào <b>{{{{ name | default:"Anh/Chị" }}}}</b>,</p>'
+                        f'<p>DaiNam Tech trân trọng giới thiệu chương trình <b>{camp_safe}</b> ({code_safe}) '
+                        f'dành cho doanh nghiệp quan tâm tới <b>{prod_str}</b>.</p>'
+                        f'<p>Hệ thống giúp tự động hóa quy trình CRM, Kho, Hóa đơn, Công việc KPI và Trợ lý AI bảo mật.</p>'
+                        f'<p style="margin:20px 0;"><a href="{{{{ card_url }}}}" style="background:#3b6790;color:#fff;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600;">Xem Thẻ Ưu Đãi Cá Nhân Hóa</a></p>'
                         f'<p style="font-size:12px;color:#64748b;">Nếu không muốn nhận thêm tin, vui lòng <a href="{{{{ unsubscribe_url }}}}">Hủy đăng ký tại đây</a>.</p>'
-                        f'</div>'
                     )
                 elif rec.channel_type in ('sms', 'zalo_zns'):
                     generated_subject = f'SMS {rec.campaign_id.code}'
-                    # Cố tình tối ưu GSM-7 không dấu để minh họa tiết kiệm chi phí 1 segment (<160 chars)
                     generated_body = (
                         f'DaiNam Tech kinh chao {{{{ name | default:"Anh/Chi" }}}}. '
-                        f'Kham pha giai phap {prod_str[:32]} trong chien dich {rec.campaign_id.code}. '
+                        f'Kham pha giai phap {safe_ctx["products"][:32]} trong chien dich {rec.campaign_id.code}. '
                         f'Chi tiet: {{{{ card_url }}}}. Soan TC gui 19001234 de tu choi.'
                     )
                 else:
-                    generated_subject = f'Ra mắt {rec.campaign_id.name} — {prod_str}'
+                    generated_subject = f'Ra mắt {rec.campaign_id.name} — {safe_ctx["products"]}'
                     generated_body = (
-                        f'🚀 {rec.campaign_id.name}\n\n'
-                        f'Tối ưu vận hành doanh nghiệp toàn diện cùng {prod_str} trên nền tảng DaiNam Tech ERP.\n'
-                        f'✅ Tự động hóa đa kênh • ✅ Kiểm soát AI DLP • ✅ Đo lường ROI thời gian thực.\n'
-                        f'👉 Đăng ký trải nghiệm ngay tại cổng DaiNam Tech! #DaiNamERP #ChuyenDoiSo'
+                        f'{rec.campaign_id.name}\n\n'
+                        f'Tối ưu vận hành doanh nghiệp toàn diện cùng {safe_ctx["products"]} trên nền tảng DaiNam Tech ERP.\n'
+                        f'- Tự động hóa đa kênh & theo dõi ROI thời gian thực\n'
+                        f'- Kiểm soát bảo mật dữ liệu doanh nghiệp theo Luật 91/2025\n'
+                        f'Đăng ký trải nghiệm ngay tại cổng DaiNam Tech. #DaiNamERP #ChuyenDoiSo'
                     )
 
             vals = {

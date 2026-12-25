@@ -185,7 +185,7 @@ export class ChatbotCore extends Component {
             return [
                 "Thống kê nhân viên theo quê quán",
                 "Thống kê nhân viên theo nhóm tuổi",
-                "Lọc nhân viên ở Hà Nội",
+                "Xếp hạng top nhân viên doanh số cao nhất",
             ];
         }
         if (ctx.includes("van_ban")) {
@@ -194,12 +194,32 @@ export class ChatbotCore extends Component {
                 "Tìm văn bản đến gần đây",
             ];
         }
+        if (ctx.includes("mkt.")) {
+            return [
+                "Tổng quan hiệu quả chiến dịch Marketing & ROI",
+                "Chiến dịch nào có doanh thu quy kết cao nhất?",
+            ];
+        }
+        if (ctx.includes("khach_hang")) {
+            return [
+                "Tổng quan đơn hàng & doanh thu",
+                "Khách hàng nào có nguy cơ rời bỏ cao?",
+                "Sản phẩm nào tồn kho thấp cần nhập?",
+            ];
+        }
         return [
+            "Xếp hạng top nhân viên doanh số cao nhất",
+            "Tổng quan đơn hàng & doanh thu",
+            "Thống kê chiến dịch Marketing & ROI",
             "Thống kê nhân viên theo quê quán",
-            "Thống kê nhân viên theo nhóm tuổi",
-            "Lọc nhân viên ở Hà Nội trên 30 tuổi",
-            "Thống kê Quản lý văn bản",
         ];
+    }
+
+    pickDisambiguation(opt) {
+        const val = (opt && (opt.prompt || opt.query_value || opt.label)) || "";
+        if (!val) return;
+        this.state.inputText = val;
+        this.send();
     }
 
     formatMarkdown(text) {

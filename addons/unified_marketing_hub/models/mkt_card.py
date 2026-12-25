@@ -49,9 +49,10 @@ class MktCardConfig(models.Model):
             vals['version_ts'] = int(time.time())
         res = super().write(vals)
         if visual_keys.intersection(vals.keys()):
-            # Cập nhật version OpenGraph cho các instance để Facebook/Zalo tải lại ảnh mới (?v=<ts>)
+            # Render lại ảnh PNG và cập nhật version OpenGraph (?v=<ts>) để Facebook/Zalo tải ảnh mới
             for rec in self:
                 if rec.instance_ids:
+                    rec.instance_ids.action_rerender()
                     rec.instance_ids.write({'og_version': rec.version_ts})
         return res
 

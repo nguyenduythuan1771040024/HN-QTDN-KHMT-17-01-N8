@@ -31,7 +31,7 @@ async function initAccountPage() {
 
     // Check URL hash for tab
     const hash = window.location.hash.replace('#', '');
-    if (hash && ['profile', 'orders', 'settings'].includes(hash)) {
+    if (hash && ['profile', 'orders', 'privacy', 'settings'].includes(hash)) {
         const tab = document.querySelector(`[onclick*="switchTab('${hash}'"]`);
         if (tab) switchTab(hash, tab);
     }
@@ -235,9 +235,11 @@ function switchTab(tabName, element) {
         targetTab.classList.add('active');
     }
 
-    // Load orders if switching to orders tab
+    // Load tab data when switching
     if (tabName === 'orders') {
         loadOrders();
+    } else if (tabName === 'privacy') {
+        loadMarketingPreferences();
     }
 
     // Update URL hash
@@ -304,20 +306,44 @@ function getStatusText(state) {
     return texts[state] || state;
 }
 
-// Unified Marketing Hub — Quản lý Consent & Quyền riêng tư theo kênh
+// Unified Marketing Hub — Quản lý 5 Kênh Thông Báo, Giờ Yên Lặng & Quyền Riêng Tư (Luật 91/2025)
 async function loadMarketingPreferences() {
     const em = document.getElementById('prefEmailConsent');
     const sm = document.getElementById('prefSmsConsent');
+    const tg = document.getElementById('prefTelegramEnabled');
+    const tgId = document.getElementById('prefTelegramChatId');
+    const wp = document.getElementById('prefWebPushEnabled');
+    const inapp = document.getElementById('prefInAppEnabled');
+    const qs = document.getElementById('prefQuietStart');
+    const qe = document.getElementById('prefQuietEnd');
+    const dnc = document.getElementById('prefDnc');
+    const warnBox = document.getElementById('prefWarningsBox');
     if (!em || !sm) return;
     try {
-        const token = localStorage.getItem('authToken');
+        const token = Auth.getToken();
         const resp = await fetch('/api/auth/marketing-preferences', {
             headers: token ? { 'Authorization': 'Bearer ' + token } : {}
         });
         const res = await resp.json();
         if (res && res.success && res.data) {
-            em.checked = Boolean(res.data.email_consent);
-            sm.checked = Boolean(res.data.sms_consent);
+            const d = res.data;
+            em.checked = Boolean(d.email_consent);
+            sm.checked = Boolean(d.sms_consent);
+            if (tg) tg.checked = Boolean(d.telegram_enabled);
+            if (tgId) tgId.value = d.telegram_chat_id || '';
+            if (wp) wp.checked = d.web_push_enabled !== false;
+            if (inapp) inapp.checked = d.in_app_enabled !== false;
+            if (qs) qs.value = d.quiet_hours_start || '22:00';
+            if (qe) qe.value = d.quiet_hours_end || '07:00';
+            if (dnc) dnc.checked = Boolean(d.dnc);
+            if (warnBox) {
+                if (d.warnings && d.warnings.length) {
+                    warnBox.style.display = 'block';
+                    warnBox.textContent = d.warnings.join(' ');
+                } else {
+                    warnBox.style.display = 'none';
+                }
+            }
         }
     } catch (e) {}
 }
@@ -325,9 +351,17 @@ async function loadMarketingPreferences() {
 async function saveMarketingPreferences() {
     const em = document.getElementById('prefEmailConsent');
     const sm = document.getElementById('prefSmsConsent');
+    const tg = document.getElementById('prefTelegramEnabled');
+    const tgId = document.getElementById('prefTelegramChatId');
+    const wp = document.getElementById('prefWebPushEnabled');
+    const inapp = document.getElementById('prefInAppEnabled');
+    const qs = document.getElementById('prefQuietStart');
+    const qe = document.getElementById('prefQuietEnd');
+    const dnc = document.getElementById('prefDnc');
+    const warnBox = document.getElementById('prefWarningsBox');
     if (!em || !sm) return;
     try {
-        const token = localStorage.getItem('authToken');
+        const token = Auth.getToken();
         const resp = await fetch('/api/auth/marketing-preferences', {
             method: 'POST',
             headers: {
@@ -336,12 +370,28 @@ async function saveMarketingPreferences() {
             },
             body: JSON.stringify({
                 email_consent: Boolean(em.checked),
-                sms_consent: Boolean(sm.checked)
+                sms_consent: Boolean(sm.checked),
+                telegram_enabled: Boolean(tg && tg.checked),
+                telegram_chat_id: tgId ? tgId.value.trim() : '',
+                web_push_enabled: Boolean(!wp || wp.checked),
+                in_app_enabled: Boolean(!inapp || inapp.checked),
+                quiet_hours_start: qs ? qs.value : '22:00',
+                quiet_hours_end: qe ? qe.value : '07:00',
+                dnc: Boolean(dnc && dnc.checked)
             })
         });
         const res = await resp.json();
         if (res && res.success) {
-            showToast('Đã cập nhật tùy chọn quyền riêng tư lên hệ thống ERP!', 'success');
+            if (warnBox) {
+                const ws = (res.data && res.data.warnings) || [];
+                if (ws.length) {
+                    warnBox.style.display = 'block';
+                    warnBox.textContent = ws.join(' ');
+                } else {
+                    warnBox.style.display = 'none';
+                }
+            }
+            showToast('Đã đồng bộ tùy chọn 5 kênh & quyền riêng tư lên hệ thống ERP!', 'success');
         } else {
             showToast(res?.error || 'Không thể lưu tùy chọn', 'error');
         }
@@ -349,4 +399,66 @@ async function saveMarketingPreferences() {
         showToast('Lỗi kết nối khi lưu quyền riêng tư!', 'error');
     }
 }
+
+function _urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+}
+
+async function enableWebPushNotifications() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        showToast('Trình duyệt hiện tại không hỗ trợ Web Push.', 'warning');
+        return;
+    }
+    const btn = document.getElementById('btnSubscribeWebPush');
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang kết nối...'; }
+    try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+            showToast('Bạn đã từ chối quyền thông báo trên trình duyệt.', 'warning');
+            return;
+        }
+        const keyResp = await fetch('/api/auth/webpush/public-key');
+        const keyData = await keyResp.json();
+        if (!keyData || !keyData.success || !keyData.public_key) {
+            showToast(keyData?.error || 'Hệ thống chưa cấu hình khóa Web Push VAPID.', 'warning');
+            return;
+        }
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: _urlBase64ToUint8Array(keyData.public_key)
+        });
+        const subJson = sub.toJSON();
+        const token = Auth.getToken();
+        const saveResp = await fetch('/api/auth/webpush/subscribe', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+            },
+            body: JSON.stringify(subJson)
+        });
+        const saveData = await saveResp.json();
+        if (saveData && saveData.success) {
+            const wp = document.getElementById('prefWebPushEnabled');
+            if (wp) wp.checked = true;
+            showToast('Đã đăng ký nhận thông báo Web Push cho thiết bị này!', 'success');
+        } else {
+            showToast(saveData?.error || 'Không thể lưu đăng ký Web Push.', 'error');
+        }
+    } catch (err) {
+        console.error('Web Push subscribe error:', err);
+        showToast('Đăng ký Web Push thất bại: ' + (err.message || err), 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Đăng ký thiết bị này'; }
+    }
+}
+
 window.saveMarketingPreferences = saveMarketingPreferences;
+window.enableWebPushNotifications = enableWebPushNotifications;

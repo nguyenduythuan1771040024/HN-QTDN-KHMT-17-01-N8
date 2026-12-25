@@ -437,3 +437,48 @@
 body:has(.o_ai_chatbot_page) .o_ai_floating_root {
     display: none !important;
 }
+
+/* 1-Click Disambiguation Option Pills */
+.o_ai_disambig_wrap {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #f8fbfe;
+    border: 1px solid #d5e2ef;
+    border-radius: 12px;
+    max-width: 92%;
+}
+.o_ai_disambig_title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 7px;
+}
+.o_ai_disambig_pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.o_ai_disambig_btn {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 6px 11px;
+    background: #ffffff;
+    border: 1px solid #cbd9e6;
+    border-radius: 9px;
+    font-size: 12.5px;
+    color: #162433;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+}
+.o_ai_disambig_btn:hover {
+    border-color: #2e5d88;
+    background: #edf5fc;
+    color: #163a5c;
+}
+.o_ai_disambig_sub {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 400;
+}

@@ -5,13 +5,59 @@ import ipaddress
 import json
 import re
 import socket
+import urllib.request
 from urllib.parse import urlparse
+
+SAFE_URL_SCHEMES = ('http', 'https')
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_SAFE_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
+def safe_urlopen(req, timeout=15, allow_local_dev=False):
+    """Mở HTTP request có chặn SSRF trên URL đích và không tự động follow 3xx redirect tới IP nội bộ."""
+    url = req.full_url if hasattr(req, 'full_url') else str(req)
+    if not is_safe_public_url(url, allow_local_dev=allow_local_dev):
+        raise ValueError('URL bị chặn bởi lớp bảo vệ SSRF.')
+    return _SAFE_OPENER.open(req, timeout=timeout)
+
+
+def sanitize_redirect_url(url, default_url='http://localhost:3000/products.html'):
+    """Kiểm tra an toàn Open Redirect: chỉ cho phép http/https hợp lệ, cấm javascript:/data:/protocol-relative."""
+    raw = str(url or '').strip()
+    if not raw or raw.startswith('//'):
+        return default_url
+    try:
+        parsed = urlparse(raw)
+    except Exception:
+        return default_url
+    if parsed.scheme.lower() not in SAFE_URL_SCHEMES or not parsed.netloc:
+        return default_url
+    return raw
 
 PLACEHOLDER_RE = re.compile(
     r'\{\{\s*([a-zA-Z0-9_]+)(?:\s*\|\s*default\s*:\s*["\']([^"\']*)["\'])?\s*\}\}'
 )
 SCRIPT_TAG_RE = re.compile(r'<\s*script[^>]*>.*?<\s*/\s*script\s*>', re.IGNORECASE | re.DOTALL)
 HTML_TAG_RE = re.compile(r'<[^>]+>')
+ANCHOR_HREF_RE = re.compile(r'(<a\b[^>]*?\bhref\s*=\s*)(["\'])([^"\']*)\2', re.IGNORECASE)
+
+KNOWN_TEMPLATE_VARS = {
+    'name',
+    'first_name',
+    'customer_name',
+    'company_name',
+    'product_name',
+    'campaign_name',
+    'utm_campaign',
+    'card_url',
+    'unsubscribe_url',
+}
 
 DEFAULT_FALLBACKS = {
     'name': 'Anh/Chị',
@@ -19,9 +65,73 @@ DEFAULT_FALLBACKS = {
     'customer_name': 'Quý khách',
     'company_name': 'Quý Doanh nghiệp',
     'product_name': 'Giải pháp DaiNam ERP',
+    'campaign_name': 'DaiNam Tech ERP',
+    'utm_campaign': 'dainam_campaign',
     'unsubscribe_url': '#',
     'card_url': '#',
 }
+
+
+def find_invalid_template_vars(template_str):
+    """Phát hiện các biến {{ ... }} bị gõ sai tên (không thuộc danh sách biến hệ thống hỗ trợ)."""
+    if not template_str:
+        return []
+    found = set()
+    for match in PLACEHOLDER_RE.finditer(str(template_str)):
+        key = match.group(1)
+        if key not in KNOWN_TEMPLATE_VARS:
+            found.add(key)
+    return sorted(found)
+
+
+def find_broken_links_in_html(html_body):
+    """Phát hiện liên kết rỗng (#), javascript:, hoặc thiếu http/https trong Email HTML."""
+    issues = []
+    for match in ANCHOR_HREF_RE.finditer(str(html_body or '')):
+        href = (match.group(3) or '').strip()
+        if not href or href == '#':
+            issues.append('Phát hiện liên kết rỗng (href="#") — khách hàng bấm vào sẽ không mở được trang đích.')
+        elif href.lower().startswith('javascript:'):
+            issues.append('Phát hiện liên kết javascript: không an toàn trong Email.')
+        elif '{{' not in href and not href.startswith(('http://', 'https://', '/', 'mailto:', 'tel:')):
+            issues.append(f'Liên kết "{href[:40]}" thiếu giao thức https:// hoặc http://.')
+    return list(dict.fromkeys(issues))
+
+
+def rewrite_html_links_for_tracking(env, campaign, html_body, access_token=''):
+    """
+    Tự động bọc mọi liên kết http(s) trong Email HTML qua `mkt.link.tracker` (/mkt/r/<short_code>?tk=<token>)
+    để đo CTR thật, lọc Bot, gắn UTM doanh thu và bật Fallback chống 404 khi chiến dịch kết thúc.
+    Bỏ qua link Hủy đăng ký (/mkt/preferences/), pixel (/mkt/px/), thẻ (/mkt/card/) và link đã bọc (/mkt/r/).
+    """
+    if not html_body or not campaign:
+        return html_body
+    base_url = env['ir.config_parameter'].sudo().get_str('web.base.url', 'http://127.0.0.1:8069').rstrip('/')
+    Link = env['mkt.link.tracker'].sudo()
+
+    def _replace_href(match):
+        prefix, quote, href = match.group(1), match.group(2), (match.group(3) or '').strip()
+        low = href.lower()
+        if not low.startswith(('http://', 'https://')):
+            return match.group(0)
+        if any(skip in low for skip in ('/mkt/preferences/', '/mkt/px/', '/mkt/r/', '/mkt/card/')):
+            return match.group(0)
+        link = Link.search([('campaign_id', '=', campaign.id), ('target_url', '=', href)], limit=1)
+        if not link:
+            link = Link.create({
+                'name': f'Auto-Track: {href[:60]}',
+                'campaign_id': campaign.id,
+                'target_url': href,
+                'fallback_url': campaign.fallback_url or '',
+                'utm_source': campaign.utm_source or 'dainam_mkt_hub',
+                'utm_medium': 'email',
+                'utm_campaign': campaign.utm_campaign,
+            })
+        tk_q = f'?tk={access_token}' if access_token else ''
+        tracked = f'{base_url}/mkt/r/{link.short_code}{tk_q}'
+        return f'{prefix}{quote}{tracked}{quote}'
+
+    return ANCHOR_HREF_RE.sub(_replace_href, str(html_body))
 
 SOCIAL_LIMITS = {
     'facebook': {'max_chars': 63206, 'require_media': False},
@@ -86,6 +196,10 @@ def check_email_html(html_body):
         warnings.append('Phát hiện chuỗi "None"/"False" trong mẫu Email — hãy kiểm tra biến cá nhân hóa có giá trị fallback.')
     if '<script' in body.lower():
         warnings.append('Phát hiện thẻ <script> trong Email HTML — sẽ bị chặn bởi bộ lọc bảo mật email.')
+    bad_vars = find_invalid_template_vars(body)
+    if bad_vars:
+        warnings.append(f'Phát hiện biến cá nhân hóa không tồn tại: {", ".join("{{ " + v + " }}" for v in bad_vars)}.')
+    warnings.extend(find_broken_links_in_html(body))
     return {
         'size_kb': size_kb,
         'clipping_risk': size_kb > 102.0,
@@ -153,15 +267,17 @@ def is_safe_public_url(url, allow_local_dev=False):
         return False
     try:
         ip = ipaddress.ip_address(host)
-        return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast)
+        return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
     except ValueError:
         try:
             infos = socket.getaddrinfo(host, None)
+            if not infos:
+                return False
             for info in infos:
                 ip = ipaddress.ip_address(info[4][0])
-                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
                     return False
         except Exception:
-            # Khi chạy offline/DNS không phân giải được, vẫn chấp nhận domain hợp lệ miễn không phải IP nội bộ
-            return '.' in host
+            # Fail-closed mặc định; chỉ nới lỏng nếu đang dev local có cờ allow_local_dev
+            return bool(allow_local_dev and '.' in host)
     return True

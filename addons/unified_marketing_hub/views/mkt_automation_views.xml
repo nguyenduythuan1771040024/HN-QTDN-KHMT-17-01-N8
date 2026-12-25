@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_mkt_flow_search" model="ir.ui.view">
+        <field name="name">mkt.automation.flow.search</field>
+        <field name="model">mkt.automation.flow</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="campaign_id"/>
+                <filter string="Đang chạy" name="running" domain="[('state', '=', 'running')]"/>
+                <filter string="Tạm dừng" name="paused" domain="[('state', '=', 'paused')]"/>
+                <group>
+                    <filter string="Trạng thái" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Đối tượng" name="group_target" context="{'group_by': 'target_model'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="view_mkt_flow_list" model="ir.ui.view">
         <field name="name">mkt.automation.flow.list</field>
         <field name="model">mkt.automation.flow</field>
@@ -24,10 +41,10 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_activate_flow" string="Kích hoạt Luồng" type="object" class="btn-primary" invisible="state == 'running'"/>
+                    <button name="action_activate_flow" string="Kích hoạt kịch bản" type="object" class="btn-primary" invisible="state == 'running'"/>
                     <button name="action_pause_flow" string="Tạm dừng" type="object" invisible="state != 'running'"/>
-                    <button name="action_create_new_version_ui" string="Tạo Version mới (Drain an toàn)" type="object" class="btn-secondary"/>
-                    <button name="action_enroll_matching_records_ui" string="Quét &amp; Nạp đối tượng khớp ngay" type="object" invisible="state != 'running'"/>
+                    <button name="action_create_new_version_ui" string="Tạo phiên bản bản nháp mới" type="object" class="btn-secondary"/>
+                    <button name="action_enroll_matching_records_ui" string="Nạp khách hàng khớp điều kiện" type="object" invisible="state != 'running'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,running,paused,archived"/>
                 </header>
                 <sheet>
@@ -35,14 +52,14 @@
                         <h1><field name="name"/></h1>
                     </div>
                     <group>
-                        <group string="Phạm vi &amp; Đầu vào">
+                        <group string="Phạm vi &amp; Điều kiện vào luồng">
                             <field name="campaign_id"/>
                             <field name="segment_id"/>
                             <field name="target_model"/>
                             <field name="entry_domain"/>
                             <field name="active_version_id"/>
                         </group>
-                        <group string="Anti-Loop &amp; Exit Criteria (Goal / Suppression)">
+                        <group string="Chống lặp &amp; Tự động dừng khi đạt mục tiêu">
                             <field name="max_entry_per_record"/>
                             <field name="reentry_cooldown_hours"/>
                             <field name="exit_on_order"/>
@@ -51,7 +68,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Phiên bản đồ thị (Flow Versioning)">
+                        <page string="Lịch sử phiên bản kịch bản">
                             <field name="version_ids">
                                 <list>
                                     <field name="name"/>
@@ -61,7 +78,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Đối tượng tham gia (Participants)">
+                        <page string="Khách hàng đang tham gia">
                             <field name="participant_ids">
                                 <list>
                                     <field name="display_recipient"/>
@@ -81,8 +98,9 @@
     </record>
 
     <record id="action_mkt_automation_flow" model="ir.actions.act_window">
-        <field name="name">Danh Sách Luồng Automation</field>
+        <field name="name">Danh sách kịch bản tự động</field>
         <field name="res_model">mkt.automation.flow</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_mkt_flow_search"/>
     </record>
 </odoo>

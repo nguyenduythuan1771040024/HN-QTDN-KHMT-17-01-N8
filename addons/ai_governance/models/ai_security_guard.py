@@ -8,31 +8,38 @@ from odoo.exceptions import AccessError, AccessDenied, UserError
 
 
 SECRET_KEYS = ('password', 'password_crypt', 'totp_secret', 'api_key', 'token', 'secret')
-CACHE_VERSION = 'v2'
+CACHE_VERSION = 'v3'
+
+# Các từ khóa ngắn (<= 3 ký tự hoặc dễ trùng từ thông dụng) phải khớp theo ranh giới từ \b...\b
+SHORT_BOUNDARY_KEYWORDS = (
+    'giá', 'gia', 'tìm', 'tim', 'gói', 'goi', 'nv', 'hd', 'inv', 'ord', 'kpi',
+    'crm', 'erp', 'ocr', 'csv', 'roi', 'utm', 'sms', 'zns', 'dlq', 'dnc', 'kh',
+    'lead', 'task', 'card', 'thẻ', 'lọc', 'loc', 'đếm', 'dem',
+)
 
 ERP_KEYWORDS = (
     'nhân viên', 'nhan vien', 'nhân sự', 'nhan su', 'qlns', 'tuổi', 'tuoi', 'quê', 'que',
     'phòng ban', 'phong ban', 'phòng', 'phong', 'đơn vị', 'don vi', 'chức vụ', 'chuc vu',
     'giới tính', 'gioi tinh', 'nghỉ việc', 'nghi viec', 'chứng chỉ', 'chung chi', 'cccd',
     'văn bản', 'van ban', 'qlvb', 'công văn', 'cong van', 'hợp đồng', 'hop dong', 'quyết định', 'quyet dinh',
-    'khách hàng', 'khach hang', 'khách', 'khach', 'lead', 'crm', 'đơn hàng', 'don hang',
-    'sản phẩm', 'san pham', 'gói', 'goi', 'giá', 'gia', 'bảng giá', 'bang gia',
+    'khách hàng', 'khach hang', 'khách ', 'khach ', 'đơn hàng', 'don hang',
+    'sản phẩm', 'san pham', 'bảng giá', 'bang gia',
     'tồn kho', 'ton kho', 'doanh thu', 'doanh số', 'doanh so', 'bán hàng', 'ban hang', 'chốt đơn', 'chot don',
     'hóa đơn', 'hoa don', 'công nợ', 'cong no', 'thanh toán', 'thanh toan',
     'churn', 'rời bỏ', 'roi bo', 'phản hồi', 'phan hoi', 'chăm sóc', 'cham soc',
     'bảo hành', 'bao hanh', 'triển khai', 'trien khai', 'giờ làm việc', 'gio lam viec', 'hotline', 'liên hệ', 'lien he',
-    'thống kê', 'thong ke', 'báo cáo', 'bao cao', 'lọc', 'loc', 'tìm', 'tim', 'tra cứu', 'tra cuu',
+    'thống kê', 'thong ke', 'báo cáo', 'bao cao', 'tra cứu', 'tra cuu',
     'hồ sơ', 'ho so', 'thông tin', 'thong tin', 'chi tiết', 'chi tiet',
-    'đánh giá', 'danh gia', 'ai là', 'ai la', 'là ai', 'la ai', 'biết về', 'biet ve', 'cho biết', 'cho biet',
-    'đếm', 'dem', 'bao nhiêu', 'bao nhieu', 'danh sách', 'danh sach', 'liệt kê', 'liet ke',
-    'tốt nhất', 'tot nhat', 'làm tốt', 'lam tot', 'giỏi nhất', 'gioi nhat', 'xuất sắc', 'xuat sac',
+    'đánh giá', 'danh gia', 'ai là', 'ai la', 'biết về', 'biet ve', 'cho biết', 'cho biet',
+    'bao nhiêu', 'bao nhieu', 'danh sách', 'danh sach', 'liệt kê', 'liet ke',
+    'làm tốt', 'lam tot', 'giỏi nhất', 'gioi nhat', 'xuất sắc', 'xuat sac',
     'hiệu suất', 'hieu suat', 'xếp hạng', 'xep hang', 'top ', 'thành tích', 'thanh tich', 'làm việc', 'lam viec',
-    'excel', 'csv', 'ocr', 'biểu đồ', 'bieu do', 'nv', 'hd', 'inv', 'ord',
-    'công việc', 'cong viec', 'task', 'deadline', 'quá hạn', 'qua han', 'kpi', 'tiến độ', 'tien do',
-    'erp', 'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
-    'marketing', 'chiến dịch', 'chien dich', 'campaign', 'utm', 'roi', 'phễu', 'pheu', 'funnel',
-    'email', 'sms', 'zns', 'zalo', 'social', 'card', 'thẻ', 'automation', 'workflow',
-    'opt-out', 'consent', 'dnc', 'dlq', 'phân khúc', 'phan khuc', 'segment', 'attribution',
+    'excel', 'biểu đồ', 'bieu do',
+    'công việc', 'cong viec', 'deadline', 'quá hạn', 'qua han', 'tiến độ', 'tien do',
+    'odoo', 'hệ thống', 'he thong', 'chính sách', 'chinh sach', 'backup', 'audit',
+    'marketing', 'chiến dịch', 'chien dich', 'campaign', 'phễu', 'pheu', 'funnel',
+    'zalo', 'telegram', 'discord', 'webhook', 'web push', 'social', 'automation', 'workflow',
+    'opt-out', 'consent', 'phân khúc', 'phan khuc', 'segment', 'attribution',
 )
 
 
@@ -83,19 +90,21 @@ class AiSecurityGuard(models.AbstractModel):
                 raise UserError(f'Bạn đã dùng hết hạn mức {policy.daily_quota_user} lượt hỏi AI trong ngày hôm nay.')
 
     @api.model
-    def check_erp_domain_gate(self, prompt_text, has_image=False):
+    def check_erp_domain_gate(self, prompt_text, has_image=False, allow_disambiguation_followup=False):
         """Lớp 1 (Tốn 0 request API): Chặn câu hỏi ngoài phạm vi nghiệp vụ ERP."""
-        if has_image:
+        if has_image or allow_disambiguation_followup:
             return None
         policy = self.env['ai.security.policy'].get_active_policy()
         if not policy.enable_domain_gate:
             return None
         txt = (prompt_text or '').strip().lower()
         has_erp_id = bool(re.search(r'(?<!\d)\d{12}(?!\d)|\b(?:ord|dh|mkt|vbd|vbdi)[-_]?\w+', txt))
-        if len(txt) < 3 or (not has_erp_id and not any(kw in txt for kw in ERP_KEYWORDS)):
+        has_phrase_kw = any(kw in txt for kw in ERP_KEYWORDS)
+        has_short_kw = any(re.search(rf'(?<!\w){re.escape(kw)}(?!\w)', txt, flags=re.UNICODE) for kw in SHORT_BOUNDARY_KEYWORDS)
+        if len(txt) < 3 or (not has_erp_id and not has_phrase_kw and not has_short_kw):
             self.log_event('security', summary=f'Domain Gate chặn câu hỏi ngoài lề (0đ): {txt[:80]}', status='blocked')
             return (
-                '🛡️ **Trợ lý AI ERP** chỉ hỗ trợ các câu hỏi nghiệp vụ trong hệ thống '
+                '**Trợ lý AI ERP** chỉ hỗ trợ các câu hỏi nghiệp vụ trong hệ thống '
                 '(**QLNS, QLVB, Khách hàng/Đơn hàng, Công việc KPI, Doanh thu, Tồn kho, Marketing Hub, Churn Risk**) hoặc **OCR hình ảnh tài liệu**.\n\n'
                 '*(Câu hỏi này đã được chặn tại chỗ — không tiêu tốn request API).* '
                 'Ví dụ: *"Thống kê doanh thu và đơn hàng"*, *"Cảnh báo tồn kho thấp"*, *"Xếp hạng nhân viên theo KPI công việc"*.'
@@ -182,9 +191,39 @@ class AiSecurityGuard(models.AbstractModel):
         return f'{masked_local}@{domain}'
 
     @api.model
-    def redact_record_dict(self, data_dict):
+    def mask_cccd(self, cccd):
+        c = re.sub(r'\D', '', str(cccd or ''))
+        if len(c) == 12:
+            return c[:6] + '******'
+        return '***' if c else ''
+
+    @api.model
+    def mask_free_text_pii(self, text):
+        """Che dữ liệu cá nhân (Email, SĐT VN, CCCD 12 số) trong văn bản tự do trước khi gửi LLM ngoài."""
+        if not text:
+            return ''
+        out = str(text)
+        out = re.sub(
+            r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}',
+            lambda m: self.mask_email(m.group(0)),
+            out,
+        )
+        out = re.sub(
+            r'(?<!\d)(0\d{11})(?!\d)',
+            lambda m: self.mask_cccd(m.group(1)),
+            out,
+        )
+        out = re.sub(
+            r'(?<!\d)((?:\+84|0)[35789]\d{8})(?!\d)',
+            lambda m: self.mask_phone(m.group(1)),
+            out,
+        )
+        return out
+
+    @api.model
+    def redact_record_dict(self, data_dict, force_mask_pii=False):
         policy = self.env['ai.security.policy'].get_active_policy()
-        is_admin = self.env.user.has_group('base.group_system')
+        is_admin = (not force_mask_pii) and self.env.user.has_group('base.group_system')
         clean = {}
         for k, v in (data_dict or {}).items():
             if any(sk in k.lower() for sk in SECRET_KEYS):
@@ -194,6 +233,8 @@ class AiSecurityGuard(models.AbstractModel):
                     v = self.mask_email(str(v)) if '@' in str(v) else self.mask_phone(str(v))
                 elif k == 'email' and v:
                     v = self.mask_email(str(v))
+                elif k == 'ma_dinh_danh' and v:
+                    v = self.mask_cccd(str(v))
             clean[k] = v
         return clean
 

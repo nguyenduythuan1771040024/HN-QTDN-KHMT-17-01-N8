@@ -80,7 +80,7 @@
                     </div>
                     <div>
                         <div class="fw-bold" style="font-size:14px;color:#0f172a;" t-esc="this.props.title || 'Trợ lý AI &amp; OCR'"/>
-                        <div style="font-size:11px;color:#64748b;">QLNS • QLVB • Vision OCR</div>
+                        <div style="font-size:11px;color:#64748b;">11 Phân hệ ERP • Tra cứu đa chiều • Vision OCR</div>
                     </div>
                 </div>
                 <button t-if="this.props.onClose" class="o_ai_close_btn" t-on-click="this.props.onClose" title="Đóng">
@@ -92,14 +92,26 @@
 
             <div class="o_ai_messages" t-ref="this.messagesRef">
                 <div t-if="!this.state.messages.length" class="text-center text-muted my-auto py-4">
-                    <div class="fw-semibold mb-1" style="color:#334155;">Xin chào! Tôi là Trợ lý AI Odoo</div>
-                    <div class="small">Hãy hỏi bất kỳ thông tin nào về <b>QLNS</b>, <b>QLVB</b> hoặc bấm nút kẹp ghim để <b>OCR ảnh</b>.</div>
+                    <div class="fw-semibold mb-1" style="color:#334155;">Xin chào! Tôi là Trợ lý AI DaiNam Tech ERP</div>
+                    <div class="small">Hỏi bất kỳ thông tin nào về <b>Nhân sự, Bán hàng CRM, Công việc KPI, Marketing Hub, Văn bản</b> hoặc tải ảnh để <b>OCR</b>.</div>
                 </div>
 
                 <t t-foreach="this.state.messages" t-as="msg" t-key="msg.id">
                     <div t-attf-class="o_ai_msg_row {{ msg.role }}">
                         <img t-if="msg.image_url" t-att-src="msg.image_url" class="o_ai_img_preview"/>
                         <div class="o_ai_bubble" t-out="this.formatMarkdown(msg.content)"/>
+
+                        <div t-if="msg.payload and msg.payload.disambiguation and msg.payload.disambiguation.options and msg.payload.disambiguation.options.length" class="o_ai_disambig_wrap">
+                            <div class="o_ai_disambig_title">Chọn nhanh đối tượng cần xem:</div>
+                            <div class="o_ai_disambig_pills">
+                                <t t-foreach="msg.payload.disambiguation.options" t-as="opt" t-key="opt_index">
+                                    <button type="button" class="o_ai_disambig_btn" t-on-click="() => this.pickDisambiguation(opt)">
+                                        <strong t-esc="opt.label"/>
+                                        <span t-if="opt.detail" class="o_ai_disambig_sub" t-esc="opt.detail"/>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
 
                         <t t-if="msg.payload and msg.payload.chart">
                             <ChartCanvas chart="msg.payload.chart"/>

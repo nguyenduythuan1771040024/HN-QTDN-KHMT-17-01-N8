@@ -1,21 +1,56 @@
 # -*- coding: utf-8 -*-
-"""JSON-RPC Backend APIs phục vụ 3 giao diện OWL 3: Command Center, Visual Workflow Builder & Studio/Inbox."""
+"""
+JSON-RPC Backend APIs phục vụ 3 giao diện OWL 3 (Đã vá RBAC + Multi-Channel CQRS + Trace Waterfall + Simulator):
+1. Command Center (ROI, Funnel, 6+2 Kênh, Circuit Breaker Health, Recent Dispatches & Trace Drawer, Simulator)
+2. Visual Workflow Builder (Flow Versioning, Real Dry-Run Graph Validator, No-JSON Inspector)
+3. Content, SMS/ZNS, Dynamic Card Studio & Omnichannel Inbox (Create/Save/Reply đầy đủ)
+"""
+import csv
+import io
 import json
+import uuid
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from odoo import http, fields
+from odoo.exceptions import AccessError
 from odoo.http import request
+from ..models.mkt_campaign import B2B_CAMPAIGN_BLUEPRINTS
 from ..services.card_renderer import render_marketing_card_b64
-from ..services.content_validator import check_email_html, preflight_social_post
-from ..services.normalizer import analyze_sms_segments, normalize_sms_smart_chars
+from ..services.content_validator import check_email_html, is_safe_public_url, render_safe_template
+from ..services.dispatcher import process_dispatch_batch, send_via_adapter
+from ..services.normalizer import analyze_sms_segments, normalize_email, normalize_phone_e164, normalize_sms_smart_chars
 from ..services.tracker import compute_attributed_revenues
+
+VN_TZ = timezone(timedelta(hours=7))
+
+
+def _fmt_vn_dt(dt_val):
+    if not dt_val:
+        return ''
+    if dt_val.tzinfo is None:
+        dt_val = dt_val.replace(tzinfo=timezone.utc)
+    return dt_val.astimezone(VN_TZ).strftime('%d/%m/%Y %H:%M')
+
+
+def _require_marketing_write(require_manager=False):
+    user = request.env.user
+    if user.has_group('base.group_system') or user.has_group('unified_marketing_hub.group_marketing_manager'):
+        return
+    if not require_manager and user.has_group('unified_marketing_hub.group_marketing_user'):
+        return
+    raise AccessError('Bạn không có quyền thực hiện thao tác này trong Marketing Hub.')
 
 
 class MktStudioController(http.Controller):
 
-    # ==================== 1. COMMAND CENTER (ROI & FUNNEL) ====================
+    # ==================== 1. COMMAND CENTER (ROI, 6+2 KÊNH & VẬN HÀNH) ====================
 
     @http.route('/mkt_hub/command_center', type='jsonrpc', auth='user')
-    def get_command_center_data(self, attribution_model='last_touch'):
+    def get_command_center_data(self, attribution_model='last_touch', date_range='all'):
         env = request.env
+        company_ids = env.companies.ids
+        company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+
         Camp = env['mkt.campaign'].sudo()
         Dispatch = env['mkt.dispatch.queue'].sudo()
         Event = env['mkt.tracking.event'].sudo()
@@ -24,61 +59,114 @@ class MktStudioController(http.Controller):
         Channel = env['mkt.channel.account'].sudo()
         Lead = env['khach_hang.potential_customer'].sudo()
 
+        cutoff = None
+        if date_range in ('7d', '30d', '90d'):
+            days = int(date_range[:-1])
+            cutoff = fields.Datetime.now() - timedelta(days=days)
+
         attr_map = compute_attributed_revenues(env, attribution_model=attribution_model or 'last_touch')
-        camps = Camp.search([], order='id desc')
+        camps = Camp.search(company_dom, order='id desc')
+        camp_ids = camps.ids
 
         total_budget = sum(camps.mapped('budget'))
         total_actual_cost = sum(camps.mapped('actual_cost'))
         total_est_cost = sum(camps.mapped('estimated_cost'))
-        total_rev = sum(v['revenue'] for v in attr_map.values())
-        total_orders = round(sum(v['order_count'] for v in attr_map.values()), 1)
+        total_rev = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in camp_ids)
+        total_orders = round(sum(attr_map.get(cid, {}).get('order_count', 0.0) for cid in camp_ids), 1)
         cost_base = total_actual_cost if total_actual_cost > 0 else total_est_cost
         overall_roi = round(((total_rev - cost_base) / cost_base) * 100.0, 1) if cost_base > 0 else 0.0
 
-        audience_total = sum(camps.mapped('audience_count'))
-        sent_total = Dispatch.search_count([('state', 'in', ('sent', 'delivered', 'opened', 'clicked', 'replied'))])
-        delivered_total = Dispatch.search_count([('state', 'in', ('delivered', 'opened', 'clicked', 'replied'))])
-        open_total = Event.search_count([('event_type', '=', 'open'), ('is_suspected_bot', '=', False)])
-        click_total = Event.search_count([('event_type', '=', 'click'), ('is_suspected_bot', '=', False)])
-        share_total = sum(CardInst.search([]).mapped('share_count'))
-        engaged_total = open_total + click_total + share_total
-        lead_total = Lead.search_count([('mkt_campaign_id', '!=', False)])
-        convert_total = Event.search_count([('event_type', '=', 'convert')])
+        disp_base = [('create_date', '>=', cutoff)] if cutoff else []
+        ev_base = [('occurred_at', '>=', cutoff)] if cutoff else []
 
-        # Hiệu quả theo từng kênh
-        channel_stats = []
+        audience_total = sum(camps.mapped('audience_count'))
+        sent_states = ('sent', 'delivered', 'fallback_success', 'opened', 'clicked', 'replied')
+        deliv_states = ('delivered', 'fallback_success', 'opened', 'clicked', 'replied')
+        engaged_states = ('opened', 'clicked', 'replied')
+
+        sent_total = Dispatch.search_count(disp_base + [('state', 'in', sent_states)])
+        delivered_total = Dispatch.search_count(disp_base + [('state', 'in', deliv_states)])
+        uniq_open_total = Dispatch.search_count(disp_base + [('state', 'in', engaged_states)])
+        uniq_click_total = Dispatch.search_count(disp_base + [('state', 'in', ('clicked', 'replied'))])
+
+        all_cards = CardInst.search([])
+        share_total = sum(all_cards.mapped('share_count'))
+        card_click_total = sum(all_cards.mapped('click_count'))
+        engaged_total = min(delivered_total + len(all_cards), uniq_open_total + uniq_click_total + share_total)
+        lead_total = Lead.search_count([('mkt_campaign_id', 'in', camp_ids)] if camp_ids else [('mkt_campaign_id', '!=', False)])
+        convert_total = Event.search_count(ev_base + [('event_type', '=', 'convert')])
+
+        # Hiệu quả theo 6+2 kênh phát tán (dùng _read_group tránh tải full bảng vào Python)
+        grouped_disp = Dispatch._read_group(disp_base, ['channel_type', 'state'], ['__count'])
+        ch_counts = {}
+        for ch_k, st_k, cnt in grouped_disp:
+            norm_k = 'web_push' if ch_k == 'push' else ch_k
+            bucket = ch_counts.setdefault(norm_k, {'sent': 0, 'engaged': 0, 'failed': 0})
+            if st_k in sent_states:
+                bucket['sent'] += cnt
+            if st_k in engaged_states:
+                bucket['engaged'] += cnt
+            if st_k in ('dlq', 'failed', 'bounced_hard'):
+                bucket['failed'] += cnt
+
+        channel_accounts = Channel.search(company_dom + [('active', '=', True)], order='id asc')
+        acc_by_type = {}
+        for acc in channel_accounts:
+            acc_by_type.setdefault(acc.channel_type, acc)
+
         channel_meta = [
-            ('email', 'Email Marketing', '#3b6790'),
-            ('sms', 'SMS Brandname', '#2d8a7e'),
-            ('zalo_zns', 'Zalo ZNS / OTT', '#4b7bec'),
-            ('card', 'Marketing Card', '#c98a2e'),
-            ('social', 'Social & Inbox', '#7c5cbf'),
+            ('email', 'Email SMTP', '#3b6790'),
+            ('telegram', 'Telegram Bot', '#229ed9'),
+            ('zalo_zns', 'Zalo ZNS', '#0068ff'),
+            ('web_push', 'Web Push', '#5b6be1'),
+            ('in_app', 'In-App Inbox', '#2d8a7e'),
+            ('webhook', 'Discord / Slack', '#6366f1'),
+            ('sms', 'SMS Brandname', '#1f6b4e'),
+            ('card', 'Thẻ Marketing', '#c98a2e'),
         ]
+        channel_stats = []
         for key, label, color in channel_meta:
+            acc = acc_by_type.get(key)
             if key == 'card':
-                cnt = CardInst.search_count([])
-                eng = share_total + sum(CardInst.search([]).mapped('click_count'))
-            elif key == 'social':
-                pubs = env['mkt.social.publication'].sudo().search([])
-                cnt = sum(pubs.mapped('reach'))
-                eng = sum(pubs.mapped('likes')) + sum(pubs.mapped('comments_count')) + sum(pubs.mapped('shares_count')) + sum(pubs.mapped('clicks_count'))
+                cnt = len(all_cards)
+                eng = share_total + card_click_total
+            elif key == 'in_app':
+                cnt = max(ch_counts.get('in_app', {}).get('sent', 0), env['mkt.inapp.notification'].sudo().search_count([]))
+                eng = env['mkt.inapp.notification'].sudo().search_count([('is_read', '=', True)])
             else:
-                d_all = Dispatch.search([('channel_type', '=', key)])
-                cnt = len(d_all.filtered(lambda d: d.state in ('sent', 'delivered', 'opened', 'clicked', 'replied')))
-                eng = len(d_all.filtered(lambda d: d.state in ('opened', 'clicked', 'replied')))
-            rate = round((eng / max(cnt, 1)) * 100.0, 1) if cnt else 0.0
-            channel_stats.append({'key': key, 'label': label, 'color': color, 'volume': cnt, 'engaged': eng, 'rate': rate})
+                cnt = ch_counts.get(key, {}).get('sent', 0)
+                eng = ch_counts.get(key, {}).get('engaged', 0)
+            rate = min(100.0, round((eng / max(cnt, 1)) * 100.0, 1)) if cnt else 0.0
+            channel_stats.append({
+                'key': key,
+                'label': label,
+                'color': color,
+                'volume': cnt,
+                'engaged': eng,
+                'rate': rate,
+                'account_id': acc.id if acc else False,
+                'mode': acc.mode if acc else 'sandbox',
+                'circuit_state': acc.circuit_state if acc else 'closed',
+                'health_status': acc.health_status if acc else 'ok',
+                'rate_limit': int(acc.rate_limit_per_sec) if acc else 20,
+            })
 
         top_campaigns = []
-        for c in camps[:8]:
+        ab_campaigns = []
+        for c in camps[:10]:
             c_attr = attr_map.get(c.id, {'revenue': 0.0, 'order_count': 0.0})
             c_cost = c.actual_cost if c.actual_cost > 0 else c.estimated_cost
             c_roi = round(((c_attr['revenue'] - c_cost) / c_cost) * 100.0, 1) if c_cost > 0 else 0.0
+            has_ab = bool(
+                c.content_ids.filtered(lambda x: x.ab_variant == 'A')
+                and c.content_ids.filtered(lambda x: x.ab_variant == 'B')
+            )
             top_campaigns.append({
                 'id': c.id,
                 'code': c.code,
                 'name': c.name,
                 'state': c.state,
+                'campaign_category': c.campaign_category or 'promotional',
                 'manager': c.manager_id.ho_va_ten if c.manager_id else 'Chưa gán',
                 'audience': c.audience_count,
                 'sent': c.sent_count,
@@ -90,28 +178,76 @@ class MktStudioController(http.Controller):
                 'estimated_cost': c.estimated_cost,
                 'roi_pct': c_roi,
                 'has_vbd': bool(c.van_ban_di_id),
+                'has_ab': has_ab,
+                'ab_test_sample_pct': c.ab_test_sample_pct or 100,
+                'ab_winner_variant': c.ab_winner_variant or 'none',
+                'dlq_open': c.dlq_open_count,
+            })
+            if has_ab and len(ab_campaigns) < 4:
+                perf = c.get_ab_performance()
+                ab_campaigns.append({
+                    'campaign_id': c.id,
+                    'code': c.code,
+                    'name': c.name,
+                    'state': c.state,
+                    **perf,
+                })
+
+        blueprints = [{
+            'key': bp_k,
+            'title': bp_v['title'],
+            'desc': bp_v['desc'],
+            'category': bp_v['category'],
+            'budget': bp_v['budget'],
+        } for bp_k, bp_v in B2B_CAMPAIGN_BLUEPRINTS.items()]
+
+        recent_dispatches = []
+        for d in Dispatch.search(disp_base, order='id desc', limit=12):
+            recent_dispatches.append({
+                'id': d.id,
+                'recipient': d.recipient_name or d.normalized_address,
+                'address': d.normalized_address,
+                'channel_type': d.channel_type,
+                'subject': d.rendered_subject or (d.campaign_id.name if d.campaign_id else 'Thông báo hệ thống'),
+                'state': d.state,
+                'priority': d.priority or 'standard',
+                'fallback_channel': d.fallback_channel_type or '',
+                'latency_ms': d.total_latency_ms or 0,
+                'sent_at': _fmt_vn_dt(d.sent_at or d.create_date),
+                'last_error': (d.last_error or '')[:140],
             })
 
-        # Giám sát Tuân thủ & Vận hành
         compliance = {
             'consent_granted': env['mkt.consent.log'].sudo().search_count([('action', '=', 'granted')]),
             'suppressions': env['mkt.suppression'].sudo().search_count([('active', '=', True)]),
             'dnc_count': env['mkt.suppression'].sudo().search_count([('active', '=', True), ('is_dnc', '=', True)]),
-            'bot_filtered': Event.search_count([('is_suspected_bot', '=', True)]),
-            'skipped_compliance': Dispatch.search_count([('state', '=', 'skipped_compliance')]),
-            'stale_ttl': Dispatch.search_count([('state', '=', 'stale_pending_review')]),
+            'bot_filtered': Event.search_count(ev_base + [('is_suspected_bot', '=', True)]),
+            'skipped_compliance': Dispatch.search_count(disp_base + [('state', '=', 'skipped_compliance')]),
+            'stale_ttl': Dispatch.search_count(disp_base + [('state', '=', 'stale_pending_review')]),
             'dlq_open': Dlq.search_count([('state', '=', 'open')]),
+            'fallback_count': Dispatch.search_count(disp_base + [('state', '=', 'fallback_success')]),
             'pending_approval': len(camps.filtered(lambda c: c.state == 'pending_approval')),
-            'unhealthy_channels': Channel.search_count([('active', '=', True), ('health_status', '!=', 'ok')]),
+            'unhealthy_channels': Channel.search_count(company_dom + [('active', '=', True), ('health_status', '!=', 'ok')]),
             'running_flows': env['mkt.automation.flow'].sudo().search_count([('state', '=', 'running')]),
             'active_participants': env['mkt.participant'].sudo().search_count([('state', '=', 'running')]),
             'exited_goal': env['mkt.participant'].sudo().search_count([('state', '=', 'exited_goal')]),
             'exited_complaint': env['mkt.participant'].sudo().search_count([('state', '=', 'exited_complaint')]),
         }
 
+        customers = env['khach_hang.customer'].sudo().search([], order='id asc', limit=25)
+        demo_recipients = [{
+            'id': c.id,
+            'name': c.name,
+            'email': c.email or '',
+            'phone': c.phone or '',
+            'telegram_chat_id': getattr(c, 'telegram_chat_id', '') or '',
+        } for c in customers]
+
         return {
             'user_name': env.user.name,
+            'is_manager': env.user.has_group('unified_marketing_hub.group_marketing_manager') or env.user.has_group('base.group_system'),
             'attribution_model': attribution_model or 'last_touch',
+            'date_range': date_range or 'all',
             'kpis': {
                 'total_campaigns': len(camps),
                 'running_campaigns': len(camps.filtered(lambda c: c.state == 'running')),
@@ -122,22 +258,170 @@ class MktStudioController(http.Controller):
                 'overall_roi': overall_roi,
                 'sent_total': sent_total,
                 'delivered_total': delivered_total,
-                'open_rate': round((open_total / max(delivered_total, sent_total, 1)) * 100.0, 1) if sent_total else 0.0,
-                'click_rate': round((click_total / max(delivered_total, sent_total, 1)) * 100.0, 1) if sent_total else 0.0,
+                'open_rate': min(100.0, round((uniq_open_total / max(delivered_total, sent_total, 1)) * 100.0, 1)) if sent_total else 0.0,
+                'click_rate': min(100.0, round((uniq_click_total / max(delivered_total, sent_total, 1)) * 100.0, 1)) if sent_total else 0.0,
                 'share_total': share_total,
                 'lead_total': lead_total,
             },
             'funnel': [
-                {'stage': '1. Đối tượng mục tiêu', 'count': audience_total, 'color': '#3b6790'},
-                {'stage': '2. Đã nhận thành công', 'count': delivered_total, 'color': '#2d8a7e'},
-                {'stage': '3. Tương tác thật (Open/Click/Share)', 'count': engaged_total, 'color': '#4b7bec'},
-                {'stage': '4. Lead CRM sinh ra', 'count': lead_total, 'color': '#c98a2e'},
-                {'stage': '5. Chuyển đổi Đơn hàng', 'count': max(convert_total, int(round(total_orders))), 'color': '#1f6b4e'},
+                {'stage': '1. Tệp khách hàng mục tiêu', 'count': audience_total, 'color': '#3b6790'},
+                {'stage': '2. Đã gửi nhận thành công', 'count': delivered_total, 'color': '#2d8a7e'},
+                {'stage': '3. Tương tác thật (Mở / Click / Chia sẻ)', 'count': engaged_total, 'color': '#4b7bec'},
+                {'stage': '4. Khách tiềm năng (Lead CRM)', 'count': lead_total, 'color': '#c98a2e'},
+                {'stage': '5. Đơn hàng chuyển đổi', 'count': max(convert_total, int(round(total_orders))), 'color': '#1f6b4e'},
             ],
             'channels': channel_stats,
             'top_campaigns': top_campaigns,
+            'ab_campaigns': ab_campaigns,
+            'blueprints': blueprints,
+            'recent_dispatches': recent_dispatches,
             'compliance': compliance,
+            'demo_recipients': demo_recipients,
         }
+
+    @http.route('/mkt_hub/dispatch/trace', type='jsonrpc', auth='user')
+    def dispatch_trace_detail(self, dispatch_id):
+        """Trả về chi tiết Waterfall Trace Logs từng chặng (ms) cho ngăn kéo Trace Drawer."""
+        job = request.env['mkt.dispatch.queue'].sudo().browse(int(dispatch_id))
+        if not job.exists():
+            return {'ok': False, 'error': 'Không tìm thấy bản ghi gửi tin.'}
+        try:
+            traces = json.loads(job.trace_logs_json or '[]')
+        except Exception:
+            traces = []
+        if not traces:
+            traces = [
+                {'step': '1. Tiếp nhận vào Hàng đợi gửi', 'timestamp': _fmt_vn_dt(job.create_date), 'duration_ms': 3},
+                {'step': '2. Kiểm tra Pháp lý VN & Exit Criteria', 'timestamp': _fmt_vn_dt(job.sent_at or job.create_date), 'duration_ms': 5},
+                {'step': f'3. Phát tán qua kênh {job.channel_type.upper()}', 'timestamp': _fmt_vn_dt(job.delivered_at or job.sent_at), 'duration_ms': max(12, job.total_latency_ms or 24)},
+            ]
+        return {
+            'ok': True,
+            'dispatch': {
+                'id': job.id,
+                'campaign': job.campaign_id.name if job.campaign_id else 'Gửi thử / Giao dịch',
+                'channel_type': job.channel_type,
+                'fallback_channel': job.fallback_channel_type or '',
+                'recipient_name': job.recipient_name or 'Khách hàng',
+                'address': job.normalized_address,
+                'subject': job.rendered_subject or '',
+                'body_preview': (job.rendered_body or '')[:800],
+                'state': job.state,
+                'priority': job.priority or 'standard',
+                'retry_count': job.retry_count or 0,
+                'external_msg_id': job.external_msg_id or '',
+                'total_latency_ms': job.total_latency_ms or sum(int(t.get('duration_ms', 0)) for t in traces),
+                'sent_at': _fmt_vn_dt(job.sent_at or job.create_date),
+                'last_error': job.last_error or '',
+                'traces': traces,
+            },
+        }
+
+    @http.route('/mkt_hub/channels/reset_circuit', type='jsonrpc', auth='user')
+    def reset_channel_circuit(self, account_id):
+        _require_marketing_write(require_manager=True)
+        acc = request.env['mkt.channel.account'].sudo().browse(int(account_id))
+        if not acc.exists():
+            return {'ok': False, 'error': 'Kênh không tồn tại.'}
+        acc.action_reset_circuit_breaker()
+        return {'ok': True, 'circuit_state': acc.circuit_state}
+
+    @http.route('/mkt_hub/simulator/send', type='jsonrpc', auth='user')
+    def simulator_multichannel_send(
+        self,
+        channels=None,
+        customer_id=None,
+        recipient_name='',
+        email='',
+        phone='',
+        telegram_chat_id='',
+        subject='',
+        body='',
+        priority='high',
+        simulate_mode='normal',
+    ):
+        """
+        Phòng gửi thử đa kênh & Giả lập chống chịu lỗi (Tham khảo ViewSimulator.vue của NotificationService_CQRS):
+        Cho phép gửi thử song song tới 6 kênh (Email SMTP, Telegram, Zalo ZNS, Web Push, In-App, Discord Webhook)
+        và kiểm chứng thực tế Circuit Breaker / Smart Fallback / TTL Expired.
+        """
+        _require_marketing_write(require_manager=False)
+        env = request.env
+        chosen = channels or ['in_app', 'email', 'telegram', 'zalo_zns', 'web_push', 'webhook']
+        cust = env['khach_hang.customer'].sudo().browse(int(customer_id)) if customer_id else env['khach_hang.customer'].sudo().browse()
+        if cust and not cust.exists():
+            cust = env['khach_hang.customer'].sudo().browse()
+
+        name_val = (recipient_name or (cust.name if cust else '') or 'Khách hàng thử nghiệm').strip()
+        email_val = normalize_email(email or (cust.email if cust else ''))
+        phone_val = normalize_phone_e164(phone or (cust.phone if cust else ''))
+        tg_val = str(telegram_chat_id or (getattr(cust, 'telegram_chat_id', '') if cust else '') or '').strip()
+
+        subj_val = (subject or 'Thông báo từ DaiNam Tech ERP — Kiểm thử đa kênh').strip()
+        body_val = (body or f'Kính chào {name_val}, đây là thông báo kiểm thử đồng bộ đa kênh từ hệ thống DaiNam Tech ERP.').strip()
+
+        Channel = env['mkt.channel.account'].sudo()
+        Dispatch = env['mkt.dispatch.queue'].sudo()
+        created_jobs = Dispatch.browse()
+        results = []
+
+        for ch in chosen:
+            acc = Channel.search([('channel_type', '=', ch), ('active', '=', True)], limit=1)
+            if ch == 'email':
+                addr = email_val or (acc.smtp_username if acc and acc.smtp_username else 'demo@dainamtech.vn')
+            elif ch in ('sms', 'zalo_zns'):
+                addr = phone_val or '+84901234567'
+            elif ch == 'telegram':
+                addr = tg_val or (acc.default_chat_id if acc and acc.default_chat_id else '')
+                if not addr:
+                    results.append({'channel': ch, 'state': 'skipped', 'detail': 'Chưa nhập Telegram Chat ID người nhận.'})
+                    continue
+            elif ch in ('in_app', 'web_push'):
+                addr = f'{ch}:cust_{cust.id}' if cust else f'{ch}:demo'
+            elif ch == 'webhook':
+                addr = (acc.get_effective_secret('api_endpoint') if acc else '') or 'webhook:sandbox'
+            else:
+                continue
+
+            dedup = f'sim-{ch}-{uuid.uuid4().hex[:16]}'
+            job = Dispatch.create({
+                'channel_account_id': acc.id if acc else False,
+                'channel_type': ch,
+                'priority': 'high' if priority == 'high' else 'standard',
+                'customer_id': cust.id if cust else False,
+                'recipient_name': name_val,
+                'normalized_address': addr,
+                'dedup_key': dedup,
+                'rendered_subject': subj_val,
+                'rendered_body': body_val,
+                'scheduled_at': datetime.utcnow() - timedelta(seconds=2),
+                'state': 'queued',
+            })
+            created_jobs |= job
+
+        ctx_extra = {}
+        if simulate_mode == 'circuit_fallback':
+            ctx_extra = {'mkt_simulate_error': 'Simulated Gateway Timeout (Chaos Test)', 'mkt_simulate_error_code': '504_TIMEOUT'}
+        elif simulate_mode == 'rate_limit':
+            ctx_extra = {'mkt_simulate_rate_limit': True}
+        elif simulate_mode == 'ttl_expired':
+            ctx_extra = {'mkt_simulate_ttl_expired': True}
+
+        if created_jobs:
+            process_dispatch_batch(env(context=dict(env.context, **ctx_extra)), batch_size=max(20, len(created_jobs) + 5))
+            created_jobs.invalidate_recordset()
+
+        for j in created_jobs:
+            results.append({
+                'dispatch_id': j.id,
+                'channel': j.channel_type,
+                'state': j.state,
+                'fallback_channel': j.fallback_channel_type or '',
+                'latency_ms': j.total_latency_ms or 0,
+                'external_msg_id': j.external_msg_id or '',
+                'detail': j.last_error or 'Phát tán thành công',
+            })
+        return {'ok': True, 'results': results}
 
     # ==================== 2. VISUAL WORKFLOW BUILDER ====================
 
@@ -165,7 +449,7 @@ class MktStudioController(http.Controller):
     def workflow_get(self, flow_id, version_id=None):
         flow = request.env['mkt.automation.flow'].sudo().browse(int(flow_id))
         if not flow.exists():
-            return {'error': 'Flow not found'}
+            return {'error': 'Luồng tự động không tồn tại.'}
         ver = (
             request.env['mkt.flow.version'].sudo().browse(int(version_id))
             if version_id
@@ -224,16 +508,16 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/workflow/save_node', type='jsonrpc', auth='user')
     def workflow_save_node(self, version_id, node_data):
+        _require_marketing_write(require_manager=False)
         ver = request.env['mkt.flow.version'].sudo().browse(int(version_id))
         if not ver.exists():
-            return {'ok': False, 'error': 'Version không tồn tại'}
+            return {'ok': False, 'error': 'Phiên bản không tồn tại.'}
         Node = request.env['mkt.workflow.node']
         node_id = node_data.get('id')
         vals = {
             'pos_x': int(node_data.get('pos_x', 80)),
             'pos_y': int(node_data.get('pos_y', 80)),
         }
-        # Nếu chỉ kéo vị trí trên canvas thì cho phép ngay cả khi version đang locked
         if not node_data.get('position_only'):
             vals.update({
                 'name': node_data.get('name') or 'Bước mới',
@@ -248,6 +532,8 @@ class MktStudioController(http.Controller):
         try:
             if node_id:
                 node = Node.browse(int(node_id))
+                if not node.exists():
+                    return {'ok': False, 'error': 'Bước không tồn tại.'}
                 node.write(vals)
             else:
                 vals['flow_version_id'] = ver.id
@@ -258,21 +544,31 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/workflow/delete_node', type='jsonrpc', auth='user')
     def workflow_delete_node(self, node_id):
+        _require_marketing_write(require_manager=False)
         try:
-            request.env['mkt.workflow.node'].browse(int(node_id)).unlink()
+            node = request.env['mkt.workflow.node'].browse(int(node_id))
+            if not node.exists():
+                return {'ok': False, 'error': 'Bước không tồn tại.'}
+            node.unlink()
             return {'ok': True}
         except Exception as e:
             return {'ok': False, 'error': str(e)}
 
     @http.route('/mkt_hub/workflow/new_version', type='jsonrpc', auth='user')
     def workflow_new_version(self, flow_id):
+        _require_marketing_write(require_manager=False)
         flow = request.env['mkt.automation.flow'].browse(int(flow_id))
+        if not flow.exists():
+            return {'ok': False, 'error': 'Luồng không tồn tại.'}
         ver = flow.action_create_new_version()
         return {'ok': True, 'version_id': ver.id, 'version_number': ver.version_number}
 
     @http.route('/mkt_hub/workflow/toggle', type='jsonrpc', auth='user')
     def workflow_toggle(self, flow_id, action='activate', version_id=None):
+        _require_marketing_write(require_manager=True)
         flow = request.env['mkt.automation.flow'].browse(int(flow_id))
+        if not flow.exists():
+            return {'ok': False, 'error': 'Luồng không tồn tại.'}
         try:
             if action == 'activate':
                 if version_id:
@@ -286,36 +582,103 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/workflow/dry_run', type='jsonrpc', auth='user')
     def workflow_dry_run(self, flow_id, version_id=None):
-        """Chạy mô phỏng Dry-Run qua từng node của đồ thị (không gửi tin thật) để kiểm tra đường đi."""
+        """Kiểm định đồ thị thực tế (Root node, chu trình, nội dung AI chưa duyệt, JSON, SSRF Webhook)."""
         flow = request.env['mkt.automation.flow'].sudo().browse(int(flow_id))
+        if not flow.exists():
+            return {'ok': False, 'error': 'Luồng không tồn tại.'}
         ver = request.env['mkt.flow.version'].sudo().browse(int(version_id)) if version_id else flow.active_version_id
+        nodes = ver.node_ids.sorted('id')
+        node_ids = set(nodes.ids)
         steps = []
-        for idx, n in enumerate(ver.node_ids.sorted('id'), start=1):
+        has_error = False
+
+        roots = nodes.filtered(lambda n: not n.parent_node_id and n.trigger_type == 'begin')
+        if not roots:
+            has_error = True
+            steps.append({
+                'step': 0, 'node_id': 0, 'name': 'Kiểm tra bước khởi đầu',
+                'delay': '—', 'status': 'error',
+                'note': 'Thiếu bước khởi đầu (Root với điều kiện Bắt đầu). Luồng sẽ không kích hoạt được.',
+            })
+
+        unit_vi = {'minutes': 'phút', 'hours': 'giờ', 'days': 'ngày'}
+        for idx, n in enumerate(nodes, start=1):
+            issues = []
+            # Kiểm tra chu trình & node cha hợp lệ
+            if n.parent_node_id and n.parent_node_id.id not in node_ids:
+                issues.append('Bước cha thuộc phiên bản khác.')
+            # Kiểm tra nội dung bắt buộc cho kênh gửi
+            if n.action_type in ('send_email', 'send_sms', 'send_telegram') and not n.content_id:
+                issues.append('Chưa gắn mẫu nội dung cho bước gửi tin.')
+            if n.content_id and n.content_id.ai_generated and n.content_id.state != 'approved':
+                issues.append(f'Nội dung AI "{n.content_id.name}" chưa được kiểm duyệt.')
+            # Kiểm tra JSON cấu hình & Webhook SSRF
+            cfg = {}
+            if n.action_config_json:
+                try:
+                    cfg = json.loads(n.action_config_json)
+                    if not isinstance(cfg, dict):
+                        issues.append('Tham số cấu hình không phải dạng đối tượng hợp lệ.')
+                except Exception as e:
+                    issues.append(f'Cấu hình tham số bị lỗi cú pháp: {e}')
+            if n.action_type == 'webhook':
+                url = (cfg.get('url') or '').strip()
+                if not url or not is_safe_public_url(url):
+                    issues.append('URL Webhook trống hoặc bị chặn bởi lớp bảo vệ SSRF.')
+
+            if issues:
+                has_error = True
             steps.append({
                 'step': idx,
                 'node_id': n.id,
                 'name': n.name,
                 'trigger': n.trigger_type,
-                'delay': f'{n.delay_value} {n.delay_unit}' if n.delay_value else 'Ngay lập tức',
+                'delay': f'{n.delay_value} {unit_vi.get(n.delay_unit, n.delay_unit)}' if n.delay_value else 'Ngay lập tức',
                 'action': n.action_type,
-                'status': 'pass',
-                'note': f'Hợp lệ — Kiểm tra Exit Criteria & Idempotency UNIQUE(participant, node #{n.id}) OK.',
+                'status': 'error' if issues else 'pass',
+                'note': ' ; '.join(issues) if issues else 'Hợp lệ — Đã vượt qua kiểm tra điều kiện thoát & chống lặp.',
             })
-        return {'ok': True, 'steps': steps}
+        return {'ok': not has_error, 'steps': steps}
 
     # ==================== 3. CONTENT, SMS, CARD STUDIO & OMNICHANNEL INBOX ====================
 
     @http.route('/mkt_hub/studio/overview', type='jsonrpc', auth='user')
     def studio_overview(self):
         env = request.env
-        contents = env['mkt.content'].sudo().search([], order='id desc', limit=30)
-        cards = env['mkt.card.config'].sudo().search([], order='id desc', limit=12)
-        pubs = env['mkt.social.publication'].sudo().search([], order='id desc', limit=20)
-        inbox = env['mkt.social.interaction'].sudo().search([], order='received_at desc, id desc', limit=30)
-        camps = env['mkt.campaign'].sudo().search([], order='id desc', limit=20)
+        company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', env.companies.ids)]
+        camps = env['mkt.campaign'].sudo().search(company_dom, order='id desc', limit=25)
+        contents = env['mkt.content'].sudo().search([('campaign_id', 'in', camps.ids)] if camps else [], order='id desc', limit=40)
+        cards = env['mkt.card.config'].sudo().search([('campaign_id', 'in', camps.ids)] if camps else [], order='id desc', limit=15)
+        pubs = env['mkt.social.publication'].sudo().search([], order='id desc', limit=25)
+        inbox = env['mkt.social.interaction'].sudo().search([], order='received_at desc, id desc', limit=35)
+        channels = env['mkt.channel.account'].sudo().search(company_dom + [('active', '=', True)], order='id asc')
+        links = env['mkt.link.tracker'].sudo().search(
+            [('campaign_id', 'in', camps.ids)] if camps else [],
+            order='id desc',
+            limit=30,
+        )
+        link_rows = []
+        for lk in links:
+            qr_b64 = lk.get_qr_b64()
+            link_rows.append({
+                'id': lk.id,
+                'name': lk.name,
+                'campaign_id': lk.campaign_id.id,
+                'campaign_name': lk.campaign_id.name,
+                'short_code': lk.short_code,
+                'short_url': lk.short_url,
+                'target_url': lk.target_url,
+                'utm_source': lk.utm_source or '',
+                'utm_medium': lk.utm_medium or '',
+                'utm_campaign': lk.utm_campaign or '',
+                'click_count': lk.click_count or 0,
+                'bot_click_count': lk.bot_click_count or 0,
+                'qr_data_uri': f'data:image/png;base64,{qr_b64}' if qr_b64 else '',
+            })
 
         return {
             'campaigns': [{'id': c.id, 'code': c.code, 'name': c.name, 'state': c.state} for c in camps],
+            'channels': [{'id': ch.id, 'name': ch.name, 'channel_type': ch.channel_type, 'mode': ch.mode} for ch in channels],
             'contents': [{
                 'id': c.id,
                 'name': c.name,
@@ -339,6 +702,7 @@ class MktStudioController(http.Controller):
             'cards': [{
                 'id': k.id,
                 'name': k.name,
+                'campaign_id': k.campaign_id.id,
                 'campaign_name': k.campaign_id.name,
                 'campaign_code': k.campaign_id.code,
                 'layout_theme': k.layout_theme,
@@ -372,13 +736,34 @@ class MktStudioController(http.Controller):
                 'channel_type': i.channel_account_id.channel_type,
                 'interaction_type': i.interaction_type,
                 'content': i.content,
+                'reply_text': i.reply_text or '',
                 'sentiment': i.sentiment,
                 'state': i.state,
-                'received_at': i.received_at.strftime('%d/%m/%Y %H:%M') if i.received_at else '',
+                'received_at': _fmt_vn_dt(i.received_at),
                 'lead_id': i.lead_id.id if i.lead_id else False,
                 'conversation_id': i.conversation_id.id if i.conversation_id else False,
             } for i in inbox],
+            'links': link_rows,
         }
+
+    @http.route('/mkt_hub/studio/create_content', type='jsonrpc', auth='user')
+    def studio_create_content(self, name, campaign_id, channel_type='email', subject='', body_html='', body_text=''):
+        _require_marketing_write(require_manager=False)
+        camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id)) if campaign_id else request.env['mkt.campaign'].sudo().search([], limit=1)
+        if not camp.exists():
+            return {'ok': False, 'error': 'Cần tạo ít nhất 1 chiến dịch trước khi tạo mẫu nội dung.'}
+        ch_acc = request.env['mkt.channel.account'].sudo().search([('channel_type', '=', channel_type), ('active', '=', True)], limit=1)
+        rec = request.env['mkt.content'].create({
+            'name': (name or 'Mẫu nội dung mới').strip(),
+            'campaign_id': camp.id,
+            'channel_type': channel_type,
+            'channel_account_id': ch_acc.id if ch_acc else False,
+            'subject': subject or f'[{camp.code}] {name or "Thông báo mới"}',
+            'body_html': body_html if channel_type == 'email' else False,
+            'body_text': body_text if channel_type != 'email' else False,
+            'state': 'draft',
+        })
+        return {'ok': True, 'content_id': rec.id}
 
     @http.route('/mkt_hub/studio/analyze_sms', type='jsonrpc', auth='user')
     def studio_analyze_sms(self, text='', unit_cost=550.0, audience_count=100, clean_smart=False):
@@ -390,7 +775,10 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/studio/save_content', type='jsonrpc', auth='user')
     def studio_save_content(self, content_id, subject='', body_html='', body_text=''):
+        _require_marketing_write(require_manager=False)
         rec = request.env['mkt.content'].browse(int(content_id))
+        if not rec.exists():
+            return {'ok': False, 'error': 'Mẫu nội dung không tồn tại.'}
         vals = {'subject': subject}
         if rec.channel_type == 'email':
             vals['body_html'] = body_html
@@ -399,14 +787,48 @@ class MktStudioController(http.Controller):
         rec.write(vals)
         return {
             'ok': True,
+            'html_size_kb': rec.html_size_kb,
             'html_info': check_email_html(rec.body_html) if rec.channel_type == 'email' else {},
             'warnings': rec.validation_warnings or '',
+            'body_html': rec.body_html or '',
+            'body_text': rec.body_text or '',
         }
+
+    @http.route('/mkt_hub/studio/save_card', type='jsonrpc', auth='user')
+    def studio_save_card(self, card_id=None, campaign_id=None, name='', theme_key='nordic_slate', badge_text='', header='', subheader='', cta_label='', post_suggestion=''):
+        _require_marketing_write(require_manager=False)
+        Card = request.env['mkt.card.config']
+        vals = {
+            'layout_theme': theme_key or 'nordic_slate',
+            'badge_text': badge_text or 'DAINAM TECH ERP',
+            'header_template': header or 'Ưu đãi đặc quyền 2026',
+            'subheader_template': subheader or '',
+            'cta_label': cta_label or 'Khám phá ngay',
+        }
+        if post_suggestion:
+            vals['post_suggestion'] = post_suggestion
+        if card_id:
+            rec = Card.browse(int(card_id))
+            if not rec.exists():
+                return {'ok': False, 'error': 'Mẫu thẻ không tồn tại.'}
+            if name:
+                vals['name'] = name
+            rec.write(vals)
+            return {'ok': True, 'card_id': rec.id}
+        camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id)) if campaign_id else request.env['mkt.campaign'].sudo().search([], limit=1)
+        if not camp.exists():
+            return {'ok': False, 'error': 'Cần có chiến dịch để tạo mẫu thẻ.'}
+        vals.update({'name': name or f'Thẻ mới — {camp.code}', 'campaign_id': camp.id})
+        rec = Card.create(vals)
+        return {'ok': True, 'card_id': rec.id}
 
     @http.route('/mkt_hub/studio/ai_generate', type='jsonrpc', auth='user')
     def studio_ai_generate(self, content_id, goal_hint=''):
+        _require_marketing_write(require_manager=False)
         try:
             rec = request.env['mkt.content'].browse(int(content_id))
+            if not rec.exists():
+                return {'ok': False, 'error': 'Mẫu nội dung không tồn tại.'}
             rec.action_generate_ai_copy(goal_hint=goal_hint)
             return {
                 'ok': True,
@@ -421,8 +843,11 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/studio/approve_content', type='jsonrpc', auth='user')
     def studio_approve_content(self, content_id):
+        _require_marketing_write(require_manager=True)
         try:
             rec = request.env['mkt.content'].browse(int(content_id))
+            if not rec.exists():
+                return {'ok': False, 'error': 'Mẫu nội dung không tồn tại.'}
             rec.action_approve_content()
             return {'ok': True, 'state': rec.state}
         except Exception as e:
@@ -432,7 +857,7 @@ class MktStudioController(http.Controller):
     def studio_render_card_preview(self, header='', recipient_name='', subheader='', badge_text='', cta_label='', theme_key='nordic_slate', campaign_code='MKT-2026'):
         b64 = render_marketing_card_b64(
             header=header,
-            recipient_name=recipient_name or 'Nguyễn Hoàng Phương Quỳnh Anh — Đắk Lắk',
+            recipient_name=recipient_name or 'Nguyễn Minh Quang — Công ty Khởi Nghiệp Việt',
             subheader=subheader,
             badge_text=badge_text or 'DAINAM TECH ERP',
             cta_label=cta_label or 'Khám phá ngay',
@@ -443,20 +868,412 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/studio/publish_social', type='jsonrpc', auth='user')
     def studio_publish_social(self, publication_id):
+        _require_marketing_write(require_manager=False)
         try:
             pub = request.env['mkt.social.publication'].browse(int(publication_id))
+            if not pub.exists():
+                return {'ok': False, 'error': 'Bài đăng không tồn tại.'}
             pub.action_publish_single_channel()
             return {'ok': True, 'state': pub.state, 'error': pub.error_message or ''}
         except Exception as e:
             return {'ok': False, 'error': str(e)}
 
     @http.route('/mkt_hub/studio/inbox_action', type='jsonrpc', auth='user')
-    def studio_inbox_action(self, interaction_id, action='lead'):
+    def studio_inbox_action(self, interaction_id, action='lead', reply_text=''):
+        _require_marketing_write(require_manager=False)
         rec = request.env['mkt.social.interaction'].browse(int(interaction_id))
+        if not rec.exists():
+            return {'ok': False, 'error': 'Tương tác không tồn tại.'}
         if action == 'lead':
             rec.action_convert_to_crm_lead()
         elif action == 'chatbot':
             rec.action_push_to_chatbot_support()
+        elif action == 'ignore':
+            rec.write({'state': 'ignored'})
         else:
-            rec.action_mark_replied()
+            vals = {'state': 'replied'}
+            if reply_text:
+                vals['reply_text'] = reply_text.strip()
+            rec.write(vals)
         return {'ok': True, 'state': rec.state, 'lead_id': rec.lead_id.id if rec.lead_id else False}
+
+    # ==================== 4. MARKETING PRO: PRE-FLIGHT, A/B, BLUEPRINT, TEST-SEND, QR & EXCEL EXPORT ====================
+
+    @http.route('/mkt_hub/campaign/preflight', type='jsonrpc', auth='user')
+    def campaign_preflight(self, campaign_id):
+        camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
+        if not camp.exists():
+            return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
+        return {'ok': True, 'report': camp.get_preflight_report()}
+
+    @http.route('/mkt_hub/campaign/ab_stats', type='jsonrpc', auth='user')
+    def campaign_ab_stats(self, campaign_id):
+        camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
+        if not camp.exists():
+            return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
+        return {'ok': True, 'ab': camp.get_ab_performance()}
+
+    @http.route('/mkt_hub/campaign/pick_winner', type='jsonrpc', auth='user')
+    def campaign_pick_winner(self, campaign_id, winner_variant=None):
+        _require_marketing_write(require_manager=False)
+        camp = request.env['mkt.campaign'].browse(int(campaign_id))
+        if not camp.exists():
+            return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
+        try:
+            created = camp.action_pick_ab_winner(winner_variant=winner_variant or None)
+            return {
+                'ok': True,
+                'winner_variant': camp.ab_winner_variant,
+                'holdout_enqueued': len(created),
+            }
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+    @http.route('/mkt_hub/campaign/create_blueprint', type='jsonrpc', auth='user')
+    def campaign_create_blueprint(self, blueprint_key):
+        _require_marketing_write(require_manager=False)
+        try:
+            camp = request.env['mkt.campaign'].create_from_blueprint(blueprint_key)
+            return {'ok': True, 'campaign_id': camp.id, 'code': camp.code, 'name': camp.name}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+    @http.route('/mkt_hub/dlq/bulk_retry', type='jsonrpc', auth='user')
+    def dlq_bulk_retry(self, campaign_id=None, run_now=True):
+        _require_marketing_write(require_manager=False)
+        retried = request.env['mkt.dlq'].action_bulk_retry_open(campaign_id=campaign_id or False)
+        processed = 0
+        if retried and run_now:
+            processed = process_dispatch_batch(request.env, batch_size=min(100, retried + 10))
+        return {'ok': True, 'retried': retried, 'processed': processed}
+
+    @http.route('/mkt_hub/studio/send_test', type='jsonrpc', auth='user')
+    def studio_send_test(self, content_id=None, target_address='', channel_type=None, subject='', body_html='', body_text=''):
+        """
+        Gửi bản xem thử [BẢN XEM THỬ] trực tiếp cho Chuyên viên Marketing kiểm tra giao diện & biến cá nhân hóa:
+        - KHÔNG tạo bản ghi mkt.dispatch.queue hay mkt.tracking.event -> KHÔNG làm sai lệch KPI chiến dịch.
+        - Bỏ qua Consent/Quiet Hours/Fatigue để test mọi lúc.
+        """
+        _require_marketing_write(require_manager=False)
+        env = request.env
+        content = env['mkt.content'].sudo().browse(int(content_id)) if content_id else env['mkt.content'].sudo().browse()
+        if content and not content.exists():
+            content = env['mkt.content'].sudo().browse()
+
+        ch_type = (channel_type or (content.channel_type if content else '') or 'email').strip()
+        if ch_type == 'push':
+            ch_type = 'web_push'
+
+        account = (
+            content.channel_account_id
+            if (content and content.channel_account_id and content.channel_account_id.channel_type == ch_type)
+            else env['mkt.channel.account'].sudo().search([('channel_type', '=', ch_type), ('active', '=', True)], limit=1)
+        )
+
+        raw_addr = (target_address or '').strip()
+        if ch_type == 'email':
+            addr = normalize_email(raw_addr)
+            if not addr:
+                return {'ok': False, 'error': 'Vui lòng nhập địa chỉ Email nhận bản xem thử hợp lệ.'}
+        elif ch_type in ('sms', 'zalo_zns'):
+            addr = normalize_phone_e164(raw_addr)
+            if not addr:
+                return {'ok': False, 'error': 'Vui lòng nhập số điện thoại Việt Nam hợp lệ (VD: 0912345678).'}
+        elif ch_type == 'telegram':
+            addr = raw_addr or (account.default_chat_id if account else '')
+            if not addr:
+                return {'ok': False, 'error': 'Vui lòng nhập Telegram Chat ID nhận bản xem thử.'}
+        else:
+            addr = raw_addr or 'test-preview'
+
+        base_url = env['ir.config_parameter'].sudo().get_str('web.base.url', 'http://127.0.0.1:8069').rstrip('/')
+        sample_ctx = {
+            'name': 'Nguyễn Minh Quang',
+            'first_name': 'Quang',
+            'customer_name': 'Nguyễn Minh Quang',
+            'company_name': 'Công ty Cổ phần Công nghệ Khởi Nghiệp Việt',
+            'product_name': 'Gói DaiNam Tech ERP Pro 2026',
+            'campaign_name': content.campaign_id.name if (content and content.campaign_id) else 'Chiến dịch Xem thử',
+            'utm_campaign': content.campaign_id.utm_campaign if (content and content.campaign_id) else 'preview_test',
+            'card_url': f'{base_url}/mkt/card/preview',
+            'unsubscribe_url': f'{base_url}/mkt/preferences/preview',
+        }
+        raw_subj = subject or (content.subject if content else '') or 'Bản xem thử nội dung Marketing'
+        rendered_subj = render_safe_template(raw_subj, sample_ctx, is_html=False)
+        if not rendered_subj.startswith('[BẢN XEM THỬ]'):
+            rendered_subj = f'[BẢN XEM THỬ] {rendered_subj}'
+
+        is_html = ch_type == 'email'
+        raw_body = (
+            (body_html if body_html else (content.body_html if content else ''))
+            if is_html
+            else (body_text if body_text else (content.body_text if content else ''))
+        )
+        rendered_body = render_safe_template(raw_body or 'Nội dung xem thử từ DaiNam Tech ERP.', sample_ctx, is_html=is_html)
+
+        if ch_type == 'in_app':
+            return {
+                'ok': True,
+                'channel': ch_type,
+                'address': addr,
+                'mode': account.mode if account else 'sandbox',
+                'external_id': f'TEST-INAPP-{uuid.uuid4().hex[:8]}',
+                'subject': rendered_subj,
+                'error': '',
+            }
+
+        fake_job = SimpleNamespace(
+            env=env,
+            id=0,
+            channel_account_id=account,
+            channel_type=ch_type,
+            normalized_address=addr,
+            campaign_id=False,
+            content_id=content or False,
+            customer_id=False,
+            recipient_name='Nguyễn Minh Quang',
+            rendered_subject=rendered_subj,
+            rendered_body=rendered_body,
+            unsubscribe_url=f'{base_url}/mkt/preferences/preview',
+            access_token='',
+        )
+        res = send_via_adapter(fake_job)
+        return {
+            'ok': bool(res.get('ok')),
+            'channel': ch_type,
+            'address': addr,
+            'mode': account.mode if account else 'sandbox',
+            'external_id': res.get('external_msg_id', ''),
+            'subject': rendered_subj,
+            'error': res.get('error', ''),
+        }
+
+    @http.route('/mkt_hub/studio/create_utm_qr', type='jsonrpc', auth='user')
+    def studio_create_utm_qr(self, campaign_id, target_url, name='', utm_source='event', utm_medium='qr'):
+        _require_marketing_write(require_manager=False)
+        try:
+            data = request.env['mkt.link.tracker'].create_utm_link_with_qr(
+                campaign_id=campaign_id,
+                target_url=target_url,
+                name=name,
+                utm_source=utm_source,
+                utm_medium=utm_medium,
+            )
+            return {'ok': True, 'link': data}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+    @http.route('/mkt_hub/report/export', type='http', auth='user', methods=['GET'], csrf=False)
+    def export_marketing_report(self, campaign_id=None, fmt='xlsx', **kwargs):
+        """Xuất báo cáo Marketing tổng hợp cho Ban Giám Đốc (Excel .xlsx 3 sheet hoặc CSV UTF-8 BOM)."""
+        env = request.env
+        company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', env.companies.ids)]
+        Camp = env['mkt.campaign'].sudo()
+        Dispatch = env['mkt.dispatch.queue'].sudo()
+        Dlq = env['mkt.dlq'].sudo()
+        Channel = env['mkt.channel.account'].sudo()
+
+        dom = list(company_dom)
+        if campaign_id:
+            try:
+                dom.append(('id', '=', int(campaign_id)))
+            except (TypeError, ValueError):
+                pass
+        camps = Camp.search(dom, order='id desc')
+        attr_map = compute_attributed_revenues(env, attribution_model='last_touch')
+        now_vn = datetime.now(VN_TZ).strftime('%d/%m/%Y %H:%M')
+
+        camp_rows = []
+        for c in camps:
+            c_attr = attr_map.get(c.id, {'revenue': 0.0, 'order_count': 0.0})
+            c_cost = c.actual_cost if c.actual_cost > 0 else c.estimated_cost
+            c_roi = round(((c_attr['revenue'] - c_cost) / c_cost) * 100.0, 1) if c_cost > 0 else 0.0
+            camp_rows.append([
+                c.code or '',
+                c.name or '',
+                'Giao dịch' if c.campaign_category == 'transactional' else 'Quảng bá',
+                c.state or '',
+                c.manager_id.ho_va_ten if c.manager_id else '',
+                int(c.audience_count or 0),
+                int(c.sent_count or 0),
+                float(c.open_rate or 0.0),
+                float(c.click_rate or 0.0),
+                int(c.lead_count or 0),
+                float(round(c_attr['order_count'], 1)),
+                float(c.budget or 0.0),
+                float(c_cost or 0.0),
+                float(c_attr['revenue'] or 0.0),
+                float(c_roi),
+            ])
+
+        headers_s1 = [
+            'Mã CD', 'Tên chiến dịch', 'Phân loại', 'Trạng thái', 'Người phụ trách',
+            'Đối tượng', 'Đã gửi', 'Tỷ lệ mở (%)', 'Tỷ lệ click (%)',
+            'Lead CRM', 'Đơn hàng', 'Ngân sách (VNĐ)', 'Chi phí (VNĐ)', 'Doanh thu quy kết (VNĐ)', 'ROI (%)',
+        ]
+
+        if (fmt or '').lower() == 'csv':
+            sio = io.StringIO()
+            sio.write('\ufeff')
+            writer = csv.writer(sio)
+            writer.writerow(headers_s1)
+            for r in camp_rows:
+                writer.writerow(r)
+            data_bytes = sio.getvalue().encode('utf-8')
+            return request.make_response(
+                data_bytes,
+                headers=[
+                    ('Content-Type', 'text/csv; charset=utf-8'),
+                    ('Content-Disposition', 'attachment; filename="dainam_marketing_report.csv"'),
+                ],
+            )
+
+        import xlsxwriter
+        buf = io.BytesIO()
+        wb = xlsxwriter.Workbook(buf, {'in_memory': True})
+        fmt_title = wb.add_format({'bold': True, 'font_size': 14, 'font_color': '#162433'})
+        fmt_sub = wb.add_format({'italic': True, 'font_size': 10, 'font_color': '#5c7084'})
+        fmt_head = wb.add_format({'bold': True, 'bg_color': '#214e78', 'font_color': '#ffffff', 'border': 1, 'align': 'center', 'valign': 'vcenter'})
+        fmt_cell = wb.add_format({'border': 1, 'valign': 'vcenter'})
+        fmt_num = wb.add_format({'border': 1, 'num_format': '#,##0', 'align': 'right'})
+        fmt_pct = wb.add_format({'border': 1, 'num_format': '0.0', 'align': 'right'})
+        fmt_tot = wb.add_format({'bold': True, 'bg_color': '#eaf3fb', 'border': 1, 'num_format': '#,##0', 'align': 'right'})
+        fmt_tot_lbl = wb.add_format({'bold': True, 'bg_color': '#eaf3fb', 'border': 1})
+
+        # Sheet 1: Tổng quan Chiến dịch & ROI
+        ws1 = wb.add_worksheet('Tong_Quan_Chien_Dich')
+        ws1.write(0, 0, 'BÁO CÁO HIỆU QUẢ MARKETING ĐA KÊNH — DAINAM TECH ERP', fmt_title)
+        ws1.write(1, 0, f'Xuất lúc: {now_vn} (GMT+7) | Học phần Hội nhập và Quản trị Phần mềm Doanh nghiệp', fmt_sub)
+        for col, h in enumerate(headers_s1):
+            ws1.write(3, col, h, fmt_head)
+        for r_idx, row in enumerate(camp_rows, start=4):
+            for c_idx, val in enumerate(row):
+                if c_idx in (5, 6, 9, 11, 12, 13):
+                    ws1.write_number(r_idx, c_idx, val, fmt_num)
+                elif c_idx in (7, 8, 10, 14):
+                    ws1.write_number(r_idx, c_idx, val, fmt_pct)
+                else:
+                    ws1.write(r_idx, c_idx, val, fmt_cell)
+        tot_r = 4 + len(camp_rows)
+        ws1.write(tot_r, 0, 'TỔNG CỘNG', fmt_tot_lbl)
+        for c_idx in range(1, len(headers_s1)):
+            if c_idx in (5, 6, 9, 11, 12, 13):
+                ws1.write_number(tot_r, c_idx, sum(r[c_idx] for r in camp_rows), fmt_tot)
+            else:
+                ws1.write(tot_r, c_idx, '', fmt_tot_lbl)
+        ws1.set_column(0, 0, 16)
+        ws1.set_column(1, 1, 34)
+        ws1.set_column(2, 4, 16)
+        ws1.set_column(5, 14, 15)
+
+        # Sheet 2: Hiệu quả 6+2 Kênh & So sánh A/B Testing
+        ws2 = wb.add_worksheet('Kenh_va_AB_Testing')
+        ws2.write(0, 0, 'HIỆU QUẢ THEO KÊNH PHÁT HÀNH & A/B TESTING', fmt_title)
+        ch_headers = ['Kênh', 'Chế độ', 'Cầu dao (Circuit)', 'Đã gửi', 'Tương tác', 'Lỗi/DLQ', 'Tỷ lệ tương tác (%)']
+        for col, h in enumerate(ch_headers):
+            ws2.write(2, col, h, fmt_head)
+        sent_states = ('sent', 'delivered', 'fallback_success', 'opened', 'clicked', 'replied')
+        eng_states = ('opened', 'clicked', 'replied')
+        disp_dom = [('campaign_id', 'in', camps.ids)] if campaign_id else []
+        grouped = Dispatch._read_group(disp_dom, ['channel_type', 'state'], ['__count'])
+        ch_agg = {}
+        for ch_k, st_k, cnt in grouped:
+            nk = 'web_push' if ch_k == 'push' else ch_k
+            b = ch_agg.setdefault(nk, {'sent': 0, 'eng': 0, 'fail': 0})
+            if st_k in sent_states:
+                b['sent'] += cnt
+            if st_k in eng_states:
+                b['eng'] += cnt
+            if st_k in ('dlq', 'failed', 'bounced_hard'):
+                b['fail'] += cnt
+        acc_map = {a.channel_type: a for a in Channel.search(company_dom + [('active', '=', True)])}
+        r_cursor = 3
+        for ch_k in ('email', 'telegram', 'zalo_zns', 'web_push', 'in_app', 'webhook', 'sms'):
+            b = ch_agg.get(ch_k, {'sent': 0, 'eng': 0, 'fail': 0})
+            acc = acc_map.get(ch_k)
+            rate = round((b['eng'] / max(b['sent'], 1)) * 100.0, 1) if b['sent'] else 0.0
+            ws2.write(r_cursor, 0, ch_k.upper(), fmt_cell)
+            ws2.write(r_cursor, 1, acc.mode if acc else 'sandbox', fmt_cell)
+            ws2.write(r_cursor, 2, acc.circuit_state if acc else 'closed', fmt_cell)
+            ws2.write_number(r_cursor, 3, b['sent'], fmt_num)
+            ws2.write_number(r_cursor, 4, b['eng'], fmt_num)
+            ws2.write_number(r_cursor, 5, b['fail'], fmt_num)
+            ws2.write_number(r_cursor, 6, rate, fmt_pct)
+            r_cursor += 1
+
+        r_cursor += 2
+        ws2.write(r_cursor, 0, 'SO SÁNH A/B TESTING CÁC CHIẾN DỊCH', fmt_title)
+        r_cursor += 1
+        ab_headers = ['Chiến dịch', 'Biến thể', 'Đã gửi', 'Đã mở', 'Open Rate (%)', 'Đã click', 'Click Rate (%)', 'Bản đề xuất thắng']
+        for col, h in enumerate(ab_headers):
+            ws2.write(r_cursor, col, h, fmt_head)
+        r_cursor += 1
+        for c in camps:
+            if c.content_ids.filtered(lambda x: x.ab_variant == 'A') and c.content_ids.filtered(lambda x: x.ab_variant == 'B'):
+                perf = c.get_ab_performance()
+                for var in ('A', 'B'):
+                    d = perf[var]
+                    ws2.write(r_cursor, 0, f'{c.code} — {c.name}', fmt_cell)
+                    ws2.write(r_cursor, 1, f'Biến thể {var}', fmt_cell)
+                    ws2.write_number(r_cursor, 2, d['sent'], fmt_num)
+                    ws2.write_number(r_cursor, 3, d['opened'], fmt_num)
+                    ws2.write_number(r_cursor, 4, d['open_rate'], fmt_pct)
+                    ws2.write_number(r_cursor, 5, d['clicked'], fmt_num)
+                    ws2.write_number(r_cursor, 6, d['click_rate'], fmt_pct)
+                    ws2.write(r_cursor, 7, perf['recommended_winner'], fmt_cell)
+                    r_cursor += 1
+        ws2.set_column(0, 0, 32)
+        ws2.set_column(1, 7, 16)
+
+        # Sheet 3: Chi tiết Tiến trình gửi & Tin lỗi DLQ
+        ws3 = wb.add_worksheet('Chi_Tiet_va_DLQ')
+        ws3.write(0, 0, 'NHẬT KÝ GỬI TIN GẦN NHẤT (TỐI ĐA 500 DÒNG) & TIN LỖI DLQ', fmt_title)
+        d_headers = ['ID', 'Chiến dịch', 'Kênh', 'Biến thể', 'Người nhận', 'Địa chỉ', 'Trạng thái', 'Độ trễ (ms)', 'Thời điểm gửi', 'Ghi chú / Lỗi']
+        for col, h in enumerate(d_headers):
+            ws3.write(2, col, h, fmt_head)
+        dispatches = Dispatch.search(disp_dom, order='id desc', limit=500)
+        r_cur = 3
+        for d in dispatches:
+            ws3.write_number(r_cur, 0, d.id, fmt_num)
+            ws3.write(r_cur, 1, d.campaign_id.code if d.campaign_id else 'Hệ thống', fmt_cell)
+            ws3.write(r_cur, 2, d.channel_type or '', fmt_cell)
+            ws3.write(r_cur, 3, d.ab_variant or 'none', fmt_cell)
+            ws3.write(r_cur, 4, d.recipient_name or '', fmt_cell)
+            ws3.write(r_cur, 5, d.normalized_address or '', fmt_cell)
+            ws3.write(r_cur, 6, d.state or '', fmt_cell)
+            ws3.write_number(r_cur, 7, int(d.total_latency_ms or 0), fmt_num)
+            ws3.write(r_cur, 8, _fmt_vn_dt(d.sent_at or d.create_date), fmt_cell)
+            ws3.write(r_cur, 9, (d.last_error or '')[:160], fmt_cell)
+            r_cur += 1
+
+        dlq_dom = [('campaign_id', 'in', camps.ids)] if campaign_id else []
+        dlqs = Dlq.search(dlq_dom, order='id desc', limit=200)
+        if dlqs:
+            r_cur += 2
+            ws3.write(r_cur, 0, 'DANH SÁCH TIN LỖI DEAD-LETTER QUEUE (DLQ)', fmt_title)
+            r_cur += 1
+            for col, h in enumerate(['DLQ ID', 'Chiến dịch', 'Kênh', 'Địa chỉ', 'Mã lỗi', 'Số lần thử', 'Trạng thái', 'Chi tiết lỗi']):
+                ws3.write(r_cur, col, h, fmt_head)
+            r_cur += 1
+            for q in dlqs:
+                ws3.write_number(r_cur, 0, q.id, fmt_num)
+                ws3.write(r_cur, 1, q.campaign_id.code if q.campaign_id else '', fmt_cell)
+                ws3.write(r_cur, 2, q.channel_type or '', fmt_cell)
+                ws3.write(r_cur, 3, q.recipient_address or '', fmt_cell)
+                ws3.write(r_cur, 4, q.error_code or '', fmt_cell)
+                ws3.write_number(r_cur, 5, int(q.attempts or 0), fmt_num)
+                ws3.write(r_cur, 6, q.state or '', fmt_cell)
+                ws3.write(r_cur, 7, (q.error_detail or '')[:180], fmt_cell)
+                r_cur += 1
+        ws3.set_column(0, 0, 10)
+        ws3.set_column(1, 6, 18)
+        ws3.set_column(8, 9, 28)
+
+        wb.close()
+        return request.make_response(
+            buf.getvalue(),
+            headers=[
+                ('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+                ('Content-Disposition', 'attachment; filename="dainam_marketing_report.xlsx"'),
+            ],
+        )

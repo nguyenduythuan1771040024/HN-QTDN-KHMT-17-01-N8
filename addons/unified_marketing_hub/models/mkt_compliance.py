@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tuân thủ Luật Bảo vệ dữ liệu cá nhân (91/2025/QH15 & NĐ 356/2025) và NĐ 91/2020/NĐ-CP."""
 from odoo import models, fields, api
+from odoo.exceptions import AccessError
 from ..services.normalizer import normalize_address
 
 
@@ -18,7 +19,11 @@ class MktConsentLog(models.Model):
         ('email', 'Email Marketing'),
         ('sms', 'SMS Marketing'),
         ('zalo_zns', 'Zalo ZNS / OTT'),
-        ('social', 'Mạng xã hội & Push'),
+        ('telegram', 'Telegram Bot'),
+        ('web_push', 'Web Push Trình duyệt'),
+        ('in_app', 'Thông báo In-App'),
+        ('webhook', 'Discord / Slack Webhook'),
+        ('social', 'Mạng xã hội'),
     ], string='Phạm vi kênh', required=True, default='email', index=True)
 
     action = fields.Selection([
@@ -73,10 +78,10 @@ class MktConsentLog(models.Model):
                     rec.customer_id, rec.lead_id, rec.normalized_address, rec.channel_type
                 )
             elif rec.action == 'granted':
-                # Gỡ suppression opt_out cho đúng kênh (KHÔNG tự gỡ hard_bounce hoặc DNC)
+                # Gỡ suppression opt_out cho đúng kênh hoặc 'all' (KHÔNG tự gỡ hard_bounce hoặc DNC)
                 old_sups = Suppression.search([
                     ('normalized_address', '=', rec.normalized_address),
-                    ('channel_type', '=', rec.channel_type),
+                    ('channel_type', 'in', (rec.channel_type, 'all')),
                     ('reason', '=', 'opt_out'),
                     ('is_dnc', '=', False),
                     ('active', '=', True),
@@ -84,6 +89,16 @@ class MktConsentLog(models.Model):
                 if old_sups:
                     old_sups.write({'active': False})
         return records
+
+    def write(self, vals):
+        if not self.env.context.get('allow_consent_remap') and not self.env.su:
+            raise AccessError('Nhật ký bằng chứng đồng ý (Luật 91/2025/QH15) là bất biến, không được phép sửa!')
+        return super().write(vals)
+
+    def unlink(self):
+        if not self.env.su:
+            raise AccessError('Nhật ký bằng chứng đồng ý (Luật 91/2025/QH15) không được phép xóa!')
+        return super().unlink()
 
 
 class MktSuppression(models.Model):
@@ -97,6 +112,10 @@ class MktSuppression(models.Model):
         ('email', 'Email'),
         ('sms', 'SMS'),
         ('zalo_zns', 'Zalo ZNS'),
+        ('telegram', 'Telegram'),
+        ('web_push', 'Web Push'),
+        ('in_app', 'In-App'),
+        ('webhook', 'Webhook'),
         ('social', 'Social'),
     ], string='Kênh bị chặn', required=True, default='email', index=True)
 
@@ -133,7 +152,10 @@ class MktSuppression(models.Model):
     def register_suppression(self, normalized_address, channel_type, reason='opt_out', note='', customer_id=False, lead_id=False, is_dnc=False):
         if not normalized_address:
             return self.browse()
-        norm = normalize_address(channel_type, normalized_address) if channel_type in ('email', 'sms', 'zalo_zns') else normalized_address.strip().lower()
+        if channel_type in ('email', 'sms', 'zalo_zns'):
+            norm = normalize_address(channel_type, normalized_address) or normalized_address.strip().lower()
+        else:
+            norm = normalize_address('email' if '@' in normalized_address else 'sms', normalized_address) or normalized_address.strip().lower()
         existing = self.with_context(active_test=False).search([
             ('normalized_address', '=', norm),
             ('channel_type', '=', channel_type),

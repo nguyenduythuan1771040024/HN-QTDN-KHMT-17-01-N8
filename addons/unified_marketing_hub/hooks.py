@@ -411,7 +411,21 @@ def post_init_hook(env):
     })
     flow_wb.action_activate_flow()
 
-    # 8. Sinh công việc KPI cho chiến dịch chủ lực
+    # 8. Sinh công việc KPI cho chiến dịch chủ lực & đồng bộ doanh thu lưu trữ cho biểu đồ
     camp_erp.action_generate_campaign_tasks()
+    env['mkt.campaign'].sudo().sync_stored_attributed_revenues()
+
+    # 9. Khởi tạo thông báo In-App mẫu cho khách hàng Web Portal (hiện ngay trên Chuông thông báo :3000)
+    InApp = env['mkt.inapp.notification'].sudo()
+    if InApp.search_count([]) == 0:
+        for cust in env['khach_hang.customer'].sudo().search([], limit=4):
+            InApp.create({
+                'customer_id': cust.id,
+                'campaign_id': camp_erp.id,
+                'event_code': 'campaign',
+                'title': 'Chào mừng tới DaiNam Tech ERP 2026',
+                'content': f'Kính chào {cust.name}, bạn đã được tặng Thẻ Ưu Đãi Doanh nghiệp và quyền truy cập trọn bộ 11 phân hệ quản trị hiện đại.',
+                'cta_url': 'products.html',
+            })
 
     _logger.info('[Unified Marketing Hub] Khởi tạo xong dữ liệu mẫu liên thông ERP!')

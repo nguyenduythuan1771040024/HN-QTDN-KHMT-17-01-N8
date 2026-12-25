@@ -45,6 +45,10 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         body = self.rfile.read(length) if length > 0 else None
         headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length")}
         headers["Host"] = urlsplit(ODOO_URL).netloc
+        client_ip = self.client_address[0] if self.client_address else ""
+        if client_ip:
+            prev_xff = headers.get("X-Forwarded-For", "").strip()
+            headers["X-Forwarded-For"] = f"{prev_xff}, {client_ip}" if prev_xff else client_ip
         req = urllib.request.Request(url, data=body, headers=headers, method=self.command)
         try:
             with _PROXY_OPENER.open(req, timeout=30) as resp:

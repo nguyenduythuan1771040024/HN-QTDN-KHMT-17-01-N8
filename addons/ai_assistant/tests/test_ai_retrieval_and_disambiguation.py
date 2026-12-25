@@ -212,3 +212,34 @@ class TestAiRetrievalAndDisambiguation(TransactionCase):
         # Kiểm tra tool search_knowledge_base từ ai_assistant
         kb_tool = self.env['ai.tool.registry'].execute_tool('search_knowledge_base', {'query': 'giờ làm việc hotline'}, {})
         self.assertGreater(kb_tool.get('total_matches', 0), 0)
+
+    def test_07_multiturn_disambiguation_and_dlp_masking(self):
+        """Hội thoại nhiều lượt chọn rõ thực thể (không bị Domain Gate chặn) & mặt nạ PII trước khi gửi AI ngoài."""
+        import json
+        sess = self.env['ai.chat.session'].create({'name': 'Test Multi-turn Disambig'})
+        Msg = self.env['ai.chat.message']
+        llm = self.env['ai.llm.service']
+
+        # Lượt 1: hỏi mơ hồ "công việc của An" -> trả về disambiguation kèm options bấm chọn
+        Msg.create({'session_id': sess.id, 'role': 'user', 'content': 'công việc của An'})
+        r1 = llm.chat(sess, 'công việc của An')
+        p1 = r1.get('payload') or {}
+        self.assertIn('disambiguation', p1)
+        self.assertGreater(len(p1['disambiguation'].get('options') or []), 0)
+        Msg.create({
+            'session_id': sess.id, 'role': 'assistant',
+            'content': r1['reply'],
+            'structured_json': json.dumps(p1, ensure_ascii=False),
+        })
+
+        # Lượt 2: người dùng chỉ trả lời ngắn đúng CCCD 12 số của emp_an_1 (không nhắc từ khóa ERP!) -> phải ghép ngữ cảnh lượt 1 thành công
+        r2 = llm.chat(sess, self.emp_an_1.ma_dinh_danh)
+        self.assertNotIn('disambiguation', r2.get('payload') or {})
+        self.assertIn('Nguyễn Văn An', r2['reply'])
+
+        # Kiểm tra mask_free_text_pii che sạch Email, SĐT VN & CCCD 12 số
+        guard = self.env['ai.security.guard']
+        masked = guard.mask_free_text_pii('Liên hệ an.nv@dainamtech.vn hoặc 0912345678, CCCD 031205018890')
+        self.assertNotIn('an.nv@dainamtech.vn', masked)
+        self.assertNotIn('0912345678', masked)
+        self.assertNotIn('031205018890', masked)

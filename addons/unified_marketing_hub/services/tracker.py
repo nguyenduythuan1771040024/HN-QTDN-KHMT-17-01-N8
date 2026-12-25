@@ -5,21 +5,23 @@ Tracking Engine:
 - Lọc Bot / Mail Security Scanner (User-Agent + click < 2 giây sau delivered).
 - Quy kết doanh thu Attribution Model (Last-touch / First-touch / Linear) chống đếm trùng.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 STATE_PRIORITY = {
     'queued': 0,
     'stale_pending_review': 2,
     'skipped_compliance': 3,
+    'expired': 4,
     'dispatching': 5,
     'failed': 8,
     'dlq': 9,
     'sent': 10,
+    'bounced_soft': 15,
+    'fallback_success': 18,
     'delivered': 20,
     'opened': 30,
     'clicked': 40,
     'replied': 50,
-    'bounced_soft': 55,
     'bounced_hard': 65,
     'opt_out': 70,
 }
@@ -35,9 +37,10 @@ EVENT_TO_STATE = {
     'opt_out': 'opt_out',
 }
 
+# Gỡ googleimageproxy khỏi BOT_UA_PATTERNS để lượt mở Gmail thật không bị lọc nhầm thành bot
 BOT_UA_PATTERNS = (
     'barracuda', 'mimecast', 'proofpoint', 'safelinks', 'microsoft office',
-    'defender', 'symantec', 'trendmicro', 'appleimageproxy', 'googleimageproxy',
+    'defender', 'symantec', 'trendmicro', 'appleimageproxy',
     'bot', 'crawler', 'spider', 'python-requests', 'curl/', 'wget/', 'headless',
 )
 
@@ -70,19 +73,31 @@ def detect_suspected_bot(event_type, user_agent='', delivered_at=None, occurred_
     return False, ''
 
 
-def compute_attributed_revenues(env, attribution_model='last_touch'):
+def compute_attributed_revenues(env, attribution_model='last_touch', lookback_days=30):
     """
     Tính doanh thu quy kết theo từng chiến dịch mà KHÔNG BAO GIỜ đếm trùng 1 đơn hàng.
-    Trả về dict {campaign_id: {'revenue': float, 'order_count': float}}.
-    - last_touch: 100% doanh thu đơn hàng quy về chiến dịch tương tác gần nhất (hoặc order.mkt_campaign_id).
-    - first_touch: 100% doanh thu đơn hàng quy về chiến dịch đầu tiên khách tương tác trước khi đặt đơn.
-    - linear: chia đều 100% doanh thu cho N chiến dịch duy nhất khách đã chạm trước khi đặt đơn.
+    - Loại trừ sự kiện 'convert' cũ khỏi tập touchpoint để đơn cũ không nhiễm sang đơn mới.
+    - Áp dụng cửa sổ lookback (mặc định 30 ngày) và truy vấn gom nhóm 1 lần (chống N+1).
     """
     Order = env['khach_hang.order'].sudo()
     Event = env['mkt.tracking.event'].sudo()
 
     valid_orders = Order.search([('state', 'in', ('confirmed', 'shipping', 'done'))])
     result = {}
+    if not valid_orders:
+        return result
+
+    cust_ids = list({o.customer_id.id for o in valid_orders if o.customer_id})
+    events_by_cust = {}
+    if cust_ids:
+        all_evs = Event.search([
+            ('customer_id', 'in', cust_ids),
+            ('event_type', 'in', ('open', 'click', 'reply', 'share')),
+            ('is_suspected_bot', '=', False),
+            ('campaign_id', '!=', False),
+        ], order='occurred_at asc, id asc')
+        for ev in all_evs:
+            events_by_cust.setdefault(ev.customer_id.id, []).append(ev)
 
     def _add(camp_id, rev, ord_share):
         if not camp_id:
@@ -96,19 +111,15 @@ def compute_attributed_revenues(env, attribution_model='last_touch'):
         if amount <= 0:
             continue
 
-        # Tìm các touchpoint thực (không phải bot) của khách hàng trước/bằng thời điểm đặt đơn
         touch_campaigns = []
         if order.customer_id:
-            ev_domain = [
-                ('customer_id', '=', order.customer_id.id),
-                ('event_type', 'in', ('open', 'click', 'reply', 'share', 'convert')),
-                ('is_suspected_bot', '=', False),
-                ('campaign_id', '!=', False),
-            ]
-            if order.date_order:
-                ev_domain.append(('occurred_at', '<=', order.date_order))
-            events = Event.search(ev_domain, order='occurred_at asc, id asc')
-            for ev in events:
+            ord_dt = order.date_order
+            min_dt = (ord_dt - timedelta(days=lookback_days)) if (ord_dt and lookback_days) else None
+            for ev in events_by_cust.get(order.customer_id.id, ()):
+                if ord_dt and ev.occurred_at and ev.occurred_at > ord_dt:
+                    continue
+                if min_dt and ev.occurred_at and ev.occurred_at < min_dt:
+                    continue
                 if ev.campaign_id.id not in touch_campaigns:
                     touch_campaigns.append(ev.campaign_id.id)
 
@@ -128,7 +139,7 @@ def compute_attributed_revenues(env, attribution_model='last_touch'):
             share = 1.0 / len(touch_campaigns)
             for cid in touch_campaigns:
                 _add(cid, amount * share, share)
-        else:  # last_touch (mặc định)
+        else:
             _add(touch_campaigns[-1], amount, 1.0)
 
     return result

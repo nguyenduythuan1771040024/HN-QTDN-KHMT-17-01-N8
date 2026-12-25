@@ -8,17 +8,65 @@
             <field name="channel_type">email</field>
             <field name="mode">sandbox</field>
             <field name="sender_identity">marketing@dainamtech.vn</field>
+            <field name="smtp_host">smtp.gmail.com</field>
+            <field name="smtp_port">587</field>
             <field name="spf_dkim_verified">True</field>
+            <field name="rate_limit_per_sec">5</field>
             <field name="unit_cost">15</field>
         </record>
 
+        <record id="mkt_channel_inapp_main" model="mkt.channel.account">
+            <field name="name">Thông báo In-App — Cổng Khách hàng &amp; ERP</field>
+            <field name="code">CH-INAPP-01</field>
+            <field name="channel_type">in_app</field>
+            <field name="mode">production</field>
+            <field name="sender_identity">DaiNam Tech In-App</field>
+            <field name="rate_limit_per_sec">100</field>
+            <field name="unit_cost">0</field>
+        </record>
+
+        <record id="mkt_channel_telegram_main" model="mkt.channel.account">
+            <field name="name">Telegram Bot — DaiNam Tech Alert &amp; VIP</field>
+            <field name="code">CH-TG-01</field>
+            <field name="channel_type">telegram</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">@DaiNamTechBot</field>
+            <field name="rate_limit_per_sec">25</field>
+            <field name="fallback_channel_id" ref="mkt_channel_email_main"/>
+            <field name="unit_cost">0</field>
+        </record>
+
+        <record id="mkt_channel_webpush_main" model="mkt.channel.account">
+            <field name="name">Web Push Trình duyệt — W3C VAPID</field>
+            <field name="code">CH-WPUSH-01</field>
+            <field name="channel_type">web_push</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">DaiNam Tech Web Push</field>
+            <field name="vapid_subject">mailto:marketing@dainamtech.vn</field>
+            <field name="rate_limit_per_sec">50</field>
+            <field name="fallback_channel_id" ref="mkt_channel_inapp_main"/>
+            <field name="unit_cost">0</field>
+        </record>
+
+        <record id="mkt_channel_webhook_main" model="mkt.channel.account">
+            <field name="name">Discord / Slack Webhook — Kênh Vận hành &amp; Cộng đồng</field>
+            <field name="code">CH-WEBHOOK-01</field>
+            <field name="channel_type">webhook</field>
+            <field name="mode">sandbox</field>
+            <field name="sender_identity">DaiNam Tech Gateway</field>
+            <field name="rate_limit_per_sec">30</field>
+            <field name="unit_cost">0</field>
+        </record>
+
         <record id="mkt_channel_sms_main" model="mkt.channel.account">
-            <field name="name">SMS Brandname — DAINAMTECH (eSMS)</field>
+            <field name="name">SMS Brandname — DAINAMTECH</field>
             <field name="code">CH-SMS-01</field>
             <field name="channel_type">sms</field>
             <field name="mode">sandbox</field>
             <field name="sender_identity">DAINAMTECH</field>
             <field name="wallet_balance">15000000</field>
+            <field name="rate_limit_per_sec">15</field>
+            <field name="fallback_channel_id" ref="mkt_channel_email_main"/>
             <field name="unit_cost">550</field>
         </record>
 
@@ -28,7 +76,10 @@
             <field name="channel_type">zalo_zns</field>
             <field name="mode">sandbox</field>
             <field name="sender_identity">OA-DAINAMTECH</field>
+            <field name="api_endpoint">https://business.openapi.zalo.me/message/template</field>
             <field name="wallet_balance">8000000</field>
+            <field name="rate_limit_per_sec">20</field>
+            <field name="fallback_channel_id" ref="mkt_channel_email_main"/>
             <field name="unit_cost">250</field>
         </record>
 

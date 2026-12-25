@@ -7,7 +7,9 @@ Lớp liên thông 2 chiều giữa Unified Marketing Hub với TOÀN BỘ phân
 - chatbot_support: chatbot.conversation, chatbot.ai.summary
 """
 import logging
+import re
 from odoo import models, fields, api
+from odoo.exceptions import AccessError
 from ..services.normalizer import normalize_email, normalize_phone_e164
 
 _logger = logging.getLogger(__name__)
@@ -26,14 +28,24 @@ class CustomerMarketingBridge(models.Model):
     utm_campaign = fields.Char(string='UTM Campaign')
 
     mkt_dnc = fields.Boolean(string='Thuộc danh sách DNC (Không quảng cáo)', default=False)
+    telegram_chat_id = fields.Char(string='Telegram Chat ID')
+    mkt_enable_telegram = fields.Boolean(string='Nhận tin qua Telegram', default=False)
+    mkt_enable_web_push = fields.Boolean(string='Nhận thông báo trình duyệt (Web Push)', default=True)
+    mkt_enable_in_app = fields.Boolean(string='Nhận thông báo In-App', default=True)
+    mkt_quiet_hours_start = fields.Char(string='Giờ yên lặng từ (HH:MM)', default='22:00')
+    mkt_quiet_hours_end = fields.Char(string='Giờ yên lặng đến (HH:MM)', default='07:00')
+
     mkt_opt_out_email = fields.Boolean(string='Hủy nhận Email Marketing', compute='_compute_marketing_prefs')
     mkt_opt_out_sms = fields.Boolean(string='Hủy nhận SMS/ZNS Marketing', compute='_compute_marketing_prefs')
     mkt_has_email_consent = fields.Boolean(string='Có Consent Email (Luật 91/2025)', compute='_compute_marketing_prefs')
     mkt_has_sms_consent = fields.Boolean(string='Có Consent SMS/ZNS (Luật 91/2025)', compute='_compute_marketing_prefs')
+    mkt_has_hard_bounce = fields.Boolean(string='Cảnh báo Hard Bounce', compute='_compute_marketing_prefs')
+    mkt_hard_bounce_note = fields.Char(string='Chi tiết Hard Bounce', compute='_compute_marketing_prefs')
 
     mkt_dispatch_ids = fields.One2many('mkt.dispatch.queue', 'customer_id', string='Lịch sử nhận tin Marketing')
     mkt_consent_ids = fields.One2many('mkt.consent.log', 'customer_id', string='Bằng chứng đồng ý (Consent Log)')
     mkt_card_ids = fields.One2many('mkt.card.instance', 'customer_id', string='Thẻ Marketing Card đã nhận')
+    mkt_inapp_ids = fields.One2many('mkt.inapp.notification', 'customer_id', string='Thông báo In-App')
 
     @api.depends('email', 'phone')
     def _compute_normalized_contacts(self):
@@ -42,27 +54,55 @@ class CustomerMarketingBridge(models.Model):
             rec.phone_e164 = normalize_phone_e164(rec.phone)
 
     def _compute_marketing_prefs(self):
+        """Tối ưu batch query (chống N+1 trên danh sách lớn), gồm cả cờ Hard Bounce cảnh báo Sales."""
         Sup = self.env['mkt.suppression'].sudo()
         Consent = self.env['mkt.consent.log'].sudo()
+        all_emails = [r.email_normalized for r in self if r.email_normalized]
+        all_phones = [r.phone_e164 for r in self if r.phone_e164]
+        all_addrs = list(set(all_emails + all_phones))
+
+        sup_email_set = set()
+        sup_sms_set = set()
+        hb_map = {}
+        if all_addrs:
+            for s in Sup.search([('normalized_address', 'in', all_addrs), ('active', '=', True)]):
+                if s.is_dnc or s.channel_type in ('email', 'all'):
+                    sup_email_set.add(s.normalized_address)
+                if s.is_dnc or s.channel_type in ('sms', 'zalo_zns', 'all'):
+                    sup_sms_set.add(s.normalized_address)
+                if s.reason == 'hard_bounce':
+                    hb_map[s.normalized_address] = s.channel_type
+
+        consent_email_map = {}
+        consent_sms_map = {}
+        if all_addrs:
+            for c in Consent.search(
+                [('normalized_address', 'in', all_addrs)],
+                order='consent_at desc, id desc',
+            ):
+                addr = c.normalized_address
+                if c.channel_type in ('email', 'all') and addr not in consent_email_map:
+                    consent_email_map[addr] = c.action
+                if c.channel_type in ('sms', 'zalo_zns', 'all') and addr not in consent_sms_map:
+                    consent_sms_map[addr] = c.action
+
         for rec in self:
             em = rec.email_normalized
             ph = rec.phone_e164
-            rec.mkt_opt_out_email = bool(em and Sup.search_count([
-                ('normalized_address', '=', em), ('active', '=', True),
-                '|', ('is_dnc', '=', True), ('channel_type', 'in', ('email', 'all')),
-            ]))
-            rec.mkt_opt_out_sms = bool(ph and Sup.search_count([
-                ('normalized_address', '=', ph), ('active', '=', True),
-                '|', ('is_dnc', '=', True), ('channel_type', 'in', ('sms', 'zalo_zns', 'all')),
-            ]))
-            em_last = Consent.search([
-                ('normalized_address', '=', em), ('channel_type', 'in', ('email', 'all')),
-            ], order='consent_at desc, id desc', limit=1) if em else False
-            ph_last = Consent.search([
-                ('normalized_address', '=', ph), ('channel_type', 'in', ('sms', 'zalo_zns', 'all')),
-            ], order='consent_at desc, id desc', limit=1) if ph else False
-            rec.mkt_has_email_consent = bool(em_last and em_last.action == 'granted' and not rec.mkt_opt_out_email)
-            rec.mkt_has_sms_consent = bool(ph_last and ph_last.action == 'granted' and not rec.mkt_opt_out_sms)
+            rec.mkt_opt_out_email = bool(rec.mkt_dnc or (em and em in sup_email_set))
+            rec.mkt_opt_out_sms = bool(rec.mkt_dnc or (ph and ph in sup_sms_set))
+            rec.mkt_has_email_consent = bool(em and consent_email_map.get(em) == 'granted' and not rec.mkt_opt_out_email)
+            rec.mkt_has_sms_consent = bool(ph and consent_sms_map.get(ph) == 'granted' and not rec.mkt_opt_out_sms)
+            hb_items = []
+            if em and em in hb_map:
+                hb_items.append(f'Email ({em})')
+            if ph and ph in hb_map:
+                hb_items.append(f'SĐT ({ph})')
+            rec.mkt_has_hard_bounce = bool(hb_items)
+            rec.mkt_hard_bounce_note = (
+                f'Liên hệ {", ".join(hb_items)} bị từ chối vĩnh viễn (Hard Bounce) — '
+                f'Đội Kinh doanh vui lòng gọi xác minh và cập nhật lại địa chỉ mới cho khách hàng.'
+            ) if hb_items else ''
 
     def write(self, vals):
         res = super().write(vals)
@@ -111,6 +151,8 @@ class CustomerMarketingBridge(models.Model):
 
     def action_anonymize_personal_data(self):
         """Quyền yêu cầu xóa / khử nhận dạng dữ liệu cá nhân theo Luật 91/2025/QH15 & NĐ 356/2025."""
+        if not self.env.user.has_group('unified_marketing_hub.group_marketing_manager') and not self.env.user.has_group('base.group_system'):
+            raise AccessError('Chỉ Quản lý Marketing hoặc Quản trị viên mới được phép thực hiện khử nhận dạng PII!')
         Consent = self.env['mkt.consent.log'].sudo()
         Sup = self.env['mkt.suppression'].sudo()
         for rec in self:
@@ -126,15 +168,26 @@ class CustomerMarketingBridge(models.Model):
                     'consent_source': 'erp_staff',
                     'evidence_note': f'Khử nhận dạng PII theo yêu cầu khách hàng bởi {self.env.user.name}.',
                 })
-            # Dừng mọi luồng Automation đang chạy
+            # Dừng mọi luồng Automation đang chạy & xóa thẻ công khai/subscription chứa PII
             self.env['mkt.participant'].sudo()._exit_participants_for_opt_out(rec, False, '', 'all')
-            rec.with_context(skip_mkt_automation=True).write({
+            self.env['mkt.card.instance'].sudo().search([('customer_id', '=', rec.id)]).write({
+                'recipient_name': f'Khách hàng ẩn danh #{rec.id}',
+                'rendered_image': False,
+            })
+            self.env['mkt.webpush.subscription'].sudo().search([('customer_id', '=', rec.id)]).write({'active': False})
+            anon_vals = {
                 'name': f'Khách hàng đã ẩn danh #{rec.id}',
                 'email': False,
                 'phone': False,
                 'address': '[Đã khử nhận dạng theo Luật 91/2025/QH15]',
+                'telegram_chat_id': False,
                 'mkt_dnc': True,
-            })
+            }
+            if 'username' in rec._fields:
+                anon_vals['username'] = False
+            if 'password_hash' in rec._fields:
+                anon_vals['password_hash'] = False
+            rec.with_context(skip_mkt_automation=True).write(anon_vals)
         return True
 
 
@@ -151,12 +204,23 @@ class PotentialCustomerMarketingBridge(models.Model):
     utm_campaign = fields.Char(string='UTM Campaign')
     converted_customer_id = fields.Many2one('khach_hang.customer', string='Khách hàng đã chuyển đổi', readonly=True)
 
-    @api.depends('contact_info')
+    @api.depends('contact_info', 'notes')
     def _compute_normalized_lead_contacts(self):
         for rec in self:
             raw = (rec.contact_info or '').strip()
-            rec.email_normalized = normalize_email(raw) if '@' in raw else ''
-            rec.phone_e164 = normalize_phone_e164(raw) if (raw and '@' not in raw) else ''
+            notes = (rec.notes or '').strip()
+            em = normalize_email(raw) if '@' in raw else ''
+            ph = normalize_phone_e164(raw) if (raw and '@' not in raw) else ''
+            if not ph and notes:
+                m_ph = re.search(r'(?:\+84|0)[35789]\d{8}', notes)
+                if m_ph:
+                    ph = normalize_phone_e164(m_ph.group(0))
+            if not em and notes:
+                m_em = re.search(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', notes)
+                if m_em:
+                    em = normalize_email(m_em.group(0))
+            rec.email_normalized = em
+            rec.phone_e164 = ph
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -206,23 +270,29 @@ class PotentialCustomerMarketingBridge(models.Model):
         if not customer.exists():
             return action
 
-        lead = self[-1]
+        # Remap toàn bộ thực thể Marketing cho mọi Lead trong batch vừa chuyển đổi
+        if len(self) > 1:
+            for lead in self:
+                target_cust = self.env['khach_hang.customer'].sudo().search([('name', '=', lead.name)], order='id desc', limit=1) or customer
+                self._remap_lead_marketing_history(lead, target_cust)
+        else:
+            self._remap_lead_marketing_history(self, customer)
+
+        return action
+
+    def _remap_lead_marketing_history(self, lead, customer):
         customer.with_context(skip_mkt_automation=True).write({
-            'mkt_campaign_id': lead.mkt_campaign_id.id if lead.mkt_campaign_id else False,
-            'utm_source': lead.utm_source or '',
-            'utm_medium': lead.utm_medium or '',
-            'utm_campaign': lead.utm_campaign or '',
+            'mkt_campaign_id': lead.mkt_campaign_id.id if lead.mkt_campaign_id else customer.mkt_campaign_id.id,
+            'utm_source': lead.utm_source or customer.utm_source or '',
+            'utm_medium': lead.utm_medium or customer.utm_medium or '',
+            'utm_campaign': lead.utm_campaign or customer.utm_campaign or '',
             'lead_score': max(customer.lead_score or 0, lead.lead_score or 0),
         })
         lead.with_context(skip_mkt_automation=True).sudo().write({'converted_customer_id': customer.id})
-
-        # Remap toàn bộ thực thể Marketing từ Lead sang Customer
         for model_name in ('mkt.participant', 'mkt.card.instance', 'mkt.consent.log', 'mkt.dispatch.queue', 'mkt.tracking.event'):
             recs = self.env[model_name].sudo().search([('lead_id', '=', lead.id)])
             if recs:
-                recs.write({'customer_id': customer.id})
-
-        return action
+                recs.with_context(allow_consent_remap=True).write({'customer_id': customer.id})
 
 
 class OrderMarketingBridge(models.Model):
@@ -269,6 +339,28 @@ class OrderMarketingBridge(models.Model):
                         'event_type': 'convert',
                         'occurred_at': fields.Datetime.now(),
                     })
+                # 3. Đẩy thông báo In-App xác nhận đơn hàng ngay sang Cổng Khách Hàng (:3000)
+                if order.customer_id and getattr(order.customer_id, 'mkt_enable_in_app', True):
+                    self.env['mkt.inapp.notification'].sudo().create({
+                        'customer_id': order.customer_id.id,
+                        'campaign_id': camp.id if camp else False,
+                        'event_code': 'order_update',
+                        'title': f'Đơn hàng {order.name} đã được xác nhận',
+                        'content': f'Cảm ơn {order.customer_id.name}! Đơn hàng {order.name} trị giá {(order.total_amount or 0):,.0f} ₫ đã được xác nhận và chuyển sang đội triển khai.',
+                        'cta_url': 'account.html#orders',
+                    })
+            self.env['mkt.campaign'].sudo().sync_stored_attributed_revenues()
+        return res
+
+    def action_cancel(self):
+        res = super().action_cancel()
+        if not self.env.context.get('install_mode'):
+            # Xóa sự kiện convert gắn với đơn bị hủy để không làm sai lệch phễu & ROI
+            self.env['mkt.tracking.event'].sudo().search([
+                ('order_id', 'in', self.ids),
+                ('event_type', '=', 'convert'),
+            ]).unlink()
+            self.env['mkt.campaign'].sudo().sync_stored_attributed_revenues()
         return res
 
 
@@ -364,12 +456,17 @@ class ChatbotAiSummaryMarketingBridge(models.Model):
             dlq_open = self.env['mkt.dlq'].sudo().search_count([('state', '=', 'open')])
             extra_line = (
                 f'\n• Marketing Hub: {active_c} chiến dịch đang chạy | '
-                f'{disp_today} tin gửi hôm nay | {dlq_open} job DLQ cần xử lý'
+                f'{disp_today} tin gửi hôm nay | {dlq_open} tin lỗi cần xử lý'
             )
+            cur_text = latest.summary_text or ''
+            if '• Marketing Hub:' in cur_text:
+                cur_text = re.sub(r'\n• Marketing Hub:[^\n]*', extra_line, cur_text)
+            else:
+                cur_text = cur_text + extra_line
             latest.sudo().write({
                 'mkt_active_campaigns': active_c,
                 'mkt_dispatches_today': disp_today,
                 'mkt_dlq_open': dlq_open,
-                'summary_text': (latest.summary_text or '') + extra_line,
+                'summary_text': cur_text,
             })
         return res
