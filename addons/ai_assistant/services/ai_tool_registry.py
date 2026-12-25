@@ -792,6 +792,8 @@ class AiToolRegistry(models.AbstractModel):
             'stock_quantity': p.stock_quantity or 0,
             'stock_alert_threshold': p.stock_alert_threshold or 0,
             'is_low_stock': bool(p.is_low_stock),
+            'ai_days_until_stockout': getattr(p, 'ai_days_until_stockout', 999),
+            'ai_suggested_restock_qty': getattr(p, 'ai_suggested_restock_qty', 0),
             'description': (p.description or '')[:160],
         } for p in prods[:limit]]
 
@@ -799,10 +801,11 @@ class AiToolRegistry(models.AbstractModel):
             max_exp = self.env['ai.security.guard'].get_export_limit()
             side_effects['export'] = self.env['ai.export.cache'].create_export(
                 'Danh_muc_san_pham_ton_kho',
-                ['Sản phẩm', 'Danh mục', 'Giá bán (VNĐ)', 'Tồn kho', 'Ngưỡng cảnh báo', 'Cảnh báo thấp'],
+                ['Sản phẩm', 'Danh mục', 'Giá bán (VNĐ)', 'Tồn kho', 'Ngưỡng cảnh báo', 'Dự kiến hết (ngày)', 'Đề xuất nhập (AI)', 'Cảnh báo thấp'],
                 [[
                     p.name, p.category_id.name if p.category_id else 'Khác',
                     p.price or 0.0, p.stock_quantity or 0, p.stock_alert_threshold or 0,
+                    getattr(p, 'ai_days_until_stockout', 999), getattr(p, 'ai_suggested_restock_qty', 0),
                     'Có' if p.is_low_stock else 'Không',
                 ] for p in prods[:max_exp]],
             )
@@ -1135,10 +1138,12 @@ class AiToolRegistry(models.AbstractModel):
                 if t.is_overdue:
                     ea['overdue'] += 1
                 ea['progress_sum'] += float(t.progress or 0)
+            risk_map = {'high': 'Nguy cơ trễ cao', 'medium': 'Cần lưu ý', 'low': 'An toàn'}
             export_rows.append([
                 t.name, t.nhan_vien_id.ho_va_ten or 'Chưa giao',
                 t.partner_id.name or '', t.deadline.strftime('%d/%m/%Y') if t.deadline else '',
                 f'{t.progress}%', 'Quá hạn' if t.is_overdue else lbl,
+                risk_map.get(getattr(t, 'delay_risk_label', 'low'), 'An toàn'),
             ])
 
         org_map = resolver._get_employee_org_map(list(emp_agg.keys()))
@@ -1166,7 +1171,7 @@ class AiToolRegistry(models.AbstractModel):
         if export_rows:
             side_effects['export'] = self.env['ai.export.cache'].create_export(
                 'Bao_cao_cong_viec_KPI',
-                ['Tên công việc', 'Nhân viên', 'Khách hàng', 'Deadline', 'Tiến độ', 'Trạng thái'],
+                ['Tên công việc', 'Nhân viên', 'Khách hàng', 'Deadline', 'Tiến độ', 'Trạng thái', 'Dự báo trễ (AI)'],
                 export_rows[:self.env['ai.security.guard'].get_export_limit()],
             )
         return {

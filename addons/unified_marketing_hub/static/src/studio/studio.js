@@ -242,6 +242,56 @@ export class MktStudio extends Component {
         }
     }
 
+    async generateVariantB() {
+        const c = this.state.selectedContent;
+        if (!c) return;
+        try {
+            const res = await rpc("/mkt_hub/studio/generate_variant_b", { content_id: c.id });
+            if (res && res.ok) {
+                await this.loadAll();
+                const created = this.state.contents.find((x) => x.id === res.content_id);
+                if (created) this.pickContent(created);
+                this.setNotice(`AI đã tạo Biến thể B đối chứng "${res.name}" (khóa Nháp chờ duyệt) — sẵn sàng chạy A/B Testing.`, "success");
+            } else {
+                this.setNotice((res && res.error) || "Không thể tạo Biến thể B.", "error");
+            }
+        } catch (err) {
+            this.setNotice((err && err.message) || "Lỗi tạo Biến thể B.", "error");
+        }
+    }
+
+    useAiReply(interaction) {
+        if (!interaction || !interaction.ai_suggested_reply) return;
+        this.state.replyDrafts[interaction.id] = interaction.ai_suggested_reply;
+        this.setNotice("Đã điền sẵn câu trả lời gợi ý từ AI — bạn có thể chỉnh lại rồi bấm Gửi.", "info");
+    }
+
+    getIntentLabel(intent) {
+        const m = {
+            purchase_intent: "Hỏi mua / Báo giá",
+            complaint: "Khiếu nại",
+            support: "Hỏi kỹ thuật",
+            praise: "Khen ngợi",
+            spam: "Tin rác / Spam",
+        };
+        return m[intent] || "Hỗ trợ";
+    }
+
+    getIntentBadge(intent) {
+        if (intent === "purchase_intent") return "mkt-badge mkt-badge-ok";
+        if (intent === "complaint") return "mkt-badge mkt-badge-danger";
+        if (intent === "spam") return "mkt-badge mkt-badge-muted";
+        return "mkt-badge mkt-badge-info";
+    }
+
+    getDeliverabilityBadge(score) {
+        const s = Number(score || 0);
+        if (s >= 85) return "mkt-badge mkt-badge-ok";
+        if (s >= 70) return "mkt-badge mkt-badge-info";
+        if (s >= 55) return "mkt-badge mkt-badge-warn";
+        return "mkt-badge mkt-badge-danger";
+    }
+
     async sendTestContent(mode = "email_tab") {
         const addr = (this.state.testAddress || "").trim();
         if (!addr) {

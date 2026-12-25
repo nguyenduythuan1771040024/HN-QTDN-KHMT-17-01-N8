@@ -63,6 +63,9 @@
                             <field name="churn_last_computed" readonly="1" string="Cập nhật lần cuối"/>
                         </group>
                     </group>
+                    <group string="Gợi ý Bán chéo &amp; Nâng cấp (AI Next-Best-Product)">
+                        <field name="ai_upsell_summary" readonly="1" nolabel="1"/>
+                    </group>
                     <notebook>
                         <page string="Đơn Hàng">
                             <field name="order_ids">

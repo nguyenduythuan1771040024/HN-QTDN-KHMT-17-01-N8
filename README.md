@@ -16,7 +16,8 @@
         <img src="https://img.shields.io/badge/Odoo-20.0%20Community-3B6790?style=flat-square" alt="Odoo 20"/>
         <img src="https://img.shields.io/badge/Frontend-OWL%203-2D8A7E?style=flat-square" alt="OWL 3"/>
         <img src="https://img.shields.io/badge/Marketing%20Engine-6%2B2%20Channels%20CQRS-1F6B4E?style=flat-square" alt="6+2 Channels"/>
-        <img src="https://img.shields.io/badge/Tests-20%2F20%20PASS-166547?style=flat-square" alt="20/20 Tests PASS"/>
+        <img src="https://img.shields.io/badge/Tests-30%2F30%20PASS-166547?style=flat-square" alt="30/30 Tests PASS"/>
+        <img src="https://img.shields.io/badge/Hybrid%20AI-12%20ERP%20Capabilities-214E78?style=flat-square" alt="12 Hybrid AI Capabilities"/>
         <img src="https://img.shields.io/badge/Python-3.12-3B6790?style=flat-square" alt="Python 3.12"/>
         <img src="https://img.shields.io/badge/PostgreSQL-16%2B-4B6075?style=flat-square" alt="PostgreSQL 16+"/>
         <img src="https://img.shields.io/badge/OS-Ubuntu%20%2F%20WSL2%20%2F%20Arch-243742?style=flat-square" alt="Linux / WSL2"/>
@@ -34,7 +35,7 @@
 
 **DaiNam Tech ERP** là hệ thống hoạch định nguồn lực doanh nghiệp tổng thể gồm **11 phân hệ tích hợp** xây dựng trên nền tảng **Odoo 20.0 Community (OWL 3)** kết hợp **Cổng Web Khách hàng độc lập (`:3000`)**, trong đó **Unified Marketing Hub (`unified_marketing_hub`)** là **phân hệ chủ lực (flagship)** dẫn dắt toàn bộ hành trình tăng trưởng B2B IT từ thu hút khách hàng đa kênh, tự động hóa chăm sóc đến chốt đơn, quản trị công việc, nhân sự, văn bản và báo cáo điều hành.
 
-### Các trụ cột nâng cấp nổi bật (Đã kiểm định 20/20 bài test tự động)
+### Các trụ cột nâng cấp nổi bật (Đã kiểm định 30/30 bài test tự động)
 
 - **Phân hệ chủ lực — Unified Marketing Hub (Động cơ 6+2 Kênh chịu lỗi & Marketing Pro):**
   - Hỗ trợ **6 kênh chủ lực** (**Email SMTP STARTTLS HTML Card**, **Telegram Bot API**, **Zalo ZNS OpenAPI v2**, **Web Push W3C VAPID + Service Worker**, **In-App Inbox thời gian thực**, **Discord/Slack Webhook**) cùng **+2 kênh mở rộng** (**SMS Brandname GSM-7/UCS-2**, **Dynamic Marketing Card 1200×630 & Social Omnichannel Inbox**).
@@ -49,7 +50,10 @@
   - **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 & NĐ 356/2025/NĐ-CP:** lưu nhật ký đồng ý bất biến `mkt.consent.log`, khử nhận dạng PII an toàn, trang Quyền riêng tư có CSRF & che địa chỉ.
   - **NĐ 91/2020/NĐ-CP:** khung giờ yên lặng `22:00–07:00 Asia/Ho_Chi_Minh` (và giờ riêng của khách), giới hạn tần suất `3 SMS / 3 Email` mỗi 24h, loại trừ DNC, bắt buộc chân trang hủy đăng ký 1 chạm.
   - Vá triệt để bảo mật P0/P1: RBAC chuẩn trên toàn bộ API Marketing, chống Open Redirect / SSRF (`_NoRedirect`), xác thực Webhook HMAC-SHA256 fail-closed, khớp chính xác `access_token` không dùng wildcard SQL `LIKE`, mã hóa mật khẩu khách hàng PBKDF2-SHA256, tách biệt tuyệt đối bí mật kết nối kênh trong file cục bộ `.mkt.env.local` (được `.gitignore` chặn đẩy lên Git).
-- **Trí tuệ nhân tạo có kiểm soát & Truy xuất chính xác:** Hỗ trợ 12 AI Tools (gồm 3 tool Marketing ROI/Funnel/DLQ), phân giải thực thể tiếng Việt chính xác (không nhầm tên trùng, hỗ trợ nút chọn nhanh disambiguation kèm CCCD), DLP che SĐT/Email, Domain Gate, Cache 10 phút, Audit Log bất biến và ép buộc **Human-in-the-loop (`draft`)** cho nội dung Marketing do AI tạo.
+- **Trí tuệ nhân tạo Thực chiến Hybrid 2 tầng (Đợt 4 — 12 Năng lực AI phủ 8 phân hệ, chạy 100% không cần API Key & nâng cấp tự động khi có LLM):**
+  - **Bảo mật AI thế hệ 2 (`ai_governance`):** Chặn **Prompt Injection / Secret Exfiltration (`0đ`)**, kiểm soát **Ngân sách Token theo tháng** (tự hạ cánh về Local Engine khi chạm ngưỡng), DLP che SĐT/Email/CCCD, Audit Log bất biến.
+  - **Marketing AI (`unified_marketing_hub`):** Chấm điểm **Chống Spam & Tuân thủ NĐ 91 (`0–100`)**, **AI Tạo Biến thể B** (1-click, khóa `draft`), **Phân loại Ý định Social Inbox & Gợi ý trả lời 1-click**, **Tạo phân khúc No-Code bằng tiếng Việt tự nhiên**, **Gợi ý Khung giờ Vàng (STO)** & **Z-Test độ tin cậy A/B Testing**.
+  - **CRM, Kho, Công việc, Văn bản & Điều hành:** F4 cảm xúc phản hồi chạy Hybrid Offline + **AI Soạn câu trả lời**, **Gợi ý bán chéo Next-Best-Product**, **Dự báo số ngày hết hàng & Đề xuất nhập kho 90 ngày**, **AI Phân công đa tiêu chí & Cảnh báo sớm nguy cơ trễ hạn (`Delay Risk`)**, **AI Trích xuất tệp PDF (`PyPDF2`) & Tạo công việc xử lý 1-click** trên Văn bản đến, **Vòng lặp tự học F9** tự soạn nháp KB + tự đồng bộ giá/tồn kho SP, **Thẻ Xác nhận Thao tác Quản trị kèm Mật khẩu & Sao lưu tự động** trên Trợ lý AI và **Bản tin Điều hành AI + Radar Bất thường** ngay trên Tổng quan ERP.
 - **Giao diện Human-First Calm Nordic Slate & Dữ liệu chuẩn Việt Nam:** Thiết kế đồng bộ bảng màu dịu mắt (`#F4F7FB`, `#2E5D88`, `#1F7A6C`) và icon SVG sắc nét xuyên suốt Backend Odoo 20 & 5 trang Web Portal; tự động nạp **1.000 nhân viên** chuẩn **CCCD 12 chữ số Bộ Công An** và chuẩn hóa ngày **`dd/MM/yyyy`**.
 
 ---
@@ -207,9 +211,9 @@ Hệ thống chạy hoàn hảo mặc định ở chế độ **Sandbox + In-App
 
 ---
 
-## 7. Kiểm thử tự động (20/20 PASS)
+## 7. Kiểm thử tự động (30/30 PASS)
 
-Chạy toàn bộ **20 bài kiểm thử tự động** của `unified_marketing_hub` (13 test) và `ai_assistant` (7 test):
+Chạy toàn bộ **30 bài kiểm thử tự động** của `unified_marketing_hub` (13 test) và `ai_assistant` (7 test truy xuất/disambiguation + 10 test Đợt 4 AI toàn hệ thống):
 
 ```bash
 venv/bin/python odoo-bin.py -c odoo-wsl.conf -d erp_nhom8 \
@@ -231,7 +235,9 @@ Bao phủ đầy đủ:
   11. Bộ lọc No-Code, 5 Preset B2B IT mới, Phân khúc loại trừ (`exclude_segment_ids`) & Cảnh báo trùng tệp 48h.
   12. Auto-UTM Link Rewriting, A/B Holdout + Chốt bản thắng cuộc & đồng bộ tham số Workflow (`score_delta` / `task_title`).
   13. Pre-Flight bắt biến sai / link rỗng, Nhân bản chiến dịch, 5 Blueprint B2B IT, chuẩn hóa slug UTM + QR PNG thật, Bulk DLQ Retry & Xuất Excel `.xlsx`.
-- **7 bộ kiểm thử `ai_assistant`:** tìm kiếm ranh giới từ tiếng Việt, chống đoán mò khi trùng tên (`An`), phân giải đa thực thể, khớp chính xác CCCD, xếp hạng toàn công ty, Hybrid RAG và che dữ liệu DLP đa lượt.
+- **17 bộ kiểm thử `ai_assistant` (7 truy xuất thực thể + 10 bộ Đợt 4 AI toàn hệ thống):**
+  - 7 test truy xuất tiếng Việt: ranh giới từ, chống đoán mò khi trùng tên (`An`), phân giải đa thực thể, khớp chính xác CCCD, xếp hạng toàn công ty, Hybrid RAG và che dữ liệu DLP đa lượt.
+  - 10 test Đợt 4 AI (`test_wave4_ai_suite.py`): Prompt Injection & Ngân sách Token tháng (AI-01), Biến thể B & Điểm chống Spam NĐ 91 (AI-02), Ý định Social Inbox & Gợi ý trả lời (AI-03), Tiếng Việt → Phân khúc No-Code (AI-04), Giờ vàng STO & Z-Test A/B (AI-05), F4 cảm xúc Offline + Soạn thư phản hồi (AI-06), Upsell Next-Best-Product + Dự báo hết tồn kho & Đồng bộ KB (AI-07), Cảnh báo trễ hạn Task & Phân công đa tiêu chí (AI-08), Đọc PDF `PyPDF2` Văn bản đến + Tạo Task 1-click (AI-09), Vòng lặp tự học F9 + Thẻ Xác nhận Admin có chặn User thường + Bản tin Điều hành AI (AI-10..12).
 
 ---
 

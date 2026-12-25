@@ -7,6 +7,8 @@
             <field name="arch" type="xml">
                 <form>
                     <header>
+                        <button name="action_ai_extract_attachment" string="AI Trích xuất &amp; Tóm tắt tệp" type="object" class="btn-secondary"/>
+                        <button name="action_create_handling_task" string="Tạo công việc xử lý" type="object" class="btn-secondary" invisible="trang_thai == 'luu_tru'"/>
                         <button name="action_dang_xu_ly" string="Tiếp nhận xử lý" type="object" class="btn-primary" invisible="trang_thai != 'moi'"/>
                         <button name="action_hoan_thanh" string="Hoàn thành" type="object" class="btn-primary" invisible="trang_thai != 'dang_xu_ly'"/>
                         <button name="action_luu_tru" string="Lưu trữ" type="object" class="btn-secondary" invisible="trang_thai == 'luu_tru'"/>
@@ -33,6 +35,11 @@
                         </group>
                         <group string="Trích yếu nội dung">
                             <field name="trich_yeu" nolabel="1" placeholder="Tóm tắt nội dung chính của văn bản đến..."/>
+                        </group>
+                        <group string="Phân tích &amp; Đề xuất xử lý (AI)" invisible="not ai_summary and not ai_extract_note">
+                            <field name="ai_suggested_handler_id" readonly="1"/>
+                            <field name="ai_extract_note" readonly="1"/>
+                            <field name="ai_summary" readonly="1"/>
                         </group>
                     </sheet>
                     <chatter/>

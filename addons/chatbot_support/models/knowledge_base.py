@@ -490,3 +490,18 @@ class ChatbotKnowledgeBase(models.Model):
             raise
         except Exception as e:
             raise ValidationError(f"Lỗi khi import PDF: {e}")
+
+    def action_approve_and_activate(self):
+        """[AI-10] Admin duyệt và kích hoạt nhanh bản nháp KB (từ F9 tự học) vào tri thức Chatbot CSKH."""
+        self.write({'active': True})
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Đã duyệt & kích hoạt tri thức KB',
+                'message': f'Đã đưa {len(self)} tài liệu vào kho tri thức hoạt động của Chatbot CSKH.',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }

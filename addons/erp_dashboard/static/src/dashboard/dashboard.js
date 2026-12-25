@@ -14,6 +14,7 @@ export class ExecutiveDashboard extends Component {
         this.state = proxy({
             data: null,
             loading: false,
+            refreshingAi: false,
             lastUpdated: "",
         });
         onMounted(() => this.loadData());
@@ -32,6 +33,19 @@ export class ExecutiveDashboard extends Component {
             });
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    async refreshAiBriefing() {
+        this.state.refreshingAi = true;
+        try {
+            const res = await rpc("/erp_dashboard/refresh_ai_briefing", {});
+            if (res && res.ok && this.state.data) {
+                this.state.data.ai_summary = res.ai_summary;
+            }
+            await this.loadData();
+        } finally {
+            this.state.refreshingAi = false;
         }
     }
 

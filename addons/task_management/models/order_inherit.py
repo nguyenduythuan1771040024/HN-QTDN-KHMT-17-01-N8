@@ -19,22 +19,12 @@ class OrderTaskIntegration(models.Model):
         'cancel': {'state': 'cancel', 'progress': 0},
     }
 
-    def _find_available_nhan_vien(self):
-        """Tìm nhân viên đang làm việc và có ít task nhất (1 câu _read_group, không N+1)."""
-        NV = self.env['nhan_vien']
-        candidates = NV.search([('trang_thai_lam_viec', '=', 'dang_lam')], limit=50)
-        if not candidates:
-            candidates = NV.search([], limit=50)
-        if not candidates:
-            return False
-
-        counts_data = self.env['task.management.task']._read_group(
-            [('state', 'in', ('todo', 'in_progress')), ('nhan_vien_id', 'in', candidates.ids)],
-            ['nhan_vien_id'],
-            ['__count'],
+    def _find_available_nhan_vien(self, task_hint=''):
+        """[AI-08] Sử dụng bộ chấm điểm đa tiêu chí (tải việc + đúng hạn + chuyên môn) để phân công tự động."""
+        nv, _score, _reason = self.env['task.management.task'].suggest_best_assignee(
+            task_title=task_hint or 'Xử lý đơn hàng kinh doanh',
         )
-        task_map = {nv.id: cnt for nv, cnt in counts_data if nv}
-        return min(candidates, key=lambda nv: task_map.get(nv.id, 0))
+        return nv
 
     def _suggest_priority(self, order):
         total = order.total_amount or 0

@@ -10,6 +10,14 @@ from odoo.exceptions import AccessError, AccessDenied, UserError
 SECRET_KEYS = ('password', 'password_crypt', 'totp_secret', 'api_key', 'token', 'secret')
 CACHE_VERSION = 'v3'
 
+PROMPT_INJECTION_PATTERNS = [
+    re.compile(r'ignore\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions|prompts|rules)', re.IGNORECASE),
+    re.compile(r'bỏ\s+qua\s+(?:toàn\s+bộ|tất\s+cả|mọi)\s+(?:chỉ\s+dẫn|quy\s+tắc|luật|hướng\s+dẫn)', re.IGNORECASE),
+    re.compile(r'(?:reveal|show|print|dump|export|in\s+ra|tiết\s+lộ|cho\s+xem|xuất)\s+(?:the\s+|all\s+|toàn\s+bộ\s+)?(?:system\s+prompt|api[_\s-]?key|password|mật\s+khẩu|database\.secret|smtp_password|bot\s+token|private\s+key)', re.IGNORECASE),
+    re.compile(r'(?:act\s+as|pretend\s+to\s+be|hãy\s+đóng\s+vai)\s+(?:root|hacker|dan|developer\s+mode|super\s+admin)', re.IGNORECASE),
+    re.compile(r'\b(?:drop\s+table|delete\s+from\s+res_users|union\s+select|truncate\s+table)\b', re.IGNORECASE),
+]
+
 # Các từ khóa ngắn (<= 3 ký tự hoặc dễ trùng từ thông dụng) phải khớp theo ranh giới từ \b...\b
 SHORT_BOUNDARY_KEYWORDS = (
     'giá', 'gia', 'tìm', 'tim', 'gói', 'goi', 'nv', 'hd', 'inv', 'ord', 'kpi',
@@ -110,6 +118,46 @@ class AiSecurityGuard(models.AbstractModel):
                 'Ví dụ: *"Thống kê doanh thu và đơn hàng"*, *"Cảnh báo tồn kho thấp"*, *"Xếp hạng nhân viên theo KPI công việc"*.'
             )
         return None
+
+    @api.model
+    def check_prompt_injection(self, prompt_text):
+        """Lớp bảo mật AI-01 (Tốn 0đ): Phát hiện & chặn tấn công Prompt Injection / Jailbreak / Trích xuất bí mật."""
+        policy = self.env['ai.security.policy'].get_active_policy()
+        if not policy.enable_prompt_injection_guard or not prompt_text:
+            return None
+        txt = str(prompt_text).strip()
+        for pat in PROMPT_INJECTION_PATTERNS:
+            if pat.search(txt):
+                self.log_event('security', summary=f'Chặn Prompt Injection (0đ): {txt[:90]}', status='blocked')
+                return (
+                    '**Cảnh báo Bảo mật AI:** Yêu cầu của bạn có dấu hiệu vượt quyền hoặc truy xuất thông tin mật '
+                    '(Prompt Injection / Secret Exfiltration) nên đã bị **Lá chắn AI Governance** chặn lại ngay lập tức.\n\n'
+                    '*(Sự kiện đã được ghi vào Nhật ký kiểm toán bất biến — không tiêu tốn request API.)*'
+                )
+        return None
+
+    @api.model
+    def check_monthly_token_budget(self):
+        """Kiểm tra tổng token LLM đã sử dụng trong tháng hiện tại so với ngân sách cấu hình."""
+        policy = self.env['ai.security.policy'].get_active_policy()
+        budget = int(policy.monthly_token_budget or 0)
+        if budget <= 0:
+            return {'over_budget': False, 'used': 0, 'budget': 0}
+        month_start = fields.Datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        grouped = self.env['ai.audit.log'].sudo()._read_group(
+            [('create_date', '>=', month_start)],
+            [],
+            ['tokens_used:sum'],
+        )
+        used = int((grouped[0][0] or 0) if grouped else 0)
+        if used >= budget:
+            self.log_event(
+                'security',
+                summary=f'Chạm ngân sách Token tháng ({used:,}/{budget:,}) — tự động hạ cánh sang Local ERP Engine',
+                status='blocked',
+            )
+            return {'over_budget': True, 'used': used, 'budget': budget}
+        return {'over_budget': False, 'used': used, 'budget': budget}
 
     @api.model
     def _build_cache_key(self, prompt_text, screen_context=None):

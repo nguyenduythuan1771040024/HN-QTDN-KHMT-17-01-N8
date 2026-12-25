@@ -4,6 +4,7 @@ import uuid
 from odoo import models, fields, api
 from odoo.exceptions import UserError
 from ..services.content_validator import preflight_social_post
+from ..services.ai_marketing import classify_social_interaction
 
 NEGATIVE_VN_KEYWORDS = (
     'lỗi', 'chậm', 'tệ', 'lừa đảo', 'hoàn tiền', 'hủy hợp đồng',
@@ -151,6 +152,14 @@ class MktSocialInteraction(models.Model):
         ('neutral', 'Trung lập'),
         ('negative', 'Tiêu cực / Khiếu nại'),
     ], string='Cảm xúc', default='neutral')
+    ai_intent = fields.Selection([
+        ('purchase_intent', 'Hỏi mua / Báo giá'),
+        ('complaint', 'Khiếu nại / Phản ánh lỗi'),
+        ('support', 'Hỏi kỹ thuật / Hỗ trợ'),
+        ('praise', 'Khen ngợi / Hài lòng'),
+        ('spam', 'Tin rác / Spam'),
+    ], string='Ý định khách hàng (AI)', default='support')
+    ai_suggested_reply = fields.Text(string='Gợi ý câu trả lời (AI)')
 
     state = fields.Selection([
         ('new', 'Mới tiếp nhận'),
@@ -172,10 +181,21 @@ class MktSocialInteraction(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('sentiment', 'neutral') == 'neutral' and vals.get('content'):
-                low = (vals['content'] or '').lower()
-                if any(kw in low for kw in NEGATIVE_VN_KEYWORDS):
-                    vals['sentiment'] = 'negative'
+            if vals.get('content'):
+                cls = classify_social_interaction(self.env, vals.get('content'), author_name=vals.get('author_name', ''))
+                if not vals.get('ai_intent'):
+                    vals['ai_intent'] = cls['intent']
+                if not vals.get('ai_suggested_reply') and cls['suggested_reply']:
+                    vals['ai_suggested_reply'] = cls['suggested_reply']
+                if vals.get('sentiment', 'neutral') == 'neutral':
+                    if cls['sentiment'] == 'negative':
+                        vals['sentiment'] = 'negative'
+                    else:
+                        low = (vals['content'] or '').lower()
+                        if any(kw in low for kw in NEGATIVE_VN_KEYWORDS):
+                            vals['sentiment'] = 'negative'
+                        elif cls['sentiment'] == 'positive':
+                            vals['sentiment'] = 'positive'
         records = super().create(vals_list)
         if not self.env.context.get('install_mode'):
             Participant = self.env['mkt.participant'].sudo()

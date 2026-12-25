@@ -10,6 +10,7 @@
                 <field name="nhan_vien_id"/>
                 <filter string="Chưa hoàn thành" name="not_done" domain="[('state', '!=', 'done')]"/>
                 <filter string="Quá hạn" name="overdue" domain="[('is_overdue', '=', True)]"/>
+                <filter string="Nguy cơ trễ hạn cao (AI)" name="high_delay_risk" domain="[('delay_risk_label', '=', 'high')]"/>
                 <separator/>
                 <filter string="Ưu tiên cao" name="high_priority" domain="[('priority', 'in', ('2','3'))]"/>
                 <group>
@@ -83,6 +84,10 @@
                 <field name="estimated_hours" optional="hide"/>
                 <field name="actual_hours" optional="hide"/>
                 <field name="progress" widget="progressbar" optional="show"/>
+                <field name="delay_risk_label" widget="badge" optional="show"
+                       decoration-danger="delay_risk_label == 'high'"
+                       decoration-warning="delay_risk_label == 'medium'"
+                       decoration-success="delay_risk_label == 'low'"/>
                 <field name="priority" widget="priority" optional="show"/>
                 <field name="is_overdue" column_invisible="1"/>
                 <field name="state" widget="badge"
@@ -99,6 +104,7 @@
         <field name="arch" type="xml">
             <form>
                 <header>
+                    <button name="action_ai_suggest_assignee" string="AI Gợi ý người thực hiện" type="object" class="btn-secondary" invisible="state in ('done', 'cancel')"/>
                     <button name="action_in_progress" string="Bắt đầu thực hiện" type="object"
                             class="oe_highlight" invisible="state != 'todo'"/>
                     <button name="action_done" string="Hoàn thành" type="object"
@@ -129,6 +135,11 @@
                             <field name="estimated_hours"/>
                             <field name="actual_hours"/>
                             <field name="progress" widget="percentpie"/>
+                            <field name="delay_risk_label" widget="badge" readonly="1"
+                                   decoration-danger="delay_risk_label == 'high'"
+                                   decoration-warning="delay_risk_label == 'medium'"
+                                   decoration-success="delay_risk_label == 'low'"/>
+                            <field name="delay_risk_reason" readonly="1"/>
                         </group>
                     </group>
                     <notebook>

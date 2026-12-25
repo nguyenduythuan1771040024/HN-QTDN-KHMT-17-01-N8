@@ -112,6 +112,64 @@ class ErpDashboardController(http.Controller):
                     'model': latest_sum.model_used or 'local-erp-engine',
                 }
 
+        # [AI-12] Phát hiện Bất thường toàn hệ thống (Anomalies) cho Ban Giám đốc
+        anomalies = []
+        overdue_inv = Invoice.search_count([('state', '=', 'overdue')])
+        if overdue_inv > 0:
+            anomalies.append({
+                'severity': 'danger',
+                'title': f'{overdue_inv} hóa đơn quá hạn thanh toán',
+                'detail': f'Tổng công nợ chưa thu: {unpaid_revenue:,.0f} ₫',
+                'model': 'khach_hang.invoice',
+                'label': 'Hóa Đơn & Công Nợ',
+            })
+        if churn_high > 0:
+            anomalies.append({
+                'severity': 'warn',
+                'title': f'{churn_high} khách hàng nguy cơ rời bỏ cao/trung bình',
+                'detail': 'Nên kích hoạt chiến dịch Win-back trên Marketing Hub.',
+                'model': 'khach_hang.customer',
+                'label': 'Khách Hàng CRM',
+            })
+        task_delay_high = 0
+        if 'task.management.task' in env:
+            task_delay_high = env['task.management.task'].search_count([
+                ('state', 'in', ('todo', 'in_progress')),
+                ('delay_risk_label', '=', 'high'),
+            ])
+            if task_delay_high > 0:
+                anomalies.append({
+                    'severity': 'danger',
+                    'title': f'{task_delay_high} công việc nguy cơ trễ hạn cao (AI)',
+                    'detail': f'Trong đó {task_overdue} công việc đã quá hạn.',
+                    'model': 'task.management.task',
+                    'label': 'Quản Lý Công Việc',
+                })
+        if low_stock_count > 0:
+            anomalies.append({
+                'severity': 'warn',
+                'title': f'{low_stock_count} sản phẩm tồn kho thấp / sắp hết hàng',
+                'detail': 'Xem cột Đề xuất nhập bổ sung (AI) trong danh sách Sản phẩm.',
+                'model': 'khach_hang.product',
+                'label': 'Sản Phẩm & Kho',
+            })
+        if has_marketing_hub and (mkt_dlq_open > 0 or mkt_unhealthy_channels > 0):
+            anomalies.append({
+                'severity': 'danger' if mkt_dlq_open > 0 else 'warn',
+                'title': f'Marketing: {mkt_dlq_open} tin lỗi DLQ · {mkt_unhealthy_channels} kênh cần kiểm tra',
+                'detail': 'Mở Trung tâm Marketing để khôi phục cầu dao hoặc thử lại hàng loạt.',
+                'model': 'mkt.dlq',
+                'label': 'Tin gửi lỗi Marketing',
+            })
+        if ai_backups == 0:
+            anomalies.append({
+                'severity': 'info',
+                'title': 'Chưa có bản ghi Sao lưu AI Governance nào',
+                'detail': 'Hệ thống sẽ tự động tạo Snapshot mỗi khi Admin sửa/xóa dữ liệu qua AI.',
+                'model': 'ai.audit.backup',
+                'label': 'Bản sao lưu AI',
+            })
+
         return {
             'user_name': env.user.name,
             'has_marketing_hub': has_marketing_hub,
@@ -153,4 +211,31 @@ class ErpDashboardController(http.Controller):
             'mkt_pending_approval': mkt_pending_approval,
             'mkt_unhealthy_channels': mkt_unhealthy_channels,
             'ai_summary': ai_summary,
+            'anomalies': anomalies,
+            'task_delay_high': task_delay_high,
+        }
+
+    @http.route('/erp_dashboard/refresh_ai_briefing', type='jsonrpc', auth='user')
+    def refresh_ai_briefing(self):
+        """[AI-12] Sinh mới / cập nhật ngay Bản tin Điều hành AI hằng ngày ngay trên Dashboard."""
+        env = request.env
+        if 'chatbot.ai.summary' not in env:
+            return {'ok': False, 'error': 'Phân hệ tổng hợp AI chưa được cài đặt.'}
+        Summary = env['chatbot.ai.summary'].sudo()
+        from datetime import date as _date
+        today = _date.today()
+        # Xóa bản tóm tắt cũ trong ngày hôm nay để sinh bản mới nhất có số liệu tức thời
+        Summary.search([('summary_date', '=', today)]).unlink()
+        Summary._cron_generate_daily_summary()
+        latest = Summary.search([], order='summary_date desc, id desc', limit=1)
+        if not latest:
+            return {'ok': False, 'error': 'Không thể tạo bản tin điều hành.'}
+        return {
+            'ok': True,
+            'ai_summary': {
+                'id': latest.id,
+                'date': latest.summary_date.strftime('%d/%m/%Y') if latest.summary_date else '',
+                'text': (latest.summary_text or '')[:680],
+                'model': latest.model_used or 'local-erp-engine',
+            },
         }

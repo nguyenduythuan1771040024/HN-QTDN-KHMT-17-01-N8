@@ -104,15 +104,19 @@
                     <div class="mkt-card-head">
                         <div>
                             <h3 class="mkt-card-title"><t t-esc="this.state.selectedContent.name"/></h3>
-                            <p class="mkt-card-sub">
+                            <p class="mkt-card-sub" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                                 <span t-if="this.state.selectedContent.channel_type === 'email'">
-                                    Dung lượng HTML: <strong><t t-esc="this.state.selectedContent.html_size_kb"/> KB</strong> (Ngưỡng Gmail cắt thư: 102 KB)
+                                    Dung lượng HTML: <strong><t t-esc="this.state.selectedContent.html_size_kb"/> KB</strong> (Ngưỡng Gmail: 102 KB)
                                 </span>
                                 <span t-else="">Kênh: <strong><t t-esc="this.state.selectedContent.channel_type.toUpperCase()"/></strong></span>
+                                <span t-att-class="this.getDeliverabilityBadge(this.state.selectedContent.deliverability_score)">
+                                    Điểm chống Spam &amp; NĐ 91: <t t-esc="this.state.selectedContent.deliverability_score"/>/100 (Hạng <t t-esc="this.state.selectedContent.deliverability_grade"/>)
+                                </span>
                             </p>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
                             <button class="mkt-btn-outline" t-on-click="() => this.runAiGenerate()">AI Soạn nháp</button>
+                            <button class="mkt-btn-outline" t-on-click="() => this.generateVariantB()">AI Tạo Biến thể B</button>
                             <button class="mkt-btn-primary" t-on-click="() => this.saveContent()">Lưu nội dung</button>
                             <button t-if="this.state.selectedContent.state !== 'approved'" class="mkt-btn-teal" t-on-click="() => this.approveContent()">Phê duyệt phát hành</button>
                         </div>
@@ -385,13 +389,20 @@
 
                     <t t-foreach="this.getFilteredInbox()" t-as="i" t-key="i.id">
                         <div class="mkt-list-item">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                                 <strong><t t-esc="i.author_name"/> <span style="font-weight:400;color:#5c7084;">(<t t-esc="i.channel"/>)</span></strong>
-                                <span t-att-class="i.sentiment === 'negative' ? 'mkt-badge mkt-badge-danger' : (i.sentiment === 'positive' ? 'mkt-badge mkt-badge-ok' : 'mkt-badge mkt-badge-muted')">
-                                    <t t-esc="this.getSentimentLabel(i.sentiment)"/>
-                                </span>
+                                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                    <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
+                                    <span t-att-class="i.sentiment === 'negative' ? 'mkt-badge mkt-badge-danger' : (i.sentiment === 'positive' ? 'mkt-badge mkt-badge-ok' : 'mkt-badge mkt-badge-muted')">
+                                        <t t-esc="this.getSentimentLabel(i.sentiment)"/>
+                                    </span>
+                                </div>
                             </div>
                             <div style="font-size:13px;margin:7px 0;color:#162433;"><t t-esc="i.content"/></div>
+                            <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" style="font-size:12px;padding:7px 10px;background:#f4faf7;border:1px solid #cce6d8;border-radius:8px;margin-bottom:7px;color:#16543d;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                <span><strong>Gợi ý trả lời AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
+                                <button class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý AI</button>
+                            </div>
                             <div t-if="i.reply_text" style="font-size:12.5px;padding:7px 10px;background:#edf5fc;border-radius:8px;margin-bottom:7px;color:#214e78;">
                                 <strong>Đã phản hồi:</strong> <t t-esc="i.reply_text"/>
                             </div>

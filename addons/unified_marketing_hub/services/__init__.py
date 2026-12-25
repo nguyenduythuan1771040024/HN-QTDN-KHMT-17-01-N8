@@ -5,3 +5,4 @@ from . import compliance_guard
 from . import tracker
 from . import channel_templates
 from . import dispatcher
+from . import ai_marketing

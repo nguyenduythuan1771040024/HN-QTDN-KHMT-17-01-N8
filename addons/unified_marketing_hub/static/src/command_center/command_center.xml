@@ -380,6 +380,9 @@
                                         <div style="font-size:12px;color:#4b5f73;margin-top:3px;">Gửi: <b><t t-esc="ab.B.sent"/></b> • Mở: <b><t t-esc="ab.B.open_rate"/>%</b> • Click: <b><t t-esc="ab.B.click_rate"/>%</b></div>
                                     </div>
                                 </div>
+                                <div t-if="ab.ab_verdict" style="font-size:12px;color:#2c4359;background:#edf5fc;border:1px solid #cfe1f2;border-radius:8px;padding:7px 10px;margin-bottom:10px;">
+                                    <strong>Phân tích Z-Test (<t t-esc="ab.ab_confidence_pct"/>%):</strong> <t t-esc="ab.ab_verdict"/>
+                                </div>
                                 <div t-if="ab.state === 'running'" style="display:flex;gap:8px;">
                                     <button class="mkt-btn-outline mkt-btn-xs" style="flex:1;" t-att-disabled="this.state.pickingWinnerId === ab.campaign_id" t-on-click="() => this.pickAbWinner(ab.campaign_id, 'A')">Chốt Bản A &amp; Gửi Holdout</button>
                                     <button class="mkt-btn-teal mkt-btn-xs" style="flex:1;" t-att-disabled="this.state.pickingWinnerId === ab.campaign_id" t-on-click="() => this.pickAbWinner(ab.campaign_id, 'B')">Chốt Bản B &amp; Gửi Holdout</button>
@@ -712,6 +715,14 @@
                                         </t>
                                     </tbody>
                                 </table>
+                            </div>
+
+                            <div t-if="this.state.preflightReport.ai_insights" style="padding:12px 14px;background:#f4faf7;border:1px solid #c2e3d4;border-radius:11px;font-size:12.5px;color:#15523b;">
+                                <strong>Gợi ý tối ưu từ AI Marketing (Giờ vàng &amp; Chẩn đoán ROI):</strong>
+                                <div style="margin-top:5px;">• <t t-esc="this.state.preflightReport.ai_insights.sto_note"/></div>
+                                <t t-foreach="this.state.preflightReport.ai_insights.diagnostics || []" t-as="dg" t-key="dg_index">
+                                    <div style="margin-top:3px;">• <t t-esc="dg"/></div>
+                                </t>
                             </div>
 
                             <button class="mkt-btn-primary" style="width:100%;"

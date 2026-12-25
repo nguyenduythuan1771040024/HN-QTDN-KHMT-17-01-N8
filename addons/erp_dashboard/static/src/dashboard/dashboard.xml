@@ -366,19 +366,44 @@
 
                     <!-- Right Column: AI Summary + Tasks + Low Stock -->
                     <div class="erp-side-stack">
-                        <!-- Daily AI Executive Brief (F10) -->
-                        <div t-if="this.state.data.ai_summary" class="erp-card">
+                        <!-- Daily AI Executive Brief & Anomaly Radar (AI-12) -->
+                        <div class="erp-card">
                             <div class="erp-card-head" style="margin-bottom:10px;">
                                 <div>
-                                    <h3 class="erp-card-title">Bản tin Điều hành hằng ngày</h3>
-                                    <p class="erp-card-sub">Tổng hợp tự động ngày <t t-esc="this.state.data.ai_summary.date"/></p>
+                                    <h3 class="erp-card-title">Bản tin Điều hành AI &amp; Cảnh báo</h3>
+                                    <p class="erp-card-sub" t-if="this.state.data.ai_summary">
+                                        Tổng hợp tự động ngày <t t-esc="this.state.data.ai_summary.date"/>
+                                    </p>
+                                    <p class="erp-card-sub" t-else="">Phân tích bất thường toàn hệ thống ERP</p>
                                 </div>
-                                <button class="erp-link-btn" t-on-click="() => this.openList('chatbot.ai.summary', 'Tổng hợp Điều hành AI')">
-                                    <span>Chi tiết</span>
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-                                </button>
+                                <div style="display:flex;gap:8px;align-items:center;">
+                                    <button class="erp-link-btn" t-att-disabled="this.state.refreshingAi" t-on-click="() => this.refreshAiBriefing()">
+                                        <span t-if="this.state.refreshingAi">Đang phân tích...</span>
+                                        <span t-else="">Phân tích lại ngay</span>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="erp-ai-brief"><t t-esc="this.state.data.ai_summary.text"/></div>
+                            <div t-if="this.state.data.ai_summary" class="erp-ai-brief" style="margin-bottom:10px;">
+                                <t t-esc="this.state.data.ai_summary.text"/>
+                            </div>
+                            <div t-if="this.state.data.anomalies and this.state.data.anomalies.length" style="display:flex;flex-direction:column;gap:7px;">
+                                <div style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.03em;">
+                                    Cảnh báo bất thường cần chú ý (<t t-esc="this.state.data.anomalies.length"/>)
+                                </div>
+                                <t t-foreach="this.state.data.anomalies" t-as="an" t-key="an_index">
+                                    <div class="erp-task-item"
+                                         t-on-click="() => this.openList(an.model, an.label)"
+                                         style="padding:8px 10px;">
+                                        <div class="erp-task-top">
+                                            <span class="erp-task-name" style="font-size:12.5px;"><t t-esc="an.title"/></span>
+                                            <span t-attf-class="erp-pill {{ an.severity === 'danger' ? 'erp-pill-danger' : (an.severity === 'warn' ? 'erp-pill-warn' : 'erp-pill-info') }}">
+                                                <t t-esc="an.severity === 'danger' ? 'Khẩn' : (an.severity === 'warn' ? 'Cảnh báo' : 'Lưu ý')"/>
+                                            </span>
+                                        </div>
+                                        <div style="font-size:11.5px;color:#64748b;margin-top:2px;"><t t-esc="an.detail"/></div>
+                                    </div>
+                                </t>
+                            </div>
                         </div>
 
                         <!-- Urgent Tasks -->

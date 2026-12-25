@@ -113,18 +113,65 @@ class ChatbotConversation(models.Model):
             ], limit=1)
 
             if not existing_draft:
+                # [AI-10] Vòng lặp tự học F9 Full-Loop: tự tra cứu SP & KB gần nhất (và LLM nếu có) để soạn sẵn câu trả lời nháp
+                suggested_parts = []
+                if 'khach_hang.product' in self.env:
+                    prods = self.env['khach_hang.product'].sudo().search([], limit=30)
+                    q_low = (question_text or '').lower()
+                    matched_p = [p for p in prods if p.name and any(w in p.name.lower() for w in q_low.split() if len(w) >= 3)]
+                    for p in matched_p[:2]:
+                        suggested_parts.append(
+                            f'• {p.name}: Giá {(p.price or 0):,.0f} VNĐ — Tồn kho: {p.stock_quantity} — {(p.description or "")[:160]}'
+                        )
+                try:
+                    rel_docs = KB.sudo().search_relevant_docs(question_text, top_k=2)
+                    for rd in rel_docs:
+                        suggested_parts.append(f'• Tham chiếu [{rd.name}]: {(rd.content_plain or rd.content or "")[:200]}')
+                except Exception:
+                    pass
+
+                draft_answer = ''
+                if 'ai.llm.service' in self.env and 'ai.security.guard' in self.env:
+                    try:
+                        guard = self.env['ai.security.guard']
+                        llm = self.env['ai.llm.service']
+                        cfg = llm.get_config()
+                        if cfg.get('api_key') and not guard.check_monthly_token_budget().get('over_budget'):
+                            safe_q = guard.mask_free_text_pii(question_text[:300])
+                            ref_ctx = '\n'.join(suggested_parts)[:800]
+                            res = llm._call_api(cfg, [
+                                {'role': 'system', 'content': 'Bạn là chuyên viên quản trị tri thức CSKH DaiNam Tech ERP. Hãy soạn 1 câu trả lời chuẩn, ngắn gọn tiếng Việt cho tài liệu Knowledge Base.'},
+                                {'role': 'user', 'content': f'Câu hỏi khách: "{safe_q}"\nDữ liệu tham khảo hệ thống:\n{ref_ctx}'},
+                            ])
+                            draft_answer = (res['choices'][0]['message'].get('content') or '').strip()
+                    except Exception:
+                        draft_answer = ''
+
+                if not draft_answer:
+                    if suggested_parts:
+                        draft_answer = (
+                            'Đề xuất câu trả lời chuẩn (AI tổng hợp từ dữ liệu ERP — Admin rà soát trước khi kích hoạt):\n'
+                            + '\n'.join(suggested_parts)
+                        )
+                    else:
+                        draft_answer = (
+                            f'Đề xuất khung trả lời cho câu hỏi "{question_text[:120]}":\n'
+                            'Kính chào Quý khách, DaiNam Tech xin phản hồi thông tin chính thức như sau: '
+                            '[Admin điền chi tiết chính sách / bảng giá cụ thể và bấm Duyệt & Kích hoạt KB].'
+                        )
+
                 KB.create({
                     'name': f'[F9 Draft] {question_text[:80]}',
                     'content': (
-                        f'Câu hỏi của khách: {question_text}\n\n'
-                        f'Câu trả lời của bot (bị đánh giá thấp): {msg.content}\n\n'
-                        f'[Yêu cầu admin bổ sung câu trả lời chính xác cho câu hỏi trên]'
+                        f'<p><b>Câu hỏi của khách:</b> {question_text}</p>'
+                        f'<p><b>Câu trả lời cũ (bị đánh giá thấp):</b> {msg.content}</p>'
+                        f'<hr/><p><b>Đề xuất câu trả lời mới (AI F9 Draft):</b></p><p>{draft_answer.replace(chr(10), "<br/>")}</p>'
                     ),
                     'keywords': question_text[:200],
-                    'active': False,   # Draft — cần admin kích hoạt
-                    'priority': '2',   # Cao (selection '0'-'3')
+                    'active': False,   # Draft — cần admin duyệt & kích hoạt 1-click
+                    'priority': '2',
                 })
-                _logger.info(f"[F9] Tạo KB draft từ câu trả lời xấu #{msg.id}")
+                _logger.info(f"[F9] Tạo KB draft kèm đề xuất trả lời từ câu hỏi #{msg.id}")
 
             # Đánh dấu đã xử lý
             msg.flagged_for_review = True

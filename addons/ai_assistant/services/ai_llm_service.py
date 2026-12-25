@@ -174,10 +174,112 @@ class AiLlmService(models.AbstractModel):
                 return None
         return None
 
+    def _check_admin_action_proposal(self, prompt_text):
+        """
+        [AI-11] Nhận diện yêu cầu cập nhật bản ghi có kiểm soát (VD: cập nhật ngưỡng tồn kho SP #id,
+        cập nhật tiến độ / hoàn thành công việc #id). KHÔNG tự ghi dữ liệu — trả về Thẻ Xác Nhận
+        để Admin nhập mật khẩu và tự động tạo Backup qua `/ai_assistant/admin_execute`.
+        """
+        raw = (prompt_text or '').strip()
+        if not raw:
+            return None
+        low = raw.lower()
+        low_ascii = strip_accents(low)
+        is_write_intent = any(k in low_ascii for k in (
+            'cap nhat tien do', 'hoan thanh cong viec', 'danh dau hoan thanh',
+            'cap nhat nguong ton kho', 'doi nguong canh bao', 'cap nhat ton kho toi thieu',
+            'sua nguong ton kho', 'cap nhat task', 'sua tien do task',
+        ))
+        if not is_write_intent:
+            return None
+
+        if not self.env.user.has_group('base.group_system'):
+            self.env['ai.security.guard'].log_event(
+                'security',
+                summary=f'[AI-11] User thường yêu cầu thao tác ghi qua AI: {raw[:90]}',
+                status='blocked',
+            )
+            return {
+                'reply': '**TỪ CHỐI QUYỀN GHI:** Chỉ **Quản trị viên (Admin)** mới được phép đề xuất và xác nhận chỉnh sửa dữ liệu ERP qua Trợ lý AI.',
+                'payload': {},
+            }
+
+        # Case A: Cập nhật tiến độ / đánh dấu hoàn thành Công việc (#ID)
+        m_id = re.search(r'(?:#|id\s*[:=]?\s*|cong viec\s+|task\s+)(\d+)', low_ascii)
+        if any(k in low_ascii for k in ('cong viec', 'task', 'tien do')) and 'task.management.task' in self.env:
+            Task = self.env['task.management.task'].sudo()
+            rec = Task.browse(int(m_id.group(1))) if m_id else Task.search([('state', 'in', ('todo', 'in_progress'))], order='id desc', limit=1)
+            if not rec.exists():
+                return {'reply': 'Không tìm thấy công việc phù hợp để cập nhật.', 'payload': {}}
+            if 'hoan thanh' in low_ascii:
+                new_vals = {'state': 'done', 'progress': 100}
+                changes = [
+                    {'field': 'state', 'label': 'Trạng thái', 'old_val': rec.state, 'new_val': 'done'},
+                    {'field': 'progress', 'label': 'Tiến độ (%)', 'old_val': f'{rec.progress}%', 'new_val': '100%'},
+                ]
+            else:
+                m_pct = re.search(r'(?:thanh|len|=|:|\s)(\d{1,3})\s*%?', low_ascii[m_id.end():] if m_id else low_ascii)
+                pct = max(0, min(100, int(m_pct.group(1)))) if m_pct else 80
+                new_state = 'done' if pct >= 100 else 'in_progress'
+                new_vals = {'progress': pct, 'state': new_state}
+                changes = [
+                    {'field': 'progress', 'label': 'Tiến độ (%)', 'old_val': f'{rec.progress}%', 'new_val': f'{pct}%'},
+                    {'field': 'state', 'label': 'Trạng thái', 'old_val': rec.state, 'new_val': new_state},
+                ]
+            return {
+                'reply': f'Tôi đã chuẩn bị **Thẻ Xác Nhận Thao Tác Admin** cho công việc **{rec.name}** (#{rec.id}). Vui lòng kiểm tra thay đổi và nhập mật khẩu Admin để thực thi kèm sao lưu tự động.',
+                'payload': {
+                    'admin_action': {
+                        'operation': 'write',
+                        'model_name': 'task.management.task',
+                        'model_label': 'Quản lý Công việc',
+                        'record_ids': [rec.id],
+                        'record_name': f'#{rec.id} — {rec.name}',
+                        'vals': new_vals,
+                        'changes': changes,
+                        'reason': f'Admin cập nhật qua Trợ lý AI: {raw[:120]}',
+                    },
+                },
+            }
+
+        # Case B: Cập nhật ngưỡng cảnh báo tồn kho sản phẩm (#ID)
+        if any(k in low_ascii for k in ('ton kho', 'nguong')) and 'khach_hang.product' in self.env:
+            Product = self.env['khach_hang.product'].sudo()
+            m_pid = re.search(r'(?:#|san pham\s+|sp\s+)(\d+)', low_ascii)
+            rec = Product.browse(int(m_pid.group(1))) if m_pid else Product.search([], order='stock_quantity asc', limit=1)
+            if not rec.exists():
+                return {'reply': 'Không tìm thấy sản phẩm phù hợp để cập nhật ngưỡng tồn kho.', 'payload': {}}
+            tail = low_ascii[m_pid.end():] if m_pid else low_ascii
+            m_val = re.search(r'(?:len|thanh|=|:)\s*(\d+)', tail)
+            new_thresh = max(1, int(m_val.group(1))) if m_val else max(15, (rec.stock_alert_threshold or 10) + 5)
+            return {
+                'reply': f'Tôi đã chuẩn bị **Thẻ Xác Nhận Thao Tác Admin** cho sản phẩm **{rec.name}** (#{rec.id}). Nhập mật khẩu Admin bên dưới để áp dụng kèm bản sao lưu tự động.',
+                'payload': {
+                    'admin_action': {
+                        'operation': 'write',
+                        'model_name': 'khach_hang.product',
+                        'model_label': 'Sản phẩm & Kho',
+                        'record_ids': [rec.id],
+                        'record_name': f'#{rec.id} — {rec.name}',
+                        'vals': {'stock_alert_threshold': new_thresh},
+                        'changes': [
+                            {'field': 'stock_alert_threshold', 'label': 'Ngưỡng cảnh báo tồn kho', 'old_val': str(rec.stock_alert_threshold), 'new_val': str(new_thresh)},
+                        ],
+                        'reason': f'Admin cập nhật ngưỡng tồn kho qua AI: {raw[:120]}',
+                    },
+                },
+            }
+        return None
+
     @api.model
     def chat(self, session, prompt_text, image_b64=None, image_filename=None, screen_context=None):
         guard = self.env['ai.security.guard']
         guard.check_kill_switch_and_rate_limit()
+
+        # Lớp 0.5 [AI-01]: Chặn tấn công Prompt Injection / Trích xuất bí mật tại chỗ (0đ)
+        inj_blocked = guard.check_prompt_injection(prompt_text)
+        if inj_blocked:
+            return {'reply': inj_blocked, 'payload': {}}
 
         # Kiểm tra hội thoại nhiều lượt (Multi-turn Disambiguation): nếu lượt trước bot đang hỏi làm rõ
         pending_dis = None if image_b64 else self._get_pending_disambiguation(session)
@@ -201,6 +303,12 @@ class AiLlmService(models.AbstractModel):
         )
         if blocked_reply:
             return {'reply': blocked_reply, 'payload': {}}
+
+        # Lớp 1.2 [AI-11]: Đề xuất Thẻ Xác nhận Thao tác Admin an toàn (không tự ghi)
+        if not image_b64:
+            admin_prop = self._check_admin_action_proposal(effective_prompt)
+            if admin_prop:
+                return admin_prop
 
         # Lớp 1.5: Chốt chặn Anti-Ambiguity (chống trả lời bừa khi tên chung chung/trùng nhiều người hoặc trùng chéo KH)
         analysis, resolved, disambig_response = (None, None, None)
@@ -226,10 +334,16 @@ class AiLlmService(models.AbstractModel):
             img_ext = guard.validate_image_magic_bytes(image_b64, image_filename or '')
 
         cfg = self.get_config()
-        if not cfg.get('api_key'):
+        budget_info = guard.check_monthly_token_budget()
+        if not cfg.get('api_key') or budget_info.get('over_budget'):
             if image_b64:
-                raise UserError('Tính năng OCR ảnh cần cấu hình API Key LLM hỗ trợ Vision (Cài đặt → Trợ lý AI & OCR).')
-            res = self._local_erp_fallback(effective_prompt, 'Chưa cấu hình API Key ngoài', analysis=analysis, resolved=resolved)
+                raise UserError('Tính năng OCR ảnh cần cấu hình API Key LLM hỗ trợ Vision (Cài đặt → Trợ lý AI & OCR) và còn ngân sách Token tháng.')
+            fallback_reason = (
+                f'Đã đạt ngân sách Token tháng ({budget_info.get("used", 0):,}/{budget_info.get("budget", 0):,})'
+                if budget_info.get('over_budget')
+                else 'Chưa cấu hình API Key ngoài'
+            )
+            res = self._local_erp_fallback(effective_prompt, fallback_reason, analysis=analysis, resolved=resolved)
             guard.log_event('tool', summary=f'[Local ORM] {effective_prompt[:100]}', tokens_used=0)
             return res
 

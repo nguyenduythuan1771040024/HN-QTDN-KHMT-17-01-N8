@@ -27,6 +27,10 @@
         <field name="model">khach_hang.feedback</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_ai_draft_reply" string="AI Soạn câu trả lời" type="object" class="btn-primary"/>
+                    <button name="action_reanalyze_sentiment" string="Phân tích cảm xúc AI" type="object" class="btn-secondary"/>
+                </header>
                 <sheet>
                     <group string="Thông tin phản hồi">
                         <field name="customer_id"/>

@@ -131,6 +131,10 @@
                         <t t-if="msg.payload and msg.payload.ocr_record">
                             <OcrPreviewCard record="msg.payload.ocr_record"/>
                         </t>
+
+                        <t t-if="msg.payload and msg.payload.admin_action">
+                            <AdminActionCard action="msg.payload.admin_action"/>
+                        </t>
                     </div>
                 </t>
 
@@ -167,6 +171,48 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </t>
+
+    <t t-name="ai_assistant.AdminActionCard">
+        <div style="margin-top:10px;padding:13px 15px;background:#f8fbfe;border:1px solid #c7d9ea;border-radius:12px;font-size:13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                <strong style="color:#1c466e;">Thẻ Xác Nhận Thao Tác Quản Trị (Tự động Sao lưu)</strong>
+                <span class="badge text-bg-info"><t t-esc="this.props.action.model_label"/></span>
+            </div>
+            <div style="font-size:12.5px;color:#334155;margin-bottom:8px;">
+                Bản ghi: <strong><t t-esc="this.props.action.record_name"/></strong>
+            </div>
+            <table class="table table-sm mb-2" style="font-size:12px;background:#ffffff;">
+                <thead>
+                    <tr>
+                        <th>Trường dữ liệu</th>
+                        <th>Giá trị cũ</th>
+                        <th>Giá trị mới</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="this.props.action.changes || []" t-as="ch" t-key="ch.field">
+                        <tr>
+                            <td><t t-esc="ch.label"/></td>
+                            <td class="text-muted"><t t-esc="ch.old_val"/></td>
+                            <td class="fw-semibold text-success"><t t-esc="ch.new_val"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+            <div t-if="!this.state.done" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input type="password" class="form-control form-control-sm" style="flex:1;min-width:170px;"
+                       placeholder="Nhập mật khẩu Admin xác nhận..."
+                       t-att-value="this.state.password"
+                       t-on-input="(ev) => (this.state.password = ev.target.value)"/>
+                <button type="button" class="btn btn-sm btn-primary" t-att-disabled="this.state.running" t-on-click="() => this.confirmExecute()">
+                    <span t-if="this.state.running">Đang sao lưu &amp; lưu...</span>
+                    <span t-else="">Xác nhận &amp; Sao lưu</span>
+                </button>
+            </div>
+            <div t-if="this.state.error" class="text-danger small mt-2" t-esc="this.state.error"/>
+            <div t-if="this.state.done" class="alert alert-success py-1 px-2 small mt-2 mb-0" t-esc="this.state.resultMsg"/>
         </div>
     </t>
 

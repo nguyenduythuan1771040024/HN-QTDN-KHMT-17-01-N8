@@ -1,0 +1,564 @@
+# -*- coding: utf-8 -*-
+"""
+Động cơ AI Marketing Hybrid 2 tầng (Offline thông minh 100% + nâng cấp LLM qua DLP khi có API Key):
+- AI-02: Chấm điểm Spam & Tuân thủ NĐ 91/2020 (0-100) + Sinh Biến thể A/B Testing (khóa Draft).
+- AI-03: Phân loại Ý định Social Inbox (Hỏi mua / Khiếu nại / Hỗ trợ / Khen / Spam) + Gợi ý trả lời 1-click.
+- AI-04: Chuyển câu mô tả Tiếng Việt tự nhiên -> Bộ lọc Phân khúc No-Code an toàn (Whitelist, không eval).
+- AI-05: Gợi ý Khung giờ Vàng gửi tin (STO) + Độ tin cậy Z-test A/B (`math.erfc`) + Chẩn đoán ROI chiến dịch.
+"""
+import html
+import json
+import math
+import re
+import unicodedata
+from datetime import timedelta, timezone
+
+from .content_validator import find_broken_links_in_html, find_invalid_template_vars
+from .normalizer import analyze_sms_segments
+
+VN_TZ = timezone(timedelta(hours=7))
+
+SPAM_TRIGGER_PHRASES = (
+    'miễn phí 100%', 'mien phi 100%', 'kiếm tiền nhanh', 'kiem tien nhanh',
+    'click ngay lập tức', 'khuyến mãi sốc nhất', 'trúng thưởng lớn', 'free money',
+    'act now', 'buy now!!!', '100% free', 'làm giàu không khó', 'giảm giá sập sàn',
+)
+
+SOCIAL_INTENT_RULES = (
+    ('complaint', (
+        'lỗi', 'chậm', 'tệ', 'lừa đảo', 'hoàn tiền', 'hủy hợp đồng', 'không hỗ trợ',
+        'bực mình', 'thất vọng', 'khiếu nại', 'treo', 'hỏng', 'kém', 'mất dữ liệu', 'quá lâu',
+    )),
+    ('spam', (
+        'vay vốn', 'vay tiền', 'cờ bạc', 'tuyển ctv tại nhà', 'nhận việc online thu nhập',
+        'chơi game đổi thưởng', 'link bio', 'kết bạn kiếm tiền',
+    )),
+    ('purchase_intent', (
+        'báo giá', 'bao gia', 'giá bao nhiêu', 'gia bao nhieu', 'tư vấn', 'tu van',
+        'demo', 'dùng thử', 'dung thu', 'mua gói', 'đăng ký', 'dang ky', 'triển khai',
+        'hợp đồng', 'gói erp', 'liên hệ mình', 'inbox giá', 'ib giá', 'chi phí',
+    )),
+    ('praise', (
+        'tuyệt vời', 'rất tốt', 'hài lòng', 'chuyên nghiệp', 'cảm ơn', 'cam on',
+        'đẹp quá', 'nhanh gọn', 'ổn định', 'xuất sắc', 'ưng ý',
+    )),
+    ('support', (
+        'hướng dẫn', 'huong dan', 'cách dùng', 'cài đặt', 'đăng nhập', 'quên mật khẩu',
+        'hỗ trợ', 'ho tro', 'kỹ thuật', 'cập nhật', 'tài liệu', 'xuất hóa đơn',
+    )),
+)
+
+
+def _strip_accents(text):
+    s = str(text or '').replace('đ', 'd').replace('Đ', 'D')
+    nfkd = unicodedata.normalize('NFKD', s)
+    return ''.join(ch for ch in nfkd if not unicodedata.combining(ch))
+
+
+# =============================================================================
+# AI-02: CHẤM ĐIỂM DELIVERABILITY / SPAM & SINH BIẾN THỂ B (A/B TESTING)
+# =============================================================================
+
+def score_content_deliverability(channel_type, subject='', body_html='', body_text='', html_size_kb=0.0, sms_info=None):
+    """Chấm điểm chất lượng & khả năng vào hộp thư chính (0-100) + cảnh báo tuân thủ NĐ 91/2020."""
+    score = 100
+    issues = []
+    subj = str(subject or '').strip()
+    body = str(body_html if channel_type == 'email' else body_text or '')
+    full_low = (subj + ' ' + body).lower()
+
+    if not subj and channel_type in ('email', 'in_app', 'web_push'):
+        score -= 18
+        issues.append('Thiếu tiêu đề — làm giảm mạnh tỷ lệ mở của khách hàng.')
+    elif len(subj) > 78 and channel_type == 'email':
+        score -= 6
+        issues.append(f'Tiêu đề dài {len(subj)} ký tự (>78 ký tự) — có thể bị cắt mất phần cuối trên điện thoại.')
+
+    # Kiểm tra viết HOA toàn bộ tiêu đề (dấu hiệu Spam filter)
+    alpha_chars = [c for c in subj if c.isalpha()]
+    if len(alpha_chars) >= 8:
+        upper_ratio = sum(1 for c in alpha_chars if c.isupper()) / len(alpha_chars)
+        if upper_ratio >= 0.7:
+            score -= 14
+            issues.append('Tiêu đề viết IN HOA quá nhiều (>70%) — dễ bị bộ lọc Gmail/Outlook đẩy vào mục Spam.')
+
+    if '!!!' in full_low or '???' in full_low:
+        score -= 8
+        issues.append('Lạm dụng nhiều dấu chấm than/hỏi liên tiếp (!!! / ???) — tăng điểm Spam.')
+
+    matched_spam = [p for p in SPAM_TRIGGER_PHRASES if p in full_low]
+    if matched_spam:
+        score -= min(24, 12 * len(matched_spam))
+        issues.append(f'Chứa cụm từ nhạy cảm với bộ lọc Spam: {", ".join(matched_spam[:3])}.')
+
+    bad_vars = find_invalid_template_vars(subj + '\n' + body)
+    if bad_vars:
+        score -= 20
+        issues.append(f'Biến cá nhân hóa gõ sai tên: {", ".join("{{ " + v + " }}" for v in bad_vars)}.')
+
+    if channel_type == 'email':
+        if html_size_kb and html_size_kb > 102.0:
+            score -= 15
+            issues.append(f'Dung lượng HTML {html_size_kb:.1f} KB (>102 KB) — nguy cơ Gmail cắt mất nút Hủy đăng ký.')
+        broken = find_broken_links_in_html(body)
+        if broken:
+            score -= 12
+            issues.append(broken[0])
+        if 'unsubscribe' not in full_low and 'hủy đăng ký' not in full_low and 'từ chối' not in full_low:
+            score -= 10
+            issues.append('Chưa thấy link Hủy đăng ký tường minh (NĐ 91/2020) — hệ thống sẽ tự chèn chân trang.')
+    elif channel_type in ('sms', 'zalo_zns'):
+        info = sms_info or analyze_sms_segments(body)
+        if info.get('encoding') == 'UCS-2':
+            score -= 14
+            issues.append(f'Tin nhắn dùng bảng mã UCS-2 ({info.get("segment_count", 1)} phân đoạn) — chi phí cao gấp ~2.2 lần GSM-7.')
+        if info.get('segment_count', 1) > 2:
+            score -= 10
+            issues.append(f'Tin nhắn quá dài ({info.get("segment_count")} phân đoạn) — nên rút gọn dưới 160 ký tự.')
+        if 'tc' not in full_low and 'tu choi' not in full_low and 'từ chối' not in full_low:
+            score -= 8
+            issues.append('Nên bổ sung cú pháp từ chối (VD: Soan TC gui 19001234) để chuẩn NĐ 91/2020.')
+
+    score = max(0, min(100, int(score)))
+    if score >= 85:
+        grade = 'A'
+    elif score >= 70:
+        grade = 'B'
+    elif score >= 55:
+        grade = 'C'
+    else:
+        grade = 'D'
+    return {
+        'score': score,
+        'grade': grade,
+        'issues': issues,
+    }
+
+
+def generate_ab_variant_b(env, content_a):
+    """Sinh Biến thể B đối chứng cho A/B Testing (DLP + ép state='draft' Human-in-the-loop)."""
+    guard = env['ai.security.guard']
+    guard.check_kill_switch_and_rate_limit()
+    llm = env['ai.llm.service']
+    cfg = llm.get_config()
+    budget_info = guard.check_monthly_token_budget()
+
+    if content_a.ab_variant == 'none':
+        content_a.write({'ab_variant': 'A', 'ab_split_pct': 50})
+
+    camp = content_a.campaign_id
+    safe_camp = guard.mask_free_text_pii(camp.name or 'DaiNam Tech ERP')
+    safe_subj_a = guard.mask_free_text_pii(content_a.subject or '')
+    safe_prods = guard.mask_free_text_pii(', '.join(camp.product_ids.mapped('name')[:3]) or 'Giải pháp DaiNam Tech ERP')
+
+    gen_subj = ''
+    gen_body = ''
+
+    if cfg.get('api_key') and not budget_info.get('over_budget'):
+        try:
+            sys_msg = (
+                'Bạn là chuyên gia tối ưu chuyển đổi A/B Testing B2B IT. '
+                'Hãy tạo BIẾN THỂ B khác hẳn góc tiếp cận của Biến thể A (ngắn gọn, nhấn mạnh hiệu quả thực tế & hành động ngay). '
+                'Trả về JSON {"subject": "...", "body": "..."}. Luôn giữ biến {{ name | default:"Anh/Chị" }}.'
+            )
+            user_msg = (
+                f'Kênh: {content_a.channel_type}. Chiến dịch: {safe_camp}. Sản phẩm: {safe_prods}. '
+                f'Tiêu đề Bản A: "{safe_subj_a}". Hãy tạo Biến thể B ấn tượng hơn.'
+            )
+            res = llm._call_api(cfg, [
+                {'role': 'system', 'content': sys_msg},
+                {'role': 'user', 'content': user_msg},
+            ])
+            raw = (res['choices'][0]['message'].get('content') or '').strip()
+            if raw.startswith('```'):
+                raw = raw.strip('`').strip()
+                if raw.lower().startswith('json'):
+                    raw = raw[4:].strip()
+            parsed = json.loads(raw)
+            gen_subj = (parsed.get('subject') or '').strip()
+            gen_body = (parsed.get('body') or '').strip()
+        except Exception:
+            gen_subj = ''
+            gen_body = ''
+
+    # Local B2B IT Variant B Copy Engine (chắc chắn chạy 100% không cần API Key)
+    if not gen_body:
+        camp_esc = html.escape(safe_camp)
+        prod_esc = html.escape(safe_prods)
+        if content_a.channel_type == 'email':
+            gen_subj = f'[Ưu đãi có hạn] Tối ưu 40% thời gian vận hành cùng {safe_prods} — {{{{ name | default:"Anh/Chị" }}}}'
+            gen_body = (
+                f'<p>Chào <b>{{{{ name | default:"Anh/Chị" }}}}</b>,</p>'
+                f'<p>Doanh nghiệp của Anh/Chị có đang mất hàng giờ mỗi tuần để tổng hợp báo cáo thủ công? '
+                f'Trong chương trình <b>{camp_esc}</b>, DaiNam Tech mang đến trải nghiệm triển khai nhanh <b>{prod_esc}</b>.</p>'
+                f'<ul>'
+                f'<li>Đồng bộ tức thời CRM, Tồn kho, Hóa đơn, Công việc KPI và Marketing 6 kênh.</li>'
+                f'<li>Dùng thử trực tiếp kèm tư vấn kiến trúc 1-1 từ đội ngũ kỹ sư CNTT.</li>'
+                f'</ul>'
+                f'<p style="margin:18px 0;"><a href="{{{{ card_url }}}}" style="background:#1f7a6c;color:#fff;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600;">Nhận Suất Demo 1-1 Ngay</a></p>'
+                f'<p style="font-size:12px;color:#64748b;">Không còn nhu cầu? <a href="{{{{ unsubscribe_url }}}}">Hủy đăng ký tại đây</a>.</p>'
+            )
+        elif content_a.channel_type in ('sms', 'zalo_zns'):
+            gen_subj = f'SMS Ban B - {camp.code}'
+            ascii_prod = _strip_accents(safe_prods)[:28]
+            gen_body = (
+                f'DaiNam Tech: {{{{ name | default:"Anh/Chi" }}}} nhan ngay lich Demo 1-1 {ascii_prod} '
+                f'({camp.code}). Dang ky: {{{{ card_url }}}}. Soan TC gui 19001234 de tu choi.'
+            )
+        else:
+            gen_subj = f'[Bản B] Trải nghiệm {safe_prods} — {safe_camp}'
+            gen_body = (
+                f'Xin chào {{{{ name | default:"Anh/Chị" }}}},\n'
+                f'Chỉ còn số lượng suất giới hạn cho chương trình {safe_camp} ({safe_prods}).\n'
+                f'Đăng ký nhận tư vấn trực tiếp ngay hôm nay tại: {{{{ card_url }}}}'
+            )
+
+    vals = {
+        'name': f'{content_a.name} — Biến thể B (AI)',
+        'campaign_id': camp.id,
+        'channel_type': content_a.channel_type,
+        'channel_account_id': content_a.channel_account_id.id if content_a.channel_account_id else False,
+        'ab_variant': 'B',
+        'ab_split_pct': 50,
+        'subject': gen_subj or f'[Bản B] {content_a.subject or content_a.name}',
+        'ai_generated': True,
+        'ai_prompt_used': f'[A/B Variant B từ #{content_a.id}] Chiến dịch: {safe_camp}',
+        'state': 'draft',  # BẮT BUỘC chờ con người duyệt
+    }
+    if content_a.channel_type == 'email':
+        vals['body_html'] = gen_body
+    else:
+        vals['body_text'] = gen_body
+
+    rec_b = env['mkt.content'].create(vals)
+    guard.log_event(
+        'chat',
+        model_name='mkt.content',
+        record_ids=[rec_b.id],
+        summary=f'[AI-02] Tạo Biến thể B từ mẫu #{content_a.id} (khóa Draft): {rec_b.name}',
+        status='ok',
+    )
+    return rec_b
+
+
+# =============================================================================
+# AI-03: PHÂN LOẠI Ý ĐỊNH SOCIAL INBOX & GỢI Ý CÂU TRẢ LỜI 1-CLICK
+# =============================================================================
+
+def classify_social_interaction(env, content, author_name=''):
+    """Phân loại ý định bình luận/tin nhắn Social và sinh sẵn câu trả lời gợi ý chuyên nghiệp."""
+    text = str(content or '').strip()
+    low = text.lower()
+    low_ascii = _strip_accents(low)
+    who = (author_name or 'Anh/Chị').strip()
+
+    intent = 'support'
+    sentiment = 'neutral'
+    for cand_intent, kws in SOCIAL_INTENT_RULES:
+        if any((kw in low or _strip_accents(kw) in low_ascii) for kw in kws):
+            intent = cand_intent
+            break
+
+    if intent == 'complaint':
+        sentiment = 'negative'
+    elif intent in ('purchase_intent', 'praise'):
+        sentiment = 'positive'
+
+    reply_templates = {
+        'purchase_intent': (
+            f'Chào {who}, cảm ơn bạn đã quan tâm tới giải pháp DaiNam Tech ERP! '
+            f'Đội ngũ tư vấn đã ghi nhận yêu cầu báo giá/demo và sẽ gửi bảng chi tiết kèm lịch trải nghiệm 1-1 cho bạn ngay hôm nay. '
+            f'Bạn vui lòng để lại SĐT hoặc Email để chuyên viên hỗ trợ nhanh nhất nhé.'
+        ),
+        'complaint': (
+            f'Chào {who}, DaiNam Tech thành thật xin lỗi về trải nghiệm chưa tốt mà bạn đang gặp phải. '
+            f'Hệ thống đã tự động chuyển phản ánh của bạn sang đội CSKH ưu tiên xử lý ngay và tạm dừng mọi tin quảng cáo liên quan. '
+            f'Kỹ thuật viên sẽ liên hệ kiểm tra khắc phục trong vòng 30 phút tới.'
+        ),
+        'support': (
+            f'Chào {who}, cảm ơn bạn đã nhắn tin cho DaiNam Tech! '
+            f'Đội ngũ hỗ trợ kỹ thuật đã tiếp nhận câu hỏi của bạn và sẽ gửi hướng dẫn từng bước chi tiết ngay trong ít phút.'
+        ),
+        'praise': (
+            f'Cảm ơn {who} đã tin tưởng và đánh giá tích cực giải pháp DaiNam Tech ERP! '
+            f'Chúc doanh nghiệp của bạn vận hành ngày càng hiệu quả — nếu cần mở rộng thêm phân hệ nào, đội ngũ luôn sẵn sàng đồng hành.'
+        ),
+        'spam': '',
+    }
+    suggested_reply = reply_templates.get(intent, reply_templates['support'])
+
+    # Nếu có API Key và chưa vượt ngân sách token (và không phải spam/install_mode), nâng cấp câu trả lời tự nhiên
+    if intent != 'spam' and env and not env.context.get('install_mode') and not env.context.get('skip_ai_llm'):
+        try:
+            guard = env['ai.security.guard']
+            llm = env['ai.llm.service']
+            cfg = llm.get_config()
+            if cfg.get('api_key') and not guard.check_monthly_token_budget().get('over_budget'):
+                safe_text = guard.mask_free_text_pii(text[:350])
+                res = llm._call_api(cfg, [
+                    {
+                        'role': 'system',
+                        'content': (
+                            'Bạn là chuyên viên chăm sóc khách hàng B2B IT của DaiNam Tech. '
+                            'Viết 1 câu trả lời ngắn gọn (2-3 câu), lịch sự bằng tiếng Việt cho tương tác sau. Không bịa đặt giá.'
+                        ),
+                    },
+                    {'role': 'user', 'content': f'Khách: {who}. Ý định: {intent}. Nội dung: "{safe_text}"'},
+                ])
+                ai_reply = (res['choices'][0]['message'].get('content') or '').strip()
+                if ai_reply:
+                    suggested_reply = ai_reply[:600]
+        except Exception:
+            pass
+
+    return {
+        'intent': intent,
+        'sentiment': sentiment,
+        'suggested_reply': suggested_reply,
+    }
+
+
+# =============================================================================
+# AI-04: TẠO PHÂN KHÚC KHÁCH HÀNG TỪ MÔ TẢ TIẾNG VIỆT (NL -> NO-CODE FILTERS)
+# =============================================================================
+
+def parse_vietnamese_to_segment_filters(env, prompt_text):
+    """
+    Chuyển mô tả tiếng Việt tự nhiên thành các trường Bộ lọc No-Code (whitelist) của `mkt.segment`.
+    Tuyệt đối KHÔNG dùng eval() hay domain tự do -> an toàn 100% và xem trước được tệp ngay lập tức.
+    """
+    raw = str(prompt_text or '').strip()
+    low = raw.lower()
+    low_ascii = _strip_accents(low)
+    reasons = []
+
+    vals = {
+        'target_model': 'khach_hang.customer',
+        'preset_rule': 'custom',
+        'is_dynamic': True,
+        'use_visual_filters': True,
+        'filter_churn_risk': 'any',
+        'filter_min_orders': 0,
+        'filter_min_lead_score': 0,
+        'filter_dormant_days': 0,
+        'filter_lead_interest': 'any',
+        'filter_lead_source': 'any',
+        'filter_require_channel': 'any',
+    }
+
+    # 1. Nhận diện nhanh các preset chuyên sâu B2B
+    if any(k in low_ascii for k in ('hoa don chua thanh toan', 'no qua han', 'cong no', 'chua tra tien')):
+        vals['preset_rule'] = 'unpaid_invoice_customers'
+        vals['use_visual_filters'] = False
+        return {'vals': vals, 'summary': 'Áp dụng phân khúc B2B: Khách hàng có Hóa đơn chưa thanh toán / quá hạn.'}
+
+    # 2. Nguồn đối tượng (Khách hàng / Lead / Cả hai)
+    is_lead = any(k in low_ascii for k in ('lead', 'tiem nang', 'chua mua hang', 'khach moi'))
+    is_cust = any(k in low_ascii for k in ('khach hang', 'don hang', 'roi bo', 'churn', 'ngu dong', 'vip', 'da mua'))
+    if is_lead and is_cust and any(k in low_ascii for k in ('va lead', 'hop nhat', 'ca hai', 'toan bo')):
+        vals['target_model'] = 'both'
+        reasons.append('Đối tượng: Hợp nhất Khách hàng & Lead')
+    elif is_lead and not is_cust:
+        vals['target_model'] = 'khach_hang.potential_customer'
+        reasons.append('Đối tượng: Khách hàng tiềm năng (Lead)')
+    else:
+        vals['target_model'] = 'khach_hang.customer'
+        reasons.append('Đối tượng: Khách hàng chính thức (CRM)')
+
+    # 3. Nguy cơ rời bỏ (Churn Risk)
+    if any(k in low_ascii for k in ('roi bo cao', 'churn cao', 'churn high', 'nguy co cao', 'sap roi bo')):
+        vals['filter_churn_risk'] = 'high'
+        reasons.append('Nguy cơ rời bỏ: Cao')
+    elif any(k in low_ascii for k in ('roi bo trung binh', 'churn medium', 'nguy co trung binh')):
+        vals['filter_churn_risk'] = 'medium'
+        reasons.append('Nguy cơ rời bỏ: Trung bình')
+    elif any(k in low_ascii for k in ('on dinh', 'rui ro thap', 'churn low')):
+        vals['filter_churn_risk'] = 'low'
+        reasons.append('Nguy cơ rời bỏ: Thấp (Ổn định)')
+
+    # 4. Số đơn hàng tối thiểu
+    m_ord = re.search(r'(?:tu|tren|it nhat|>=|>)\s*(\d+)\s*don', low_ascii)
+    if not m_ord:
+        m_ord = re.search(r'(\d+)\s*don\s*(?:hang)?\s*(?:tro len)?', low_ascii)
+    if m_ord:
+        n_ord = max(1, int(m_ord.group(1)))
+        vals['filter_min_orders'] = n_ord
+        reasons.append(f'Số đơn hàng >= {n_ord}')
+    elif 'vip' in low_ascii:
+        vals['filter_min_orders'] = 1
+        reasons.append('Khách VIP (Số đơn hàng >= 1)')
+
+    # 5. Số ngày ngủ đông / chưa quay lại mua
+    m_dorm = re.search(r'(\d+)\s*ngay', low_ascii)
+    if m_dorm and any(k in low_ascii for k in ('ngu dong', 'chua mua', 'chua quay lai', 'khong phat sinh', 'lau')):
+        days = max(1, int(m_dorm.group(1)))
+        vals['filter_dormant_days'] = days
+        reasons.append(f'Ngủ đông >= {days} ngày chưa mua mới')
+    elif 'ngu dong' in low_ascii:
+        vals['filter_dormant_days'] = 60
+        reasons.append('Ngủ đông >= 60 ngày chưa mua mới')
+
+    # 6. Điểm tương tác (Lead Score)
+    m_score = re.search(r'(?:diem|score)[^0-9]{0,16}(\d+)', low_ascii)
+    if m_score:
+        sc = max(1, int(m_score.group(1)))
+        vals['filter_min_lead_score'] = sc
+        reasons.append(f'Điểm tương tác >= {sc}')
+
+    # 7. Mức quan tâm & nguồn Lead
+    if any(k in low_ascii for k in ('quan tam cao', 'lead nong', 'hot lead')):
+        vals['filter_lead_interest'] = 'high'
+        reasons.append('Mức quan tâm Lead: Cao')
+    elif 'quan tam trung binh' in low_ascii:
+        vals['filter_lead_interest'] = 'medium'
+        reasons.append('Mức quan tâm Lead: Trung bình')
+
+    if any(k in low_ascii for k in ('quang cao', 'marketing', 'ads', 'facebook', 'linkedin')):
+        vals['filter_lead_source'] = 'advertising'
+        reasons.append('Nguồn Lead: Quảng cáo / Marketing')
+    elif any(k in low_ascii for k in ('tu tim', 'website', 'web', 'google')):
+        vals['filter_lead_source'] = 'self_search'
+        reasons.append('Nguồn Lead: Tự tìm kiếm / Website')
+    elif 'gioi thieu' in low_ascii or 'referral' in low_ascii:
+        vals['filter_lead_source'] = 'referral'
+        reasons.append('Nguồn Lead: Giới thiệu')
+
+    # 8. Điều kiện kênh liên hệ bắt buộc
+    if 'telegram' in low_ascii:
+        vals['filter_require_channel'] = 'telegram'
+        reasons.append('Bắt buộc có Telegram Chat ID')
+    elif any(k in low_ascii for k in ('zalo', 'sms', 'so dien thoai', 'sdt')):
+        vals['filter_require_channel'] = 'phone'
+        reasons.append('Bắt buộc có SĐT hợp lệ (E.164)')
+    elif 'email' in low_ascii:
+        vals['filter_require_channel'] = 'email'
+        reasons.append('Bắt buộc có Email hợp lệ')
+
+    return {
+        'vals': vals,
+        'summary': 'AI đã phân tích tiêu chí: ' + ' | '.join(reasons),
+    }
+
+
+# =============================================================================
+# AI-05: GỢI Ý KHUNG GIỜ VÀNG (STO) + Z-TEST A/B + CHẨN ĐOÁN ROI
+# =============================================================================
+
+def _two_proportion_z_confidence(s1, n1, s2, n2):
+    """Tính độ tin cậy thống kê (0-99.9%) cho A/B Testing bằng Two-Proportion Z-test (chỉ dùng math.erfc)."""
+    if n1 < 1 or n2 < 1:
+        return 0.0
+    p1 = s1 / n1
+    p2 = s2 / n2
+    p_pool = (s1 + s2) / (n1 + n2)
+    se = math.sqrt(max(p_pool * (1.0 - p_pool) * (1.0 / n1 + 1.0 / n2), 0.0))
+    if se <= 1e-9:
+        return 0.0
+    z = abs(p1 - p2) / se
+    p_val = math.erfc(z / math.sqrt(2.0))
+    conf = round(max(0.0, min(99.9, (1.0 - p_val) * 100.0)), 1)
+    return conf
+
+
+def analyze_send_time_and_roi(env, campaign):
+    """Phân tích khung giờ vàng gửi tin (STO), độ tin cậy Z-test A/B và chẩn đoán nguyên nhân ROI/CTR."""
+    Event = env['mkt.tracking.event'].sudo()
+    Dispatch = env['mkt.dispatch.queue'].sudo()
+
+    # 1. Send-Time Optimization (Histogram 07:00 - 21:00 giờ VN từ tương tác thật)
+    events = Event.search([
+        ('campaign_id', '=', campaign.id),
+        ('event_type', 'in', ('open', 'click', 'reply')),
+        ('is_suspected_bot', '=', False),
+    ], limit=500)
+    scope_label = 'dữ liệu tương tác của chiến dịch này'
+    if len(events) < 5:
+        events = Event.search([
+            ('event_type', 'in', ('open', 'click', 'reply')),
+            ('is_suspected_bot', '=', False),
+        ], limit=1000)
+        scope_label = 'lịch sử tương tác toàn hệ thống'
+
+    hour_buckets = {}
+    for ev in events:
+        if not ev.occurred_at:
+            continue
+        dt_utc = ev.occurred_at.replace(tzinfo=timezone.utc) if ev.occurred_at.tzinfo is None else ev.occurred_at
+        hr_vn = dt_utc.astimezone(VN_TZ).hour
+        if 7 <= hr_vn <= 21:
+            hour_buckets[hr_vn] = hour_buckets.get(hr_vn, 0) + 1
+
+    if hour_buckets:
+        best_hour = max(hour_buckets.items(), key=lambda kv: (kv[1], -abs(kv[0] - 9)))[0]
+        total_ev = sum(hour_buckets.values())
+        share_pct = round((hour_buckets[best_hour] / max(total_ev, 1)) * 100.0, 1)
+        sto_note = (
+            f'Khung giờ vàng đề xuất: {best_hour:02d}:00 – {best_hour + 1:02d}:00 (giờ VN), '
+            f'chiếm {share_pct}% lượt mở/nhấn thật dựa trên {total_ev} tương tác ({scope_label}).'
+        )
+    else:
+        best_hour = 9
+        sto_note = (
+            'Chưa có đủ lịch sử tương tác — đề xuất khung giờ vàng chuẩn B2B IT Việt Nam: '
+            '09:00 – 10:00 (Thứ 3 – Thứ 5, sau giờ họp đầu ngày).'
+        )
+
+    # 2. A/B Testing Statistical Confidence (Z-Test)
+    ab_perf = campaign.get_ab_performance()
+    n_a = ab_perf['A']['sent']
+    n_b = ab_perf['B']['sent']
+    if (ab_perf['A']['clicked'] + ab_perf['B']['clicked']) > 0:
+        conf_pct = _two_proportion_z_confidence(ab_perf['A']['clicked'], n_a, ab_perf['B']['clicked'], n_b)
+        metric_name = 'tỷ lệ Click (CTR)'
+    else:
+        conf_pct = _two_proportion_z_confidence(ab_perf['A']['opened'], n_a, ab_perf['B']['opened'], n_b)
+        metric_name = 'tỷ lệ Mở (Open Rate)'
+
+    if n_a == 0 and n_b == 0:
+        ab_verdict = 'Chiến dịch chưa có dữ liệu phát hành A/B.'
+    elif min(n_a, n_b) < 5:
+        ab_verdict = (
+            f'Bản {ab_perf["recommended_winner"]} đang dẫn trước theo {metric_name} '
+            f'(độ tin cậy {conf_pct}%, cỡ mẫu A={n_a}, B={n_b} còn nhỏ — nên thu thêm tương tác trước khi chốt).'
+        )
+    elif conf_pct >= 90.0:
+        ab_verdict = (
+            f'Biến thể {ab_perf["recommended_winner"]} thắng rõ rệt theo {metric_name} '
+            f'với độ tin cậy thống kê {conf_pct}% — khuyến nghị chốt ngay để gửi nhóm Holdout!'
+        )
+    else:
+        ab_verdict = (
+            f'Biến thể {ab_perf["recommended_winner"]} đang nhỉnh hơn theo {metric_name} '
+            f'(độ tin cậy {conf_pct}% < 90%) — có thể theo dõi thêm hoặc chọn thủ công.'
+        )
+
+    # 3. Chẩn đoán nguyên nhân ROI / CTR & Đề xuất hành động
+    diagnostics = []
+    bot_cnt = Event.search_count([('campaign_id', '=', campaign.id), ('is_suspected_bot', '=', True)])
+    real_cnt = Event.search_count([('campaign_id', '=', campaign.id), ('is_suspected_bot', '=', False)])
+    if bot_cnt > 0 and (bot_cnt / max(bot_cnt + real_cnt, 1)) >= 0.25:
+        diagnostics.append(f'Tỷ lệ click/mở từ Mail Scanner (Bot) cao ({bot_cnt} lượt) — số liệu báo cáo đã tự lọc sạch để phản ánh đúng thực tế.')
+
+    skipped_cnt = Dispatch.search_count([('campaign_id', '=', campaign.id), ('state', '=', 'skipped_compliance')])
+    if skipped_cnt > 0:
+        diagnostics.append(f'Có {skipped_cnt} lượt bị chặn do thiếu Consent / tắt kênh / chạm ngưỡng mỏi tin — cân nhắc bổ sung kênh In-App hoặc chiến dịch xin Consent.')
+
+    ucs2_contents = campaign.content_ids.filtered(lambda c: c.channel_type in ('sms', 'zalo_zns') and c.sms_encoding == 'UCS-2')
+    if ucs2_contents:
+        diagnostics.append(f'Có {len(ucs2_contents)} mẫu SMS dùng bảng mã UCS-2 làm đội chi phí — nên chuẩn hóa về GSM-7 không dấu trong Studio.')
+
+    if campaign.roi_pct >= 100.0:
+        diagnostics.append(f'ROI đạt {campaign.roi_pct:.1f}% (vượt điểm hòa vốn gấp đôi) — nên nhân bản chiến dịch hoặc mở rộng tệp phân khúc tương tự.')
+    elif campaign.sent_count > 0 and campaign.lead_count == 0:
+        diagnostics.append('Đã phát hành nhưng chưa phát sinh Lead CRM — kiểm tra lại lời kêu gọi hành động (CTA) và điểm chất lượng nội dung trên Studio.')
+
+    if not diagnostics:
+        diagnostics.append('Các chỉ số vận hành chiến dịch ổn định, không phát hiện điểm nghẽn bất thường.')
+
+    return {
+        'best_hour_vn': best_hour,
+        'sto_note': sto_note,
+        'ab_confidence_pct': conf_pct,
+        'ab_verdict': ab_verdict,
+        'diagnostics': diagnostics,
+    }

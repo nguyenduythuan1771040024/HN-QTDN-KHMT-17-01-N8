@@ -42,12 +42,17 @@
         <field name="arch" type="xml">
             <form>
                 <header>
+                    <button name="action_ai_parse_nl_segment" string="AI Tạo bộ lọc từ tiếng Việt" type="object" class="btn-secondary"/>
                     <button name="action_preview_audience" string="Xem trước tệp khách hàng" type="object" class="btn-primary"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
                         <h1><field name="name" placeholder="VD: Khách hàng nguy cơ rời bỏ cần chăm sóc lại..."/></h1>
                     </div>
+                    <group string="Tạo nhanh Phân khúc bằng Tiếng Việt (AI No-Code)">
+                        <field name="nl_query" placeholder="VD: Khách hàng nguy cơ rời bỏ cao có từ 1 đơn hàng và đã kết nối Telegram..."/>
+                        <field name="nl_parse_note" invisible="not nl_parse_note"/>
+                    </group>
                     <group>
                         <group string="Tiêu chí phân khúc">
                             <field name="code"/>

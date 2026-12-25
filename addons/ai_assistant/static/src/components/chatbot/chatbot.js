@@ -146,9 +146,55 @@ export class OcrPreviewCard extends Component {
     }
 }
 
+export class AdminActionCard extends Component {
+    static template = "ai_assistant.AdminActionCard";
+    props = useProps({ action: t.object() });
+
+    setup() {
+        this.state = proxy({
+            password: "",
+            running: false,
+            done: false,
+            error: "",
+            resultMsg: "",
+        });
+    }
+
+    async confirmExecute() {
+        if (!this.state.password.trim()) {
+            this.state.error = "Vui lòng nhập mật khẩu Quản trị viên để xác nhận & tạo bản sao lưu.";
+            return;
+        }
+        this.state.running = true;
+        this.state.error = "";
+        try {
+            const act = this.props.action;
+            const res = await rpc("/ai_assistant/admin_execute", {
+                operation: act.operation || "write",
+                model_name: act.model_name,
+                record_ids: act.record_ids || [],
+                vals: act.vals || {},
+                password: this.state.password,
+                reason: act.reason || "Admin xác nhận thao tác qua AI",
+            });
+            if (res && res.ok) {
+                this.state.done = true;
+                this.state.password = "";
+                this.state.resultMsg = `${res.message} (Đã lưu Backup #${res.backup_id} trong Kiểm soát AI).`;
+            } else {
+                this.state.error = (res && res.message) || "Không thể thực thi thao tác.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Xác thực hoặc thực thi thất bại.";
+        } finally {
+            this.state.running = false;
+        }
+    }
+}
+
 export class ChatbotCore extends Component {
     static template = "ai_assistant.ChatbotCore";
-    static components = { ChartCanvas, OcrPreviewCard };
+    static components = { ChartCanvas, OcrPreviewCard, AdminActionCard };
     props = useProps({
         sessionId: t.any().optional(),
         messages: t.array(),

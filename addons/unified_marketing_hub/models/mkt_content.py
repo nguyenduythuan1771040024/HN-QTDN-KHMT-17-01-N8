@@ -8,6 +8,7 @@ from odoo.exceptions import UserError
 from odoo.tools.mail import html_sanitize
 from ..services.content_validator import check_email_html, preflight_social_post, validate_zns_template
 from ..services.normalizer import analyze_sms_segments, normalize_sms_smart_chars
+from ..services.ai_marketing import generate_ab_variant_b, score_content_deliverability
 
 
 class MktContent(models.Model):
@@ -65,6 +66,8 @@ class MktContent(models.Model):
     media_count = fields.Integer(string='Số lượng ảnh / video đính kèm', default=0)
     media_size_mb = fields.Float(string='Tổng dung lượng Media (MB)', default=0.0)
     validation_warnings = fields.Text(string='Cảnh báo kiểm định nội dung', compute='_compute_content_validation')
+    deliverability_score = fields.Integer(string='Điểm chất lượng & Chống Spam (/100)', compute='_compute_content_validation')
+    deliverability_grade = fields.Char(string='Xếp hạng nội dung', compute='_compute_content_validation')
 
     # AI Governance & Human-in-the-loop
     ai_generated = fields.Boolean(string='Sinh bởi Trợ lý AI', default=False, readonly=True)
@@ -123,7 +126,7 @@ class MktContent(models.Model):
             )
         return super().write(vals)
 
-    @api.depends('channel_type', 'body_html', 'body_text', 'channel_account_id.unit_cost', 'channel_account_id.channel_type',
+    @api.depends('channel_type', 'subject', 'body_html', 'body_text', 'channel_account_id.unit_cost', 'channel_account_id.channel_type',
                  'zns_template_id', 'zns_template_approved', 'zns_param_schema_json', 'media_count', 'media_size_mb')
     def _compute_content_validation(self):
         for rec in self:
@@ -131,6 +134,7 @@ class MktContent(models.Model):
             rec.html_size_kb = 0.0
             rec.email_clipping_risk = False
             rec.has_smart_chars = False
+            sms_info = None
 
             if rec.channel_type == 'email':
                 info = check_email_html(rec.body_html)
@@ -149,7 +153,27 @@ class MktContent(models.Model):
                 pf = preflight_social_post(platform, rec.body_text, rec.media_count, rec.media_size_mb)
                 warnings.extend(pf['errors'] + pf['warnings'])
 
+            deliv = score_content_deliverability(
+                rec.channel_type,
+                subject=rec.subject,
+                body_html=rec.body_html,
+                body_text=rec.body_text,
+                html_size_kb=rec.html_size_kb,
+                sms_info=sms_info,
+            )
+            rec.deliverability_score = deliv['score']
+            rec.deliverability_grade = deliv['grade']
+            for iss in deliv['issues']:
+                if iss not in warnings:
+                    warnings.append(iss)
+
             rec.validation_warnings = '\n'.join(f'• {w}' for w in warnings) if warnings else ''
+
+    def action_generate_ab_variant_b(self):
+        """AI-02: Sinh nhanh Biến thể B đối chứng cho A/B Testing (luôn khóa Draft chờ duyệt)."""
+        self.ensure_one()
+        rec_b = generate_ab_variant_b(self.env, self)
+        return rec_b
 
     def action_clean_smart_chars(self):
         """Chuẩn hóa ký tự thông minh copy từ Word về ASCII GSM-7 giúp giảm chi phí SMS."""

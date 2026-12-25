@@ -4,6 +4,7 @@ import ast
 from datetime import datetime, timedelta
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
+from ..services.ai_marketing import parse_vietnamese_to_segment_filters
 from ..services.normalizer import normalize_email, normalize_phone_e164
 
 
@@ -16,6 +17,11 @@ class MktSegment(models.Model):
     name = fields.Char(string='Tên phân khúc', required=True, tracking=True)
     code = fields.Char(string='Mã phân khúc', index=True)
     description = fields.Text(string='Mô tả tiêu chí')
+    nl_query = fields.Char(
+        string='Mô tả tệp khách bằng Tiếng Việt (AI)',
+        help='VD: "Khách hàng nguy cơ rời bỏ cao có từ 2 đơn hàng và đã kết nối Telegram" hoặc "Lead nóng quan tâm cao có điểm từ 30".',
+    )
+    nl_parse_note = fields.Char(string='Kết quả phân tích bộ lọc AI', readonly=True)
 
     target_model = fields.Selection([
         ('khach_hang.customer', 'Khách Hàng Chính Thức (CRM)'),
@@ -294,6 +300,37 @@ class MktSegment(models.Model):
             rec.member_count = len(items)
             rec.valid_email_count = len({i['email'] for i in items if i['email']})
             rec.valid_phone_count = len({i['phone'] for i in items if i['phone']})
+
+    def action_ai_parse_nl_segment(self):
+        """AI-04: Chuyển câu mô tả Tiếng Việt thành Bộ lọc No-Code an toàn (Whitelist, không eval)."""
+        self.ensure_one()
+        if not (self.nl_query or '').strip():
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': 'Thiếu mô tả tiếng Việt',
+                    'message': 'Hãy nhập mô tả tệp khách hàng (VD: "Khách rời bỏ cao có từ 1 đơn và đã nối Telegram").',
+                    'type': 'warning',
+                    'sticky': False,
+                },
+            }
+        parsed = parse_vietnamese_to_segment_filters(self.env, self.nl_query)
+        vals = dict(parsed['vals'])
+        vals['nl_parse_note'] = parsed['summary']
+        self.write(vals)
+        items = self.get_matched_records()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'AI đã tạo Bộ lọc No-Code thành công',
+                'message': f'{parsed["summary"]} → Khớp {len(items)} hồ sơ.',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
 
     def action_preview_audience(self):
         self.ensure_one()

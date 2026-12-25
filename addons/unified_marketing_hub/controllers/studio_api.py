@@ -15,6 +15,7 @@ from odoo import http, fields
 from odoo.exceptions import AccessError
 from odoo.http import request
 from ..models.mkt_campaign import B2B_CAMPAIGN_BLUEPRINTS
+from ..services.ai_marketing import analyze_send_time_and_roi, classify_social_interaction
 from ..services.card_renderer import render_marketing_card_b64
 from ..services.content_validator import check_email_html, is_safe_public_url, render_safe_template
 from ..services.dispatcher import process_dispatch_batch, send_via_adapter
@@ -185,11 +186,14 @@ class MktStudioController(http.Controller):
             })
             if has_ab and len(ab_campaigns) < 4:
                 perf = c.get_ab_performance()
+                ai_ins = analyze_send_time_and_roi(env, c)
                 ab_campaigns.append({
                     'campaign_id': c.id,
                     'code': c.code,
                     'name': c.name,
                     'state': c.state,
+                    'ab_confidence_pct': ai_ins['ab_confidence_pct'],
+                    'ab_verdict': ai_ins['ab_verdict'],
                     **perf,
                 })
 
@@ -676,6 +680,30 @@ class MktStudioController(http.Controller):
                 'qr_data_uri': f'data:image/png;base64,{qr_b64}' if qr_b64 else '',
             })
 
+        env_no_llm = env(context=dict(env.context, skip_ai_llm=True))
+        inbox_rows = []
+        for i in inbox:
+            cls_fallback = None
+            if not i.ai_intent or not i.ai_suggested_reply:
+                cls_fallback = classify_social_interaction(env_no_llm, i.content, i.author_name)
+            inbox_rows.append({
+                'id': i.id,
+                'author_name': i.author_name,
+                'author_handle': i.author_handle or '',
+                'channel': i.channel_account_id.name,
+                'channel_type': i.channel_account_id.channel_type,
+                'interaction_type': i.interaction_type,
+                'content': i.content,
+                'reply_text': i.reply_text or '',
+                'sentiment': i.sentiment,
+                'ai_intent': cls_fallback['intent'] if cls_fallback else (i.ai_intent or 'support'),
+                'ai_suggested_reply': cls_fallback['suggested_reply'] if cls_fallback else (i.ai_suggested_reply or ''),
+                'state': i.state,
+                'received_at': _fmt_vn_dt(i.received_at),
+                'lead_id': i.lead_id.id if i.lead_id else False,
+                'conversation_id': i.conversation_id.id if i.conversation_id else False,
+            })
+
         return {
             'campaigns': [{'id': c.id, 'code': c.code, 'name': c.name, 'state': c.state} for c in camps],
             'channels': [{'id': ch.id, 'name': ch.name, 'channel_type': ch.channel_type, 'mode': ch.mode} for ch in channels],
@@ -698,6 +726,8 @@ class MktStudioController(http.Controller):
                 'ai_generated': c.ai_generated,
                 'state': c.state,
                 'warnings': c.validation_warnings or '',
+                'deliverability_score': c.deliverability_score,
+                'deliverability_grade': c.deliverability_grade or 'A',
             } for c in contents],
             'cards': [{
                 'id': k.id,
@@ -728,21 +758,7 @@ class MktStudioController(http.Controller):
                 'shares': p.shares_count,
                 'error': p.error_message or '',
             } for p in pubs],
-            'inbox': [{
-                'id': i.id,
-                'author_name': i.author_name,
-                'author_handle': i.author_handle or '',
-                'channel': i.channel_account_id.name,
-                'channel_type': i.channel_account_id.channel_type,
-                'interaction_type': i.interaction_type,
-                'content': i.content,
-                'reply_text': i.reply_text or '',
-                'sentiment': i.sentiment,
-                'state': i.state,
-                'received_at': _fmt_vn_dt(i.received_at),
-                'lead_id': i.lead_id.id if i.lead_id else False,
-                'conversation_id': i.conversation_id.id if i.conversation_id else False,
-            } for i in inbox],
+            'inbox': inbox_rows,
             'links': link_rows,
         }
 
@@ -904,7 +920,28 @@ class MktStudioController(http.Controller):
         camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
         if not camp.exists():
             return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
-        return {'ok': True, 'report': camp.get_preflight_report()}
+        rep = camp.get_preflight_report()
+        rep['ai_insights'] = analyze_send_time_and_roi(request.env, camp)
+        return {'ok': True, 'report': rep}
+
+    @http.route('/mkt_hub/campaign/ai_insights', type='jsonrpc', auth='user')
+    def campaign_ai_insights(self, campaign_id):
+        camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
+        if not camp.exists():
+            return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
+        return {'ok': True, 'insights': analyze_send_time_and_roi(request.env, camp)}
+
+    @http.route('/mkt_hub/studio/generate_variant_b', type='jsonrpc', auth='user')
+    def studio_generate_variant_b(self, content_id):
+        _require_marketing_write(require_manager=False)
+        rec = request.env['mkt.content'].browse(int(content_id))
+        if not rec.exists():
+            return {'ok': False, 'error': 'Mẫu nội dung không tồn tại.'}
+        try:
+            rec_b = rec.action_generate_ab_variant_b()
+            return {'ok': True, 'content_id': rec_b.id, 'name': rec_b.name}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
 
     @http.route('/mkt_hub/campaign/ab_stats', type='jsonrpc', auth='user')
     def campaign_ab_stats(self, campaign_id):

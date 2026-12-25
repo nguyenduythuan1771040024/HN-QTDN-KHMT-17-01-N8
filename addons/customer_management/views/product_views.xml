@@ -10,6 +10,8 @@
                 <field name="price"/>
                 <field name="stock_quantity"/>
                 <field name="stock_alert_threshold" optional="show"/>
+                <field name="ai_days_until_stockout" string="Dự kiến hết (ngày)" optional="show"/>
+                <field name="ai_suggested_restock_qty" string="Đề xuất nhập (AI)" optional="show"/>
                 <field name="is_low_stock" column_invisible="1"/>
             </list>
         </field>
@@ -31,9 +33,12 @@
                             <field name="category_id" options="{'no_create': True}"/>
                             <field name="price"/>
                         </group>
-                        <group string="Quản lý tồn kho">
+                        <group string="Quản lý tồn kho &amp; Dự báo AI">
                             <field name="stock_quantity"/>
                             <field name="stock_alert_threshold"/>
+                            <field name="ai_avg_daily_sales" readonly="1"/>
+                            <field name="ai_days_until_stockout" readonly="1"/>
+                            <field name="ai_suggested_restock_qty" readonly="1"/>
                         </group>
                     </group>
                     <group string="Mô tả giải pháp">
