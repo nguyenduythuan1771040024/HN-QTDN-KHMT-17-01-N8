@@ -285,6 +285,17 @@ class MktPublicRoutes(http.Controller):
                     'ip_address': _get_client_ip(),
                     'evidence_note': f'Khách chủ động hủy đăng ký qua trang quyền riêng tư (Kênh: {ch}).',
                 })
+                # Đồng bộ cờ kênh trên khach_hang.customer để account.html#privacy không mâu thuẫn với trạng thái chặn
+                if dispatch.customer_id:
+                    sync_vals = {}
+                    if ch in ('all', 'telegram'):
+                        sync_vals['mkt_enable_telegram'] = False
+                    if ch in ('all', 'web_push'):
+                        sync_vals['mkt_enable_web_push'] = False
+                    if ch in ('all', 'in_app'):
+                        sync_vals['mkt_enable_in_app'] = False
+                    if sync_vals:
+                        dispatch.customer_id.sudo().write(sync_vals)
                 request.env['mkt.tracking.event'].sudo().record_interaction('opt_out', dispatch=dispatch, ip_address=_get_client_ip())
                 status_msg = 'Đã ghi nhận rút lại đồng ý và dừng ngay toàn bộ tin quảng cáo trên phạm vi đã chọn (tuân thủ Luật 91/2025/QH15).'
 
@@ -389,3 +400,141 @@ class MktPublicRoutes(http.Controller):
                     metadata=payload,
                 )
         return request.make_response('{"ok":true}', headers=[('Content-Type', 'application/json')])
+
+    @http.route('/mkt/t/event', type='http', auth='public', methods=['POST', 'OPTIONS'], csrf=False, cors='*')
+    def collect_web_telemetry(self, **kwargs):
+        """1st-Party Web Telemetry endpoint (supports navigator.sendBeacon text/plain & JSON)."""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', status=204)
+        # P0-5 FIX: dùng remote_addr thực tế + dọn bucket cũ & giới hạn tối đa 2.000 key chống OOM/spoof
+        ip = (request.httprequest.remote_addr or 'unknown')[:64]
+        now_ts = time.monotonic()
+        if len(_SHARE_RATE_BUCKET) > 2000:
+            stale_keys = [k for k, vals in _SHARE_RATE_BUCKET.items() if not vals or (now_ts - vals[-1] >= 120.0)]
+            for k in stale_keys:
+                _SHARE_RATE_BUCKET.pop(k, None)
+            if len(_SHARE_RATE_BUCKET) > 2000:
+                _SHARE_RATE_BUCKET.clear()
+        bucket_key = f't:{ip}'
+        hist = [t for t in _SHARE_RATE_BUCKET.get(bucket_key, []) if now_ts - t < 60.0]
+        if len(hist) >= 60:
+            return request.make_response('{"ok":false,"error":"rate_limited"}', status=429, headers=[('Content-Type', 'application/json')])
+        hist.append(now_ts)
+        _SHARE_RATE_BUCKET[bucket_key] = hist
+
+        raw = request.httprequest.get_data() or b'{}'
+        if len(raw) > 16384:
+            return request.make_response('{"ok":false,"error":"payload_too_large"}', status=413, headers=[('Content-Type', 'application/json')])
+        try:
+            payload = json.loads(raw.decode('utf-8'))
+        except Exception:
+            return request.make_response('{"ok":false,"error":"invalid_json"}', status=400, headers=[('Content-Type', 'application/json')])
+
+        ua = request.httprequest.headers.get('User-Agent', '')
+        rec, status = request.env['mkt.web.event'].sudo().record_web_event(payload, user_agent=ua, ip_address=ip)
+        if not rec:
+            return request.make_response(json.dumps({'ok': False, 'error': status}), status=400, headers=[('Content-Type', 'application/json')])
+        return request.make_response(json.dumps({'ok': True, 'status': status}), headers=[('Content-Type', 'application/json')])
+
+    @http.route('/mkt/webhook/meta_leads', type='http', auth='public', methods=['GET', 'POST'], csrf=False, cors='*')
+    def meta_lead_ads_webhook(self, **kwargs):
+        """
+        2-Way Meta Lead Ads Webhook (hỗ trợ đa tài khoản Meta & đa công ty):
+        - GET: xác thực hub.challenge bằng hub.verify_token khớp bất kỳ tài khoản active nào.
+        - POST: xác thực X-Hub-Signature-256 HMAC-SHA256 fail-closed theo entry.id/page_id hoặc secret khớp, khử trùng leadgen_id.
+        """
+        all_accs = request.env['mkt.meta.ad.account'].sudo().search([('active', '=', True)], order='id asc')
+
+        if request.httprequest.method == 'GET':
+            mode = (request.params.get('hub.mode') or '').strip()
+            verify_token = (request.params.get('hub.verify_token') or '').strip()
+            challenge = (request.params.get('hub.challenge') or '').strip()
+            if mode == 'subscribe' and verify_token:
+                for acc in all_accs:
+                    sec = (acc.sudo().app_secret or '').strip()
+                    if sec and hmac.compare_digest(verify_token, sec):
+                        return request.make_response(challenge, status=200, headers=[('Content-Type', 'text/plain')])
+            return request.make_response('Forbidden', status=403)
+
+        raw_body = request.httprequest.get_data() or b'{}'
+        sig_hdr = (request.httprequest.headers.get('X-Hub-Signature-256') or '').strip()
+        if not sig_hdr or not all_accs:
+            return request.make_response('{"ok":false,"error":"Invalid Meta HMAC signature"}', status=403, headers=[('Content-Type', 'application/json')])
+
+        matched_acc = None
+        for acc in all_accs:
+            sec = (acc.sudo().app_secret or '').strip()
+            if not sec:
+                continue
+            expected = 'sha256=' + hmac.new(sec.encode('utf-8'), raw_body, hashlib.sha256).hexdigest()
+            if hmac.compare_digest(sig_hdr, expected):
+                matched_acc = acc
+                break
+        if not matched_acc:
+            return request.make_response('{"ok":false,"error":"Invalid Meta HMAC signature"}', status=403, headers=[('Content-Type', 'application/json')])
+
+        try:
+            payload = json.loads(raw_body.decode('utf-8'))
+        except Exception:
+            return request.make_response('{"ok":false,"error":"Invalid JSON"}', status=400, headers=[('Content-Type', 'application/json')])
+
+        Lead = request.env['khach_hang.potential_customer'].sudo()
+        created_ids = []
+        deduped = 0
+
+        entries = payload.get('entry') or []
+        for entry in entries:
+            entry_page_id = str(entry.get('id') or '').strip()
+            entry_acc = matched_acc
+            if entry_page_id:
+                matched_sec = (matched_acc.sudo().app_secret or '').strip()
+                page_acc = all_accs.filtered(
+                    lambda a: a.page_id == entry_page_id
+                    and a.company_id == matched_acc.company_id
+                    and (a.sudo().app_secret or '').strip() == matched_sec
+                )[:1]
+                if page_acc:
+                    entry_acc = page_acc
+            for change in entry.get('changes') or []:
+                val = change.get('value') or {}
+                leadgen_id = str(val.get('leadgen_id') or '').strip()
+                if not leadgen_id:
+                    continue
+                marker = f'[META_LEADGEN:{leadgen_id}]'
+                if Lead.search([('notes', 'ilike', marker)], limit=1):
+                    deduped += 1
+                    continue
+                fields_map = {}
+                for fd in val.get('field_data') or []:
+                    fname = str(fd.get('name') or '').strip().lower()
+                    fvals = fd.get('values') or []
+                    fields_map[fname] = str(fvals[0]).strip() if fvals else ''
+                full_name = fields_map.get('full_name') or fields_map.get('name') or f'Meta Lead {leadgen_id[-6:]}'
+                email = fields_map.get('email') or ''
+                phone = fields_map.get('phone_number') or fields_map.get('phone') or ''
+                utm_camp = fields_map.get('utm_campaign') or str(val.get('campaign_name') or '').strip()
+                notes_parts = [marker, 'Nguồn: Facebook Lead Ads']
+                if phone and email:
+                    notes_parts.append(f'SĐT: {phone}')
+                lead_vals = {
+                    'name': full_name[:120],
+                    'product_type': 'software',
+                    'contact_info': (email or phone or f'fb-{leadgen_id}')[:120],
+                    'source': 'advertising',
+                    'interest_level': 'medium',
+                    'utm_source': 'facebook',
+                    'utm_medium': 'paid_social',
+                    'utm_campaign': utm_camp[:120] if utm_camp else False,
+                    'notes': ' | '.join(notes_parts),
+                }
+                if 'company_id' in Lead._fields and entry_acc.company_id:
+                    lead_vals['company_id'] = entry_acc.company_id.id
+                if 'fbclid' in Lead._fields and val.get('fbclid'):
+                    lead_vals['fbclid'] = str(val['fbclid'])[:255]
+                new_lead = Lead.create(lead_vals)
+                created_ids.append(new_lead.id)
+
+        return request.make_response(
+            json.dumps({'ok': True, 'created_ids': created_ids, 'deduped': deduped}),
+            headers=[('Content-Type', 'application/json')],
+        )

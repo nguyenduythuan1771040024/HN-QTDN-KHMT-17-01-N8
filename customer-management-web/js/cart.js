@@ -36,6 +36,9 @@ class Cart {
         
         this.saveToStorage();
         this.updateCartUI();
+        if (window.MktTracker) {
+            window.MktTracker.track('add_to_cart', { product_id: product.id, value: Number(product.price) || 0 });
+        }
         showToast('Đã thêm vào giỏ hàng!', 'success');
     }
 
@@ -44,6 +47,9 @@ class Cart {
         this.saveToStorage();
         this.updateCartUI();
         this.renderCartItems();
+        if (window.MktTracker) {
+            window.MktTracker.track('remove_from_cart', { product_id: productId });
+        }
         showToast('Đã xóa khỏi giỏ hàng!', 'info');
     }
 
@@ -261,12 +267,17 @@ async function processCheckout(event) {
         saveCustomerInfo({ name, email, phone, address });
 
         const utm = (typeof window.getUtmAttribution === 'function') ? window.getUtmAttribution() : {};
+        const trackerId = (window.MktTracker && window.MktTracker.getIdentity) ? window.MktTracker.getIdentity() : {};
+        if (window.MktTracker) {
+            window.MktTracker.track('begin_checkout', { value: cart.getTotal() });
+        }
         const orderData = {
             name: `DH-${Date.now()}`,
             order_lines: cart.items.map(item => ({
                 product_id: item.id,
                 quantity: Math.max(1, Number(item.quantity) || 1)
             })),
+            visitor_id: trackerId.visitor_id || '',
             ...utm
         };
 

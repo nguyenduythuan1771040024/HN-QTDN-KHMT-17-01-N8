@@ -10,8 +10,11 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'erp_dashboard/static/lib/three/three.min.js',
             'erp_dashboard/static/src/theme/erp_polish.scss',
             'erp_dashboard/static/src/theme/date_format_patch.js',
+            'erp_dashboard/static/src/theme/hero_wave_three.js',
+            'erp_dashboard/static/src/theme/style_c_ux.js',
             'erp_dashboard/static/src/dashboard/dashboard.scss',
             'erp_dashboard/static/src/dashboard/dashboard.xml',
             'erp_dashboard/static/src/dashboard/dashboard.js',

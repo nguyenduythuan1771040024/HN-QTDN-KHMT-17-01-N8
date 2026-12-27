@@ -359,7 +359,9 @@ class AiLlmService(models.AbstractModel):
             '- LUÔN gọi tool tương ứng (`resolve_entity`, `get_employee_performance_ranking`, `query_employees`, `get_employee_stats`, '
             '`query_customers`, `query_products_and_inventory`, `query_documents`, `get_document_stats`, `query_orders_and_revenue`, '
             '`get_low_stock_alerts`, `get_churn_and_care_insights`, `query_tasks_and_kpi`, `search_knowledge_base`, '
-            '`query_marketing_campaigns`, `get_marketing_funnel_and_attribution`, `get_marketing_compliance_and_dlq`) để lấy số liệu thực từ DB.\n'
+            '`query_marketing_campaigns`, `get_marketing_funnel_and_attribution`, `get_marketing_compliance_and_dlq`, '
+            '`get_marketing_growth_and_ads_ai`, `draft_marketing_campaign_from_brief`) để lấy số liệu thực từ DB '
+            'hoặc lập chiến dịch nháp (KHÔNG bao giờ tự phát hành/chi tiền).\n'
             '- QUY TẮC CHỐNG ĐOÁN MÒ (ENTITY DISAMBIGUATION): Khi người dùng nhắc tới tên riêng chung chung hoặc có nhiều người/đối tượng trùng tên, '
             'BẮT BUỘC gọi `resolve_entity` trước. Nếu BẤT KỲ tool nào trả về `ambiguous: true` hoặc `must_clarify: true`, '
             'TUYỆT ĐỐI KHÔNG tự ý chọn 1 cá nhân hay kết luận người thắng cuộc — phải trình bày lại danh sách trùng khớp và yêu cầu người dùng làm rõ '
@@ -604,6 +606,55 @@ class AiLlmService(models.AbstractModel):
                     }
 
         # 2. Unified Marketing Hub
+        if any(k in txt for k in (
+            'lập chiến dịch', 'lap chien dich', 'tạo chiến dịch', 'tao chien dich',
+            'lên chiến dịch', 'len chien dich', 'draft chiến dịch', 'draft chien dich',
+            'soạn chiến dịch', 'soan chien dich', 'draft campaign',
+        )):
+            m_budget = re.search(r'(\d+(?:[.,]\d+)?)\s*(?:tr|triệu|trieu|m\b)', txt)
+            budget_val = float(m_budget.group(1).replace(',', '.')) * 1_000_000.0 if m_budget else 10_000_000.0
+            m_roas = re.search(r'roas[^0-9]{0,12}(\d+(?:[.,]\d+)?)', txt)
+            roas_val = float(m_roas.group(1).replace(',', '.')) if m_roas else 3.0
+            data = reg.execute_tool('draft_marketing_campaign_from_brief', {
+                'brief_text': prompt_text,
+                'budget': budget_val,
+                'target_roas': roas_val,
+            }, side_effects)
+            if data.get('error'):
+                return {'reply': f"**Không thể lập chiến dịch nháp:** {data['error']}", 'payload': side_effects}
+            ct_lines = "\n".join([f"- {c['name']} ({c['variant']}): Điểm chất lượng **{c['score']}/100 ({c['grade']})**" for c in data.get('contents', [])])
+            return {
+                'reply': (
+                    f"### Đã lập Chiến dịch Nháp bằng AI Copilot (`draft` — chờ duyệt)\n\n"
+                    f"- **Mã / Tên:** `{data.get('code')}` — **{data.get('name')}**\n"
+                    f"- **UTM Campaign:** `{data.get('utm_campaign')}` | **Ngân sách:** {data.get('budget', 0):,.0f} ₫ | **ROAS mục tiêu:** {data.get('target_roas', 0):.1f}x\n"
+                    f"- **Phân khúc mục tiêu:** {', '.join(data.get('segments') or [])}\n"
+                    f"- **Phân khúc loại trừ tự động:** {', '.join(data.get('exclude_segments') or [])}\n"
+                    f"\n**Nội dung A/B đã kiểm duyệt NĐ 91:**\n{ct_lines}\n\n"
+                    f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
+                ),
+                'payload': side_effects,
+            }
+
+        if any(k in txt for k in ('meta ads', 'facebook ads', 'roas', 'capi', 'emq', 'blended mer', 'đề xuất tối ưu', 'de xuat toi uu', 'learning log')):
+            data = reg.execute_tool('get_marketing_growth_and_ads_ai', {'window_days': 30}, side_effects)
+            ma = data.get('meta_ads') or {}
+            am = data.get('ai_mops') or {}
+            wf = data.get('web_funnel') or {}
+            recs = "\n".join([f"- **[{r['priority'].upper()}]** {r['title']} (`{r['campaign']}`)" for r in data.get('pending_recommendations', [])[:5]])
+            return {
+                'reply': (
+                    f"### Báo cáo Closed-Loop AI Marketing & Meta Ads (30 ngày)\n\n"
+                    f"- **Blended MER toàn hệ thống:** **{am.get('blended_mer', 0):.2f}x** (DT {am.get('total_revenue', 0):,.0f} ₫ / CP {am.get('total_spend', 0):,.0f} ₫)\n"
+                    f"- **Meta Ads:** Chi phí {ma.get('spend', 0):,.0f} ₫ | **ROAS Meta:** **{ma.get('roas', 0):.2f}x** | **CAPI EMQ TB:** **{ma.get('avg_emq', 0):.1f}/10** ({ma.get('capi_events', 0)} sự kiện)\n"
+                    f"- **Phễu Web thật:** {wf.get('page_views', 0)} PV → {wf.get('product_views', 0)} xem SP → {wf.get('add_to_carts', 0)} thêm giỏ → {wf.get('leads', 0)} Lead → {wf.get('orders', 0)} đơn\n"
+                    f"- **Tỷ lệ duyệt đề xuất AI (Approval Rate):** **{am.get('approval_rate', 0):.1f}%** ({am.get('applied_count', 0)} đã áp dụng / {am.get('dismissed_count', 0)} bỏ qua)\n\n"
+                    f"**Đề xuất đang chờ duyệt:**\n{recs or '- Không có đề xuất chờ duyệt.'}\n\n"
+                    f"*(Truy vấn trực tiếp từ Odoo ORM — `{error_reason}`)*"
+                ),
+                'payload': side_effects,
+            }
+
         if any(k in txt for k in ('dlq', 'opt-out', 'consent', 'dnc', 'tuân thủ', 'tuan thu', 'bot click')):
             data = reg.execute_tool('get_marketing_compliance_and_dlq', {}, side_effects)
             return {

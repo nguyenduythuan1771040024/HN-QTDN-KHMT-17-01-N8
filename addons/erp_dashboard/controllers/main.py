@@ -92,7 +92,13 @@ class ErpDashboardController(http.Controller):
             mkt_campaigns = len(camps)
             mkt_running = len(camps.filtered(lambda c: c.state == 'running'))
             mkt_pending_approval = len(camps.filtered(lambda c: c.state == 'pending_approval'))
-            mkt_revenue = sum(camps.mapped('attributed_revenue'))
+            # Dùng 1 mô hình chuẩn last_touch xuyên suốt để tuyệt đối không đếm trùng doanh thu
+            try:
+                from odoo.addons.unified_marketing_hub.services.tracker import compute_attributed_revenues
+                attr_map = compute_attributed_revenues(env, attribution_model='last_touch')
+                mkt_revenue = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in camps.ids)
+            except Exception:
+                mkt_revenue = sum(camps.mapped('attributed_revenue_stored'))
             mkt_leads = sum(camps.mapped('lead_count'))
             mkt_dlq_open = env['mkt.dlq'].sudo().search_count([('state', '=', 'open')])
             if 'mkt.channel.account' in env:

@@ -199,7 +199,7 @@ def check_recipient_compliance(
 
     now = now_utc or datetime.utcnow()
 
-    # 4. Kiểm tra Frequency Cap 24h (NĐ 91/2020/NĐ-CP) — tính cả job đang dispatching chống race condition
+    # 4. Kiểm tra Frequency Cap 24h (NĐ 91/2020/NĐ-CP) — chỉ tính tin quảng cáo (promotional), không chặn oan bởi tin giao dịch
     if channel_type in ('email', 'sms', 'zalo_zns'):
         cutoff_24h = now - timedelta(hours=24)
         cap = get_frequency_cap(channel_type)
@@ -207,6 +207,9 @@ def check_recipient_compliance(
         recent_sent = env['mkt.dispatch.queue'].sudo().search_count([
             ('normalized_address', '=', normalized_address),
             ('channel_type', 'in', channels_group),
+            '|',
+            ('campaign_id', '=', False),
+            ('campaign_id.campaign_category', '=', 'promotional'),
             '|',
             ('state', '=', 'dispatching'),
             '&',
@@ -253,7 +256,7 @@ def ensure_opt_out_footer(channel_type, body, unsubscribe_url='', campaign_categ
         return text
     lower = text.lower()
     if channel_type == 'email':
-        if not re.search(r'(unsubscribe|hủy đăng ký|huy dang ky|từ chối nhận tin|tu choi nhan tin|/mkt/preferences/)', lower):
+        if not re.search(r'(unsubscribe|hủy đăng ký|huy dang ky|từ chối nhận tin|tu choi nhan tin|quản lý quyền riêng tư|/mkt/preferences/)', lower):
             link = unsubscribe_url or '/mkt/preferences/demo'
             footer = (
                 f'<hr style="border:none;border-top:1px solid #e5ecf3;margin:20px 0;"/>'

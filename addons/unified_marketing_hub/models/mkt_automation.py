@@ -582,13 +582,18 @@ class MktParticipant(models.Model):
                     self._force_exit('exited_opt_out', f'Khách đã Opt-out/DNC ({sup.reason}).')
                     return 'exited_opt_out', self.exited_reason
 
-        # 2. Goal Met — đã xác nhận/hoàn thành đơn hàng sau khi vào luồng
+        # 2. Goal Met — đã xác nhận/hoàn thành đơn hàng ĐẶT MỚI sau khi vào luồng
+        # (dùng date_order thay vì write_date để tránh việc sửa ghi chú đơn cũ đá oan khách khỏi luồng)
         if flow.exit_on_order and self.customer_id:
             Order = self.env['khach_hang.order'].sudo()
             won_order = Order.search([
                 ('customer_id', '=', self.customer_id.id),
                 ('state', 'in', ('confirmed', 'shipping', 'done')),
-                ('write_date', '>=', self.entered_at),
+                '|',
+                ('date_order', '>=', self.entered_at),
+                '&',
+                ('date_order', '=', False),
+                ('create_date', '>=', self.entered_at),
             ], limit=1)
             if won_order:
                 self._force_exit('exited_goal', f'Đạt mục tiêu: khách đã xác nhận đơn hàng {won_order.name}.')
@@ -735,12 +740,22 @@ class MktExecutionTrace(models.Model):
         base_url = self.env['ir.config_parameter'].sudo().get_str('web.base.url', 'http://127.0.0.1:8069').rstrip('/')
         portal_url = self.env['ir.config_parameter'].sudo().get_str('mkt.web_portal_url', 'http://localhost:3000').rstrip('/')
 
+        def _maybe_complete():
+            executed_ids = set(part.trace_ids.filtered(lambda t: t.state in ('done', 'skipped', 'cancelled', 'failed')).mapped('node_id').ids)
+            pending_any = bool(part.trace_ids.filtered(lambda t: t.state in ('scheduled', 'running')))
+            waiting_kids = bool(part.flow_version_id.node_ids.filtered(
+                lambda n: n.parent_node_id.id in executed_ids and n.id not in executed_ids
+            ))
+            if not pending_any and not waiting_kids and part.state == 'running':
+                part.write({'state': 'completed'})
+
         try:
             # --- Nhóm hành động phát hành kênh (Email / SMS / ZNS / Telegram / In-App / Web Push / Card) ---
             if node.action_type in ('send_email', 'send_sms', 'send_telegram', 'send_in_app', 'send_web_push', 'send_card'):
                 content = node.content_id
                 if content and content.ai_generated and content.state != 'approved':
                     self.write({'state': 'skipped', 'executed_at': now, 'result_note': f'Nội dung AI "{content.name}" chưa được duyệt.'})
+                    _maybe_complete()
                     return False
 
                 if node.action_type == 'send_sms':
@@ -758,6 +773,7 @@ class MktExecutionTrace(models.Model):
 
                 if not addr:
                     self.write({'state': 'skipped', 'executed_at': now, 'result_note': f'Thiếu địa chỉ {ch_type} hợp lệ.'})
+                    _maybe_complete()
                     return False
 
                 camp_cat = flow.campaign_id.campaign_category or 'promotional'
@@ -771,6 +787,7 @@ class MktExecutionTrace(models.Model):
                 )
                 if not allowed:
                     self.write({'state': 'skipped', 'executed_at': now, 'result_note': f'[{ccode}] {cdetail}'})
+                    _maybe_complete()
                     return False
 
                 card_url = flow.campaign_id.fallback_url or f'{portal_url}/products.html'
@@ -904,6 +921,7 @@ class MktExecutionTrace(models.Model):
                 url = (action_cfg.get('url') or '').strip()
                 if not is_safe_public_url(url):
                     self.write({'state': 'failed', 'executed_at': now, 'result_note': f'Chặn SSRF: URL webhook không hợp lệ ({url}).'})
+                    _maybe_complete()
                     return False
                 payload = json.dumps({'flow': flow.name, 'node': node.name, 'recipient': info['name']}).encode('utf-8')
                 req = urllib.request.Request(url, data=payload, headers={'Content-Type': 'application/json'}, method='POST')
@@ -921,16 +939,11 @@ class MktExecutionTrace(models.Model):
                 part._schedule_node(child, base_time=now)
 
             # Chỉ đánh dấu hoàn thành khi KHÔNG còn bước con chưa chạy hoặc nhánh song song đang chờ
-            executed_node_ids = set(part.trace_ids.filtered(lambda t: t.state in ('done', 'skipped', 'cancelled', 'failed')).mapped('node_id').ids)
-            has_pending = bool(part.trace_ids.filtered(lambda t: t.state in ('scheduled', 'running')))
-            has_waiting_children = bool(part.flow_version_id.node_ids.filtered(
-                lambda n: n.parent_node_id.id in executed_node_ids and n.id not in executed_node_ids
-            ))
-            if not has_pending and not has_waiting_children and part.state == 'running':
-                part.write({'state': 'completed'})
+            _maybe_complete()
 
             return True
         except Exception as e:
             _logger.exception('[MKT Automation] Lỗi khi chạy trace #%s', self.id)
             self.write({'state': 'failed', 'executed_at': now, 'result_note': str(e)[:400]})
+            _maybe_complete()
             return False

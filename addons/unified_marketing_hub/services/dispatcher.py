@@ -536,7 +536,7 @@ def _attempt_smart_fallback(job, primary_err, now, traces, t_step):
     res = send_via_adapter(job, override_account=fallback_acc, override_channel_type=fb_ch, override_address=fb_addr)
     if res.get('ok'):
         t_step = _append_trace(traces, f'4b. Smart Fallback: {job.channel_type} -> {fb_ch} THÀNH CÔNG', t_step)
-        return {'account': fallback_acc, 'channel_type': fb_ch, 'res': res}, t_step
+        return {'account': fallback_acc, 'channel_type': fb_ch, 'cost': float(fallback_acc.unit_cost or 0.0), 'res': res}, t_step
     t_step = _append_trace(traces, f'4b. Smart Fallback ({fb_ch}) thất bại: {res.get("error", "")[:80]}', t_step)
     return None, t_step
 
@@ -679,17 +679,33 @@ def process_dispatch_batch(env, batch_size=50, now_utc=None):
             t_step = _append_trace(traces, '3. Circuit Breaker OPEN (Fail-fast 1ms)', t_step)
             fb_ok, t_step = _attempt_smart_fallback(job, err_msg, now, traces, t_step)
             if fb_ok:
+                total_ms = max(1, int((time.monotonic() - t0) * 1000))
+                fb_ch = fb_ok['channel_type']
+                fb_ext_id = fb_ok['res'].get('external_msg_id') or ''
+                fb_cost = float(fb_ok.get('cost', 0.0) or 0.0)
                 job.write({
                     'state': 'fallback_success',
-                    'fallback_channel_type': fb_ok['channel_type'],
-                    'external_msg_id': fb_ok['res'].get('external_msg_id') or '',
+                    'fallback_channel_type': fb_ch,
+                    'external_msg_id': fb_ext_id,
+                    'actual_cost': fb_cost,
                     'sent_at': now,
                     'delivered_at': now,
                     'lease_until': False,
                     'trace_logs_json': json.dumps(traces, ensure_ascii=False),
-                    'total_latency_ms': max(1, int((time.monotonic() - t0) * 1000)),
-                    'last_error': f'Kênh chính ngắt mạch -> đã chuyển dự phòng thành công qua {fb_ok["channel_type"]}.',
+                    'total_latency_ms': total_ms,
+                    'last_error': f'Kênh chính ngắt mạch -> đã chuyển dự phòng thành công qua {fb_ch}.',
                 })
+                env['mkt.tracking.event'].sudo().create({
+                    'dispatch_id': job.id,
+                    'campaign_id': job.campaign_id.id if job.campaign_id else False,
+                    'customer_id': job.customer_id.id if job.customer_id else False,
+                    'lead_id': job.lead_id.id if job.lead_id else False,
+                    'event_type': 'delivered',
+                    'occurred_at': now,
+                    'metadata_json': json.dumps({'fallback_channel': fb_ch, 'external_msg_id': fb_ext_id, 'latency_ms': total_ms}),
+                })
+                if job.trace_id:
+                    job.trace_id.write({'state': 'done', 'executed_at': now, 'result_note': f'Fallback thành công qua {fb_ch} ({fb_ext_id})'})
                 continue
             job.write({'trace_logs_json': json.dumps(traces, ensure_ascii=False)})
             job._handle_failure('CIRCUIT_OPEN', err_msg, now)
@@ -709,26 +725,28 @@ def process_dispatch_batch(env, batch_size=50, now_utc=None):
             sms_meta = analyze_sms_segments(final_body, unit_cost=account.unit_cost or 550.0)
             actual_est_cost = max(actual_est_cost, sms_meta['estimated_cost'])
 
-        # 8. Kiểm tra số dư ví SMS/ZNS trước khi gửi
+        # 8. Giữ chỗ trừ ví SMS/ZNS NGUYÊN TỬ bằng SQL trước khi gọi API ngoài (chống TOCTOU race condition)
+        wallet_reserved = False
         if account and job.channel_type in ('sms', 'zalo_zns') and actual_est_cost > 0:
-            if account.wallet_balance < actual_est_cost:
+            env.cr.execute(
+                "UPDATE mkt_channel_account SET wallet_balance = wallet_balance - %s "
+                "WHERE id = %s AND wallet_balance >= %s RETURNING wallet_balance",
+                (actual_est_cost, account.id, actual_est_cost),
+            )
+            reserved_row = env.cr.fetchone()
+            account.invalidate_recordset(['wallet_balance'])
+            if not reserved_row:
                 t_step = _append_trace(traces, '3. Số dư ví SMS/ZNS không đủ', t_step)
                 job.write({'trace_logs_json': json.dumps(traces, ensure_ascii=False)})
                 job._handle_failure('INSUFFICIENT_WALLET', f'Số dư ví {account.name} không đủ ({account.wallet_balance:,.0f} ₫ < {actual_est_cost:,.0f} ₫).', now)
                 continue
+            wallet_reserved = True
 
         # 9. Gửi qua Strategy Adapter
         res = send_via_adapter(job)
         if res.get('ok'):
             if account:
                 account.record_circuit_success()
-            if account and actual_est_cost > 0 and job.channel_type in ('sms', 'zalo_zns'):
-                # Trừ ví nguyên tử bằng SQL để chống race condition giữa các worker
-                env.cr.execute(
-                    "UPDATE mkt_channel_account SET wallet_balance = GREATEST(0, wallet_balance - %s) WHERE id = %s",
-                    (actual_est_cost, account.id),
-                )
-                account.invalidate_recordset(['wallet_balance'])
 
             new_state = 'delivered' if res.get('delivered_immediately') else 'sent'
             t_step = _append_trace(traces, f'4. Phát tán thành công qua {job.channel_type.upper()}', t_step)
@@ -757,6 +775,13 @@ def process_dispatch_batch(env, batch_size=50, now_utc=None):
             if job.trace_id:
                 job.trace_id.write({'state': 'done', 'executed_at': now, 'result_note': f'Gửi thành công ({res.get("external_msg_id")})'})
         else:
+            # Hoàn lại số tiền ví đã giữ chỗ nếu gửi thất bại
+            if wallet_reserved and account:
+                env.cr.execute(
+                    "UPDATE mkt_channel_account SET wallet_balance = wallet_balance + %s WHERE id = %s",
+                    (actual_est_cost, account.id),
+                )
+                account.invalidate_recordset(['wallet_balance'])
             if account:
                 account.record_circuit_failure(now)
             bounce = res.get('bounce_type')
@@ -779,17 +804,32 @@ def process_dispatch_batch(env, batch_size=50, now_utc=None):
                 fb_ok, t_step = _attempt_smart_fallback(job, err_detail, now, traces, t_step)
                 if fb_ok:
                     total_ms = max(1, int((time.monotonic() - t0) * 1000))
+                    fb_ch = fb_ok['channel_type']
+                    fb_ext_id = fb_ok['res'].get('external_msg_id') or ''
+                    fb_cost = float(fb_ok.get('cost', 0.0) or 0.0)
                     job.write({
                         'state': 'fallback_success',
-                        'fallback_channel_type': fb_ok['channel_type'],
-                        'external_msg_id': fb_ok['res'].get('external_msg_id') or '',
+                        'fallback_channel_type': fb_ch,
+                        'external_msg_id': fb_ext_id,
+                        'actual_cost': fb_cost,
                         'sent_at': now,
                         'delivered_at': now,
                         'lease_until': False,
                         'trace_logs_json': json.dumps(traces, ensure_ascii=False),
                         'total_latency_ms': total_ms,
-                        'last_error': f'Kênh {job.channel_type} lỗi ({err_detail[:100]}) -> đã gửi dự phòng qua {fb_ok["channel_type"]}.',
+                        'last_error': f'Kênh {job.channel_type} lỗi ({err_detail[:100]}) -> đã gửi dự phòng qua {fb_ch}.',
                     })
+                    env['mkt.tracking.event'].sudo().create({
+                        'dispatch_id': job.id,
+                        'campaign_id': job.campaign_id.id if job.campaign_id else False,
+                        'customer_id': job.customer_id.id if job.customer_id else False,
+                        'lead_id': job.lead_id.id if job.lead_id else False,
+                        'event_type': 'delivered',
+                        'occurred_at': now,
+                        'metadata_json': json.dumps({'fallback_channel': fb_ch, 'external_msg_id': fb_ext_id, 'latency_ms': total_ms}),
+                    })
+                    if job.trace_id:
+                        job.trace_id.write({'state': 'done', 'executed_at': now, 'result_note': f'Fallback thành công qua {fb_ch} ({fb_ext_id})'})
                     continue
 
                 job.write({

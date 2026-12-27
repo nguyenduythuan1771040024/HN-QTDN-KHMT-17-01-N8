@@ -167,12 +167,18 @@
                             <field name="approver_id"/>
                             <field name="van_ban_di_id"/>
                             <field name="budget"/>
+                            <field name="target_roas"/>
+                            <field name="min_learning_days"/>
                             <field name="media_spend"/>
                             <field name="estimated_cost"/>
                             <field name="actual_cost"/>
                             <field name="require_consent"/>
                             <field name="audience_sanity_threshold"/>
+                            <field name="ai_generated" readonly="1"/>
                         </group>
+                    </group>
+                    <group string="Tóm tắt Đề xuất AI Copilot" invisible="not ai_brief_summary">
+                        <field name="ai_brief_summary" nolabel="1" readonly="1"/>
                     </group>
                     <group>
                         <group string="Thời gian, Tệp khách hàng &amp; A/B Holdout">

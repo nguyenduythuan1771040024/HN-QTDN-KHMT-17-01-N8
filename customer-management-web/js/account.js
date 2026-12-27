@@ -329,17 +329,18 @@ async function loadMarketingPreferences() {
             const d = res.data;
             em.checked = Boolean(d.email_consent);
             sm.checked = Boolean(d.sms_consent);
-            if (tg) tg.checked = Boolean(d.telegram_enabled);
+            if (tg) tg.checked = Boolean(d.telegram_consent ?? d.telegram_enabled);
             if (tgId) tgId.value = d.telegram_chat_id || '';
-            if (wp) wp.checked = d.web_push_enabled !== false;
-            if (inapp) inapp.checked = d.in_app_enabled !== false;
+            if (wp) wp.checked = (d.web_push_consent ?? d.web_push_enabled) !== false;
+            if (inapp) inapp.checked = (d.in_app_consent ?? d.in_app_enabled) !== false;
             if (qs) qs.value = d.quiet_hours_start || '22:00';
             if (qe) qe.value = d.quiet_hours_end || '07:00';
             if (dnc) dnc.checked = Boolean(d.dnc);
             if (warnBox) {
-                if (d.warnings && d.warnings.length) {
+                const ws = res.warnings || d.warnings || [];
+                if (ws.length) {
                     warnBox.style.display = 'block';
-                    warnBox.textContent = d.warnings.join(' ');
+                    warnBox.textContent = ws.join(' ');
                 } else {
                     warnBox.style.display = 'none';
                 }
@@ -371,10 +372,10 @@ async function saveMarketingPreferences() {
             body: JSON.stringify({
                 email_consent: Boolean(em.checked),
                 sms_consent: Boolean(sm.checked),
-                telegram_enabled: Boolean(tg && tg.checked),
+                telegram_consent: Boolean(tg && tg.checked),
                 telegram_chat_id: tgId ? tgId.value.trim() : '',
-                web_push_enabled: Boolean(!wp || wp.checked),
-                in_app_enabled: Boolean(!inapp || inapp.checked),
+                web_push_consent: Boolean(!wp || wp.checked),
+                in_app_consent: Boolean(!inapp || inapp.checked),
                 quiet_hours_start: qs ? qs.value : '22:00',
                 quiet_hours_end: qe ? qe.value : '07:00',
                 dnc: Boolean(dnc && dnc.checked)
@@ -382,8 +383,11 @@ async function saveMarketingPreferences() {
         });
         const res = await resp.json();
         if (res && res.success) {
+            if (dnc && res.data && typeof res.data.dnc === 'boolean') {
+                dnc.checked = res.data.dnc;
+            }
             if (warnBox) {
-                const ws = (res.data && res.data.warnings) || [];
+                const ws = res.warnings || (res.data && res.data.warnings) || [];
                 if (ws.length) {
                     warnBox.style.display = 'block';
                     warnBox.textContent = ws.join(' ');
@@ -424,7 +428,8 @@ async function enableWebPushNotifications() {
         }
         const keyResp = await fetch('/api/auth/webpush/public-key');
         const keyData = await keyResp.json();
-        if (!keyData || !keyData.success || !keyData.public_key) {
+        const pubKey = (keyData && keyData.data && keyData.data.public_key) || (keyData && keyData.public_key) || '';
+        if (!keyData || !keyData.success || !pubKey) {
             showToast(keyData?.error || 'Hệ thống chưa cấu hình khóa Web Push VAPID.', 'warning');
             return;
         }
@@ -432,7 +437,7 @@ async function enableWebPushNotifications() {
         await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: _urlBase64ToUint8Array(keyData.public_key)
+            applicationServerKey: _urlBase64ToUint8Array(pubKey)
         });
         const subJson = sub.toJSON();
         const token = Auth.getToken();

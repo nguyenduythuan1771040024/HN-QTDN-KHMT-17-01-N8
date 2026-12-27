@@ -102,10 +102,13 @@ class CustomerManagementAPI(http.Controller):
                 'notes': f'[{service}] {message[:1000]}' + (f' | SĐT: {phone}' if phone and email else ''),
             }
             LeadModel = request.env['khach_hang.potential_customer'].sudo()
-            for utm_field in ('utm_source', 'utm_medium', 'utm_campaign'):
+            for utm_field in ('utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'fbc', 'fbp'):
                 if utm_field in LeadModel._fields and data.get(utm_field):
-                    lead_vals[utm_field] = str(data.get(utm_field))[:120]
+                    lead_vals[utm_field] = str(data.get(utm_field))[:255 if utm_field in ('fbclid', 'fbc', 'fbp') else 120]
             lead = LeadModel.create(lead_vals)
+            visitor_id = str(data.get('visitor_id') or '').strip()
+            if visitor_id and 'mkt.web.event' in request.env:
+                request.env['mkt.web.event'].sudo().bind_visitor_identity(visitor_id, lead_id=lead.id)
 
             # Ghi nhận bằng chứng Consent rõ ràng nếu khách chủ động tích chọn (Luật 91/2025/QH15)
             if data.get('consent_marketing') is True and 'mkt.consent.log' in request.env:
@@ -403,6 +406,9 @@ class CustomerManagementAPI(http.Controller):
                     order_vals[utm_field] = str(data.get(utm_field))[:120]
 
             order = OrderModel.create(order_vals)
+            visitor_id = str(data.get('visitor_id') or '').strip()
+            if visitor_id and 'mkt.web.event' in request.env:
+                request.env['mkt.web.event'].sudo().bind_visitor_identity(visitor_id, customer_id=order.customer_id.id)
             return json_response({'success': True, 'data': self._serialize_order(order)}, 201)
         except Exception as e:
             return json_response({'success': False, 'error': str(e)}, 500)
@@ -786,6 +792,16 @@ class CustomerManagementAPI(http.Controller):
             potential_customer = request.env['khach_hang.potential_customer'].sudo().browse(customer_id)
             if not potential_customer.exists():
                 return json_response({'success': False, 'error': 'Potential customer not found'}, 404)
+            if hasattr(potential_customer, 'action_convert_to_customer'):
+                action = potential_customer.action_convert_to_customer()
+                new_id = action.get('res_id') if isinstance(action, dict) else False
+                customer = request.env['khach_hang.customer'].sudo().browse(new_id) if new_id else request.env['khach_hang.customer'].sudo().browse()
+                if not customer.exists():
+                    return json_response({'success': False, 'error': 'Convert lead failed'}, 500)
+                return json_response({
+                    'success': True,
+                    'data': {'new_customer_id': customer.id, 'new_customer_name': customer.name},
+                })
             contact = (potential_customer.contact_info or '').strip()
             customer = request.env['khach_hang.customer'].sudo().create({
                 'name': potential_customer.name,

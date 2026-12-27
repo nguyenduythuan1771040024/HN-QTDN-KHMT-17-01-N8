@@ -258,6 +258,36 @@ class AiToolRegistry(models.AbstractModel):
                     'parameters': {'type': 'object', 'properties': {}},
                 },
             },
+            {
+                'type': 'function',
+                'function': {
+                    'name': 'get_marketing_growth_and_ads_ai',
+                    'description': 'Tổng hợp Closed-Loop Marketing AI: Phễu Traffic Web thật, Meta/Facebook Ads (Spend, ROAS, CTR, CAPI EMQ), Blended MER toàn hệ thống, tỷ lệ duyệt AI (Approval Rate), Learning Log và đề xuất tối ưu chờ duyệt.',
+                    'parameters': {
+                        'type': 'object',
+                        'properties': {
+                            'window_days': {'type': 'integer', 'description': 'Cửa sổ thời gian (ngày), mặc định 30.'},
+                        },
+                    },
+                },
+            },
+            {
+                'type': 'function',
+                'function': {
+                    'name': 'draft_marketing_campaign_from_brief',
+                    'description': 'Lập bản nháp chiến dịch Marketing (state=draft, KHÔNG tự chạy/tiêu tiền) từ mô tả tiếng Việt, tự lọc sản phẩm còn hàng, gắn phân khúc mục tiêu + [Auto] loại trừ, và tạo 2 biến thể A/B đạt chuẩn NĐ 91.',
+                    'parameters': {
+                        'type': 'object',
+                        'properties': {
+                            'brief_text': {'type': 'string', 'description': 'Mô tả mục tiêu & đối tượng chiến dịch.'},
+                            'goal': {'type': 'string', 'enum': ['lead_gen', 'revenue_scale', 'cart_recovery', 'retention_winback', 'product_launch']},
+                            'budget': {'type': 'number', 'description': 'Ngân sách trần dự kiến (VNĐ).'},
+                            'target_roas': {'type': 'number', 'description': 'ROAS mục tiêu (VD: 3.0).'},
+                        },
+                        'required': ['brief_text'],
+                    },
+                },
+            },
         ]
 
     @api.model
@@ -282,6 +312,8 @@ class AiToolRegistry(models.AbstractModel):
             'query_marketing_campaigns': lambda: self._tool_query_marketing_campaigns(arguments, side_effects),
             'get_marketing_funnel_and_attribution': lambda: self._tool_get_marketing_funnel(side_effects),
             'get_marketing_compliance_and_dlq': lambda: self._tool_get_marketing_compliance_dlq(side_effects),
+            'get_marketing_growth_and_ads_ai': lambda: self._tool_get_marketing_growth_and_ads_ai(arguments, side_effects),
+            'draft_marketing_campaign_from_brief': lambda: self._tool_draft_marketing_campaign_from_brief(arguments, side_effects),
         }
         fn = handlers.get(name)
         return fn() if fn else {'error': f'Unknown tool: {name}'}
@@ -1320,3 +1352,123 @@ class AiToolRegistry(models.AbstractModel):
             'bot_clicks_filtered': bot_filtered,
             'skipped_compliance': skipped,
         }
+
+    def _tool_get_marketing_growth_and_ads_ai(self, args, side_effects):
+        if 'mkt.learning.log' not in self.env:
+            return {'error': 'Module unified_marketing_hub chưa được nâng cấp.'}
+        from datetime import datetime, timedelta
+        window_days = max(1, min(365, int(args.get('window_days') or 30)))
+        cids = self.env.companies.ids or [self.env.company.id]
+        comp_dom = ['|', ('company_id', '=', False), ('company_id', 'in', cids)]
+        cutoff = datetime.utcnow() - timedelta(days=window_days)
+
+        TrafficDaily = self.env['mkt.traffic.daily'].sudo()
+        Insight = self.env['mkt.ads.insight.daily'].sudo()
+        CapiLog = self.env['mkt.meta.capi.log'].sudo()
+        Rec = self.env['mkt.optimization.recommendation'].sudo()
+        LearnLog = self.env['mkt.learning.log'].sudo()
+        Dispatch = self.env['mkt.dispatch.queue'].sudo()
+        Order = self.env['khach_hang.order'].sudo()
+
+        td_rows = TrafficDaily.search(comp_dom + [('date', '>=', cutoff.date())])
+        ins_rows = Insight.search(comp_dom + [('date', '>=', cutoff.date())])
+        capi_rows = CapiLog.search(comp_dom + [('occurred_at', '>=', cutoff)])
+        disp_c_dom = ['|', ('campaign_id', '=', False), '|', ('campaign_id.company_id', '=', False), ('campaign_id.company_id', 'in', cids)]
+        disp_rows = Dispatch.search(disp_c_dom + [('create_date', '>=', cutoff)])
+        from odoo.addons.unified_marketing_hub.services.tracker import compute_attributed_revenues, order_window_domain
+        ord_dom = order_window_domain(cutoff)
+        if 'company_id' in Order._fields:
+            ord_dom += comp_dom
+        ord_rows = Order.search(ord_dom)
+
+        ads_spend = sum(ins_rows.mapped('spend'))
+        disp_cost = sum(disp_rows.mapped('actual_cost'))
+        total_rev = sum(ord_rows.mapped('total_amount'))
+        total_spend = ads_spend + disp_cost
+        blended_mer = round(total_rev / total_spend, 2) if total_spend > 0 else 0.0
+        avg_emq = round(sum(capi_rows.mapped('emq_score')) / len(capi_rows), 1) if capi_rows else 0.0
+
+        attr_map = compute_attributed_revenues(self.env, attribution_model='last_touch', order_since=cutoff)
+        meta_cids = list(set(ins_rows.mapped('campaign_id').ids))
+        meta_rev = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in meta_cids)
+        meta_roas = round(meta_rev / ads_spend, 2) if ads_spend > 0 else 0.0
+
+        applied_cnt = Rec.search_count(comp_dom + [('state', '=', 'applied')])
+        dismissed_cnt = Rec.search_count(comp_dom + [('state', '=', 'dismissed')])
+        pending_recs = Rec.search(comp_dom + [('state', '=', 'pending')], order='id desc', limit=6)
+        decided = applied_cnt + dismissed_cnt
+        approval_rate = round((applied_cnt / decided) * 100.0, 1) if decided > 0 else 0.0
+
+        pv = sum(td_rows.mapped('page_views'))
+        p_view = sum(td_rows.mapped('product_views'))
+        atc = sum(td_rows.mapped('add_to_carts'))
+        leads = sum(td_rows.mapped('leads'))
+        orders_cnt = sum(td_rows.mapped('orders'))
+        side_effects['chart'] = {
+            'type': 'bar',
+            'title': f'Phễu Web Thực & Meta Ads ({window_days} ngày)',
+            'labels': ['Page View', 'Xem SP', 'Thêm giỏ', 'Lead Form', 'Đơn hàng'],
+            'values': [pv, p_view, atc, leads, orders_cnt],
+        }
+        if pending_recs:
+            side_effects['export'] = self.env['ai.export.cache'].create_export(
+                'De_xuat_toi_uu_AI_Marketing',
+                ['Chiến dịch', 'Loại đề xuất', 'Ưu tiên', 'Tiêu đề', 'Tác động kỳ vọng'],
+                [[r.campaign_id.code or r.campaign_id.name, r.rec_type, r.priority, r.title, r.expected_impact or ''] for r in pending_recs],
+            )
+        return {
+            'window_days': window_days,
+            'web_funnel': {'page_views': pv, 'product_views': p_view, 'add_to_carts': atc, 'leads': leads, 'orders': orders_cnt},
+            'meta_ads': {'spend': ads_spend, 'roas': meta_roas, 'capi_events': len(capi_rows), 'avg_emq': avg_emq},
+            'ai_mops': {'blended_mer': blended_mer, 'total_revenue': total_rev, 'total_spend': total_spend, 'approval_rate': approval_rate, 'applied_count': applied_cnt, 'dismissed_count': dismissed_cnt},
+            'pending_recommendations': [
+                {'id': r.id, 'campaign': r.campaign_id.code or r.campaign_id.name, 'rec_type': r.rec_type, 'priority': r.priority, 'title': r.title}
+                for r in pending_recs
+            ],
+            'latest_learnings': [
+                {'campaign': l.campaign_id.code or l.campaign_id.name, 'bottleneck': l.bottleneck_code, 'roas': l.roas, 'blended_mer': l.blended_mer, 'learning_phase_ready': l.learning_phase_ready}
+                for l in LearnLog.search(comp_dom, order='analyzed_at desc, id desc', limit=3)
+            ],
+        }
+
+    def _tool_draft_marketing_campaign_from_brief(self, args, side_effects):
+        if 'mkt.campaign' not in self.env:
+            return {'error': 'Module unified_marketing_hub chưa cài.'}
+        user = self.env.user
+        if not (
+            user.has_group('base.group_system')
+            or user.has_group('unified_marketing_hub.group_marketing_manager')
+            or user.has_group('unified_marketing_hub.group_marketing_user')
+        ):
+            return {'error': 'Bạn không có quyền tạo chiến dịch Marketing. Cần quyền Marketing User/Manager hoặc Admin.'}
+        brief = (args.get('brief_text') or '').strip()
+        if not brief:
+            return {'error': 'Vui lòng cung cấp nội dung brief chiến dịch.'}
+        try:
+            camp = self.env['mkt.campaign'].create_from_ai_brief(
+                brief_text=brief,
+                goal=args.get('goal') or 'lead_gen',
+                budget=float(args.get('budget') or 10_000_000.0),
+                target_roas=float(args.get('target_roas') or 3.0),
+            )
+            from odoo.addons.unified_marketing_hub.services.ai_marketing import score_content_deliverability
+            contents = []
+            for ct in camp.content_ids:
+                sc = score_content_deliverability(ct.channel_type, subject=ct.subject, body_html=ct.body_html, body_text=ct.body_text)
+                contents.append({'name': ct.name, 'variant': ct.ab_variant, 'channel': ct.channel_type, 'score': sc['score'], 'grade': sc['grade']})
+            return {
+                'ok': True,
+                'campaign_id': camp.id,
+                'code': camp.code,
+                'name': camp.name,
+                'state': camp.state,
+                'utm_campaign': camp.utm_campaign,
+                'budget': camp.budget,
+                'target_roas': camp.target_roas,
+                'ai_brief_summary': camp.ai_brief_summary,
+                'segments': camp.segment_ids.mapped('name'),
+                'exclude_segments': camp.exclude_segment_ids.mapped('name'),
+                'contents': contents,
+            }
+        except Exception as e:
+            return {'error': str(e)}

@@ -9,4 +9,7 @@ from . import mkt_social
 from . import mkt_automation
 from . import mkt_dispatch
 from . import mkt_tracking
+from . import mkt_traffic
+from . import mkt_meta_ads
+from . import mkt_optimization
 from . import erp_integrations

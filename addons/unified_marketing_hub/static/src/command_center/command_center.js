@@ -33,6 +33,23 @@ export class MktCommandCenter extends Component {
             // Bulk DLQ & A/B Winner
             retryingDlq: false,
             pickingWinnerId: null,
+            // Closed-Loop Optimizer & Meta Ads
+            runningOptimizer: false,
+            syncingMeta: false,
+            decidingRecId: null,
+            // AI Campaign Brief Copilot & Executive Digest
+            aiBriefDrawerOpen: false,
+            aiBriefRunning: false,
+            aiBriefResult: null,
+            aiBriefForm: {
+                goal: "lead_gen",
+                brief_text: "Chạy quảng cáo Facebook thu hút Lead doanh nghiệp B2B quan tâm phần mềm ERP, có Email hợp lệ",
+                budget: 15000000,
+                target_roas: 3.0,
+                product_id: "",
+            },
+            digestLoading: false,
+            executiveDigest: null,
             // Multi-Channel CQRS Simulator Drawer
             simDrawerOpen: false,
             simRunning: false,
@@ -399,6 +416,149 @@ export class MktCommandCenter extends Component {
         if (st === "open") return "Ngắt mạch";
         if (st === "half_open") return "Thăm dò";
         return "Ổn định";
+    }
+
+    async runOptimizerNow() {
+        this.state.runningOptimizer = true;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/optimizer/run", {});
+            if (res && res.ok) {
+                const r = res.result || {};
+                this.state.notice = `Đã chạy Vòng lặp Tối ưu 6 bước (${r.analyzed || 0} chiến dịch, ${r.recommendations || 0} đề xuất).`;
+                await this.loadData();
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Không thể chạy Vòng lặp Tối ưu.";
+        } finally {
+            this.state.runningOptimizer = false;
+        }
+    }
+
+    async decideRecommendation(recId, decision) {
+        this.state.decidingRecId = recId;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/optimizer/decide", { rec_id: recId, decision });
+            if (res && res.ok) {
+                this.state.notice = decision === "approve"
+                    ? `Đã duyệt & áp dụng: ${res.note || "Thành công"}`
+                    : "Đã bỏ qua đề xuất tối ưu.";
+                await this.loadData();
+            } else {
+                this.state.error = (res && res.error) || "Không thể xử lý đề xuất.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi khi xử lý đề xuất.";
+        } finally {
+            this.state.decidingRecId = null;
+        }
+    }
+
+    async syncMetaAds(syncAction) {
+        this.state.syncingMeta = true;
+        this.state.error = "";
+        try {
+            const res = await rpc("/mkt_hub/meta/sync", { sync_action: syncAction });
+            if (res && res.ok) {
+                this.state.notice = syncAction === "audiences"
+                    ? `Đã đồng bộ ${res.synced || 0} Audience (SHA-256 + lọc Consent/DNC) sang Meta Ads.`
+                    : `Đã kéo ${res.synced || 0} dòng Meta Ads Insights & cập nhật chi phí chiến dịch.`;
+                await this.loadData();
+            } else {
+                this.state.error = (res && res.error) || "Chưa thể đồng bộ Meta Ads.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi đồng bộ Meta Ads.";
+        } finally {
+            this.state.syncingMeta = false;
+        }
+    }
+
+    getRecPriorityBadge(prio) {
+        if (prio === "high") return "mkt-badge mkt-badge-danger";
+        if (prio === "medium") return "mkt-badge mkt-badge-warn";
+        return "mkt-badge mkt-badge-info";
+    }
+
+    getRecPriorityLabel(prio) {
+        if (prio === "high") return "Ưu tiên Cao";
+        if (prio === "medium") return "Trung bình";
+        return "Thấp";
+    }
+
+    // ==================== AI CAMPAIGN BRIEF COPILOT & DIGEST ====================
+    openAiBriefDrawer() {
+        this.state.aiBriefDrawerOpen = true;
+        this.state.aiBriefResult = null;
+        this.state.error = "";
+    }
+
+    closeAiBriefDrawer() {
+        this.state.aiBriefDrawerOpen = false;
+    }
+
+    updateAiBriefField(field, value) {
+        this.state.aiBriefForm[field] = value;
+    }
+
+    async submitAiBrief() {
+        if (!(this.state.aiBriefForm.brief_text || "").trim()) {
+            this.state.error = "Vui lòng nhập mô tả mục tiêu chiến dịch.";
+            return;
+        }
+        this.state.aiBriefRunning = true;
+        this.state.error = "";
+        this.state.aiBriefResult = null;
+        try {
+            const pid = this.state.aiBriefForm.product_id ? [parseInt(this.state.aiBriefForm.product_id, 10)] : [];
+            const res = await rpc("/mkt_hub/ai/create_campaign_brief", {
+                brief_text: this.state.aiBriefForm.brief_text,
+                goal: this.state.aiBriefForm.goal,
+                budget: parseFloat(this.state.aiBriefForm.budget) || 10000000,
+                target_roas: parseFloat(this.state.aiBriefForm.target_roas) || 3.0,
+                product_ids: pid,
+                channels: ["email", "in_app"],
+            });
+            if (res && res.ok) {
+                this.state.aiBriefResult = res;
+                this.state.notice = `AI Copilot đã tạo chiến dịch nháp ${res.code} (chờ duyệt).`;
+                await this.loadData();
+            } else {
+                this.state.error = (res && res.error) || "Không thể tạo chiến dịch từ AI Brief.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi khi gọi AI Brief Copilot.";
+        } finally {
+            this.state.aiBriefRunning = false;
+        }
+    }
+
+    openAiDraftCampaign() {
+        if (!this.state.aiBriefResult) return;
+        const cid = this.state.aiBriefResult.campaign_id;
+        const cname = this.state.aiBriefResult.name;
+        this.closeAiBriefDrawer();
+        this.openRecord("mkt.campaign", cid, cname);
+    }
+
+    async loadExecutiveDigest() {
+        this.state.digestLoading = true;
+        this.state.error = "";
+        try {
+            const daysMap = { "7d": 7, "30d": 30, "90d": 90, "all": 30 };
+            const wDays = daysMap[this.state.dateRange] || 30;
+            const res = await rpc("/mkt_hub/ai/executive_digest", { window_days: wDays });
+            if (res && res.ok) {
+                this.state.executiveDigest = res.digest;
+            } else {
+                this.state.error = (res && res.error) || "Không thể tạo bản tóm tắt AI.";
+            }
+        } catch (err) {
+            this.state.error = (err && err.message) || "Lỗi khi tạo bản tóm tắt AI điều hành.";
+        } finally {
+            this.state.digestLoading = false;
+        }
     }
 
     openNewCampaign() {

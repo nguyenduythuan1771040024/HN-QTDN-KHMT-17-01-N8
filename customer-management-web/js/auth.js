@@ -85,7 +85,12 @@ class AuthService {
     // Login
     async login(username, password) {
         try {
-            const result = await this.authRequest('/api/auth/login', { username, password });
+            const trackerId = (window.MktTracker && window.MktTracker.getIdentity) ? window.MktTracker.getIdentity() : {};
+            const result = await this.authRequest('/api/auth/login', {
+                username,
+                password,
+                visitor_id: trackerId.visitor_id || ''
+            });
             
             if (result.success) {
                 this.saveAuth(result.data.token, result.data.customer);
@@ -372,7 +377,7 @@ async function markNotificationsRead(id = null) {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + token
             },
-            body: JSON.stringify(id ? { id } : {})
+            body: JSON.stringify(id ? { notification_id: id, id } : {})
         });
         await loadPortalNotifications();
     } catch (e) {}
@@ -380,8 +385,11 @@ async function markNotificationsRead(id = null) {
 
 async function openPortalNotification(id, ctaUrl) {
     await markNotificationsRead(id);
-    if (ctaUrl && (ctaUrl.startsWith('/') || ctaUrl.startsWith('http://') || ctaUrl.startsWith('https://'))) {
-        window.location.href = ctaUrl;
+    if (ctaUrl) {
+        const isSafeRelative = /^[a-zA-Z0-9_./#-]+$/.test(ctaUrl) && !ctaUrl.startsWith('//');
+        if (ctaUrl.startsWith('/') || ctaUrl.startsWith('http://') || ctaUrl.startsWith('https://') || isSafeRelative) {
+            window.location.href = ctaUrl.startsWith('account.html') ? ('/' + ctaUrl) : ctaUrl;
+        }
     }
 }
 window.openPortalNotification = openPortalNotification;
@@ -511,6 +519,7 @@ async function handleAuthSubmit(e) {
         const confirmPassword = document.getElementById('authConfirmPassword')?.value;
         const consentMarketing = Boolean(document.getElementById('authMarketingConsent')?.checked);
         const utm = (typeof window.getUtmAttribution === 'function') ? window.getUtmAttribution() : {};
+        const trackerId = (window.MktTracker && window.MktTracker.getIdentity) ? window.MktTracker.getIdentity() : {};
         
         if (!name) {
             showToast('Vui lòng nhập họ và tên!', 'error');
@@ -533,8 +542,12 @@ async function handleAuthSubmit(e) {
             email,
             phone,
             consent_marketing: consentMarketing,
+            visitor_id: trackerId.visitor_id || '',
             ...utm
         });
+        if (result && result.success && window.MktTracker) {
+            window.MktTracker.track('register');
+        }
     }
     
     // Enable button

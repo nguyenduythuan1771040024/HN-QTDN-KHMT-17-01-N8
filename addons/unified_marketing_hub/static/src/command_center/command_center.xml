@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="unified_marketing_hub.CommandCenter">
         <div class="mkt-shell">
-            <!-- Airy Calm Nordic Slate Hero -->
+            <!-- Royal Fintech Hero (Style C + Subtle Three.js 6-Channel Wave) -->
             <header class="mkt-hero">
                 <div class="mkt-hero-top">
                     <div>
@@ -46,13 +46,19 @@
                             </span>
                             <span>Xuất Excel</span>
                         </a>
-                        <button class="mkt-btn-teal" t-on-click="() => this.openSimDrawer()">
+                        <button class="mkt-btn-soft" data-dn-tip-title="Gửi thử 6 kênh &amp; Kiểm tra chịu lỗi" data-dn-tip="Mở cửa sổ trượt gửi song song qua Email, Telegram, Webhook, In-App, Web Push và Zalo ZNS. Cho phép giả lập lỗi cổng để kiểm chứng tự chuyển kênh dự phòng (Fallback)." data-dn-tip-cat="AI &amp; Vận hành" t-on-click="() => this.openSimDrawer()">
                             <span class="mkt-ic">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                             </span>
                             <span>Gửi thử 6 kênh</span>
                         </button>
-                        <button class="mkt-btn-primary" t-on-click="() => this.openNewCampaign()">
+                        <button class="mkt-btn-teal" data-dn-tip-title="AI Copilot Lập Chiến dịch" data-dn-tip="Chỉ cần mô tả mục tiêu tiếng Việt và ngân sách trần — AI tạo chiến dịch Nháp (Draft), tự gắn tệp loại trừ DNC và sinh nội dung A/B để Quản lý duyệt trước khi chạy." data-dn-tip-cat="Marketing &amp; Ads" t-on-click="() => this.openAiBriefDrawer()">
+                            <span class="mkt-ic">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3m-3.5-6.5-2.1 2.1M7.6 16.4l-2.1 2.1m0-13 2.1 2.1m8.8 8.8 2.1 2.1"/></svg>
+                            </span>
+                            <span>AI Lập Chiến dịch</span>
+                        </button>
+                        <button class="mkt-btn-soft" t-on-click="() => this.openNewCampaign()">
                             <span class="mkt-ic">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                             </span>
@@ -113,11 +119,11 @@
                     <div class="mkt-kpi-card" t-on-click="() => this.openModel('mkt.campaign', 'Chiến dịch Marketing')">
                         <div class="mkt-kpi-top">
                             <span class="mkt-kpi-label">Doanh thu quy kết</span>
-                            <span class="mkt-kpi-icon" style="background:#e8f7f0;color:#166547;">
+                            <span class="mkt-kpi-icon" style="background:#ecfdf5;color:#047857;">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                             </span>
                         </div>
-                        <div class="mkt-kpi-val" style="color:#166547;"><t t-esc="this.formatCompactMoney(this.state.data.kpis.total_revenue)"/></div>
+                        <div class="mkt-kpi-val" style="color:#047857;"><t t-esc="this.formatCompactMoney(this.state.data.kpis.total_revenue)"/></div>
                         <div class="mkt-kpi-sub">
                             <span class="mkt-badge mkt-badge-ok">ROI <t t-esc="this.state.data.kpis.overall_roi"/>%</span>
                             <span><t t-esc="this.state.data.kpis.total_orders"/> đơn hàng</span>
@@ -389,6 +395,129 @@
                                 </div>
                             </div>
                         </t>
+                    </div>
+                </section>
+
+                <!-- Row 3.8: Closed-Loop Growth (1st-Party Web Traffic, Meta Ads 2-Way & Optimization Loop) -->
+                <section t-if="this.state.data.growth_loop" class="mkt-card" style="margin-bottom:18px;">
+                    <div class="mkt-card-head">
+                        <div>
+                            <h3 class="mkt-card-title">Vòng lặp Tối ưu Khép kín: Traffic Thực, Meta Ads 2 chiều &amp; Đề xuất</h3>
+                            <p class="mkt-card-sub">Theo dõi hành vi ẩn danh (Luật 91/2025), đồng bộ Custom/Exclusion Audience SHA-256, bắn CAPI và duyệt đề xuất tối ưu Human-in-the-loop.</p>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="mkt-btn-outline mkt-btn-xs" t-att-disabled="this.state.syncingMeta" t-on-click="() => this.syncMetaAds('insights')">
+                                <span t-if="this.state.syncingMeta">Đang đồng bộ...</span>
+                                <span t-else="">Kéo Meta Insights</span>
+                            </button>
+                            <button class="mkt-btn-outline mkt-btn-xs" t-att-disabled="this.state.syncingMeta" t-on-click="() => this.syncMetaAds('audiences')">
+                                Đồng bộ Audience
+                            </button>
+                            <button class="mkt-btn-outline mkt-btn-xs" t-att-disabled="this.state.digestLoading" t-on-click="() => this.loadExecutiveDigest()">
+                                <span t-if="this.state.digestLoading">Đang tóm tắt...</span>
+                                <span t-else="">Tóm tắt AI Điều hành</span>
+                            </button>
+                            <button class="mkt-btn-teal mkt-btn-xs" data-dn-tip-title="Vòng lặp Tối ưu Khép kín" data-dn-tip="Phân tích hiệu quả 6 bước dựa trên Blended MER, Learning Phase Guard và doanh thu ERP thực để đưa ra đề xuất tăng/giảm ngân sách chờ Quản lý duyệt (Human-in-the-Loop)." data-dn-tip-cat="Marketing &amp; Ads" t-att-disabled="this.state.runningOptimizer" t-on-click="() => this.runOptimizerNow()">
+                                <span t-if="this.state.runningOptimizer">Đang phân tích...</span>
+                                <span t-else="">Chạy Vòng lặp Tối ưu</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px;">
+                        <div style="background:#f8fafc;border:1px solid #e5ecf3;border-radius:12px;padding:14px;">
+                            <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;text-transform:uppercase;">Phễu Traffic Thực (1st-Party Web)</div>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12.5px;">
+                                <div><div style="color:#64748b;">Khách Web</div><strong style="font-size:16px;color:#1e293b;"><t t-esc="this.state.data.growth_loop.web_funnel.visitors"/></strong></div>
+                                <div><div style="color:#64748b;">Xem SP</div><strong style="font-size:16px;color:#1e293b;"><t t-esc="this.state.data.growth_loop.web_funnel.product_views"/></strong></div>
+                                <div><div style="color:#64748b;">Thêm giỏ</div><strong style="font-size:16px;color:#c98a2e;"><t t-esc="this.state.data.growth_loop.web_funnel.add_to_carts"/></strong></div>
+                                <div><div style="color:#64748b;">Page View</div><strong style="font-size:16px;color:#3b6790;"><t t-esc="this.state.data.growth_loop.web_funnel.page_views"/></strong></div>
+                                <div><div style="color:#64748b;">Lead Form</div><strong style="font-size:16px;color:#2d8a7e;"><t t-esc="this.state.data.growth_loop.web_funnel.leads"/></strong></div>
+                                <div><div style="color:#64748b;">Mua hàng</div><strong style="font-size:16px;color:#166547;"><t t-esc="this.state.data.growth_loop.web_funnel.orders"/></strong></div>
+                            </div>
+                        </div>
+
+                        <div style="background:#f8fafc;border:1px solid #e5ecf3;border-radius:12px;padding:14px;">
+                            <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;text-transform:uppercase;">Meta / Facebook Ads &amp; CAPI</div>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12.5px;">
+                                <div><div style="color:#64748b;">Chi phí Ads</div><strong style="font-size:15px;color:#1e293b;"><t t-esc="this.formatCompactMoney(this.state.data.growth_loop.meta_ads.spend)"/></strong></div>
+                                <div><div style="color:#64748b;">ROAS</div><strong style="font-size:16px;color:#166547;"><t t-esc="this.state.data.growth_loop.meta_ads.roas"/>x</strong></div>
+                                <div><div style="color:#64748b;">CTR</div><strong style="font-size:16px;color:#3b6790;"><t t-esc="this.state.data.growth_loop.meta_ads.ctr"/>%</strong></div>
+                                <div><div style="color:#64748b;">Sự kiện CAPI</div><strong style="font-size:16px;color:#2d8a7e;"><t t-esc="this.state.data.growth_loop.meta_ads.capi_count"/></strong></div>
+                                <div><div style="color:#64748b;">EMQ TB</div><strong style="font-size:16px;color:#1e293b;"><t t-esc="this.state.data.growth_loop.meta_ads.avg_emq"/>/10</strong></div>
+                                <div><div style="color:#64748b;">Sync Tệp</div><strong style="font-size:16px;color:#475569;"><t t-esc="this.state.data.growth_loop.meta_ads.audience_syncs"/></strong></div>
+                            </div>
+                        </div>
+
+                        <div t-if="this.state.data.growth_loop.ai_mops" style="background:#f4faf7;border:1px solid #cce6da;border-radius:12px;padding:14px;">
+                            <div style="font-size:12px;font-weight:700;color:#166547;margin-bottom:8px;text-transform:uppercase;">AI MOps &amp; Quản trị Rủi ro</div>
+                            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:12.5px;">
+                                <div><div style="color:#476859;">Blended MER</div><strong style="font-size:16px;color:#166547;"><t t-esc="this.state.data.growth_loop.ai_mops.blended_mer"/>x</strong></div>
+                                <div><div style="color:#476859;">Tỷ lệ duyệt AI</div><strong style="font-size:16px;color:#1e293b;"><t t-esc="this.state.data.growth_loop.ai_mops.approval_rate"/>%</strong></div>
+                                <div>
+                                    <div style="color:#475569;">Bảo vệ Kill Switch</div>
+                                    <strong t-if="this.state.data.growth_loop.ai_mops.ai_enabled" style="color:#047857;">SẴN SÀNG</strong>
+                                    <strong t-else="" style="color:#be123c;">ĐANG KHÓA</strong>
+                                </div>
+                                <div>
+                                    <div style="color:#476859;">Token tháng</div>
+                                    <strong t-if="this.state.data.growth_loop.ai_mops.token_budget &gt; 0" style="font-size:13.5px;color:#1e293b;"><t t-esc="this.state.data.growth_loop.ai_mops.token_used"/> / <t t-esc="this.state.data.growth_loop.ai_mops.token_budget"/></strong>
+                                    <strong t-else="" style="font-size:13px;color:#1e293b;"><t t-esc="this.state.data.growth_loop.ai_mops.token_used"/> / Không giới hạn</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div t-if="this.state.executiveDigest" style="background:#f0f7ff;border:1px solid #c9ddf5;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <strong style="font-size:13px;color:#1e3a5f;">Tóm tắt Điều hành AI (<t t-esc="this.state.executiveDigest.mode === 'llm' ? 'LLM' : 'Local Hybrid'"/>)</strong>
+                            <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => (this.state.executiveDigest = null)">Đóng</button>
+                        </div>
+                        <div style="white-space:pre-line;font-size:12.5px;color:#274463;line-height:1.5;"><t t-esc="this.state.executiveDigest.digest_text"/></div>
+                    </div>
+
+                    <div t-if="this.state.data.growth_loop.recommendations &amp;&amp; this.state.data.growth_loop.recommendations.length">
+                        <div style="font-size:12.5px;font-weight:700;color:#1e293b;margin-bottom:8px;">Hộp Đề xuất Tối ưu chờ duyệt (Human-in-the-Loop)</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;">
+                            <t t-foreach="this.state.data.growth_loop.recommendations" t-as="rec" t-key="rec.id">
+                                <div style="background:#fff;border:1px solid #dce6f0;border-radius:10px;padding:12px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                                        <span t-att-class="this.getRecPriorityBadge(rec.priority)"><t t-esc="this.getRecPriorityLabel(rec.priority)"/></span>
+                                        <span style="font-size:11.5px;color:#64748b;"><t t-esc="rec.campaign_name"/></span>
+                                    </div>
+                                    <div style="font-weight:700;font-size:13.5px;color:#1e293b;margin-bottom:4px;"><t t-esc="rec.title"/></div>
+                                    <div style="font-size:12px;color:#475569;margin-bottom:6px;"><t t-esc="rec.rationale"/></div>
+                                    <div t-if="rec.expected_impact" style="font-size:11.5px;color:#166547;margin-bottom:8px;"><strong>Kỳ vọng:</strong> <t t-esc="rec.expected_impact"/></div>
+                                    <div style="display:flex;gap:8px;">
+                                        <button t-if="rec.rec_type !== 'budget_shift' || this.state.data.is_manager" class="mkt-btn-teal mkt-btn-xs" style="flex:1;" t-att-disabled="this.state.decidingRecId === rec.id" t-on-click="() => this.decideRecommendation(rec.id, 'approve')">Duyệt &amp; Áp dụng</button>
+                                        <span t-else="" class="mkt-badge mkt-badge-warn" style="flex:1;text-align:center;">Cần Quản lý duyệt</span>
+                                        <button class="mkt-btn-outline mkt-btn-xs" t-att-disabled="this.state.decidingRecId === rec.id" t-on-click="() => this.decideRecommendation(rec.id, 'dismiss')">Bỏ qua</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    <div t-else="" style="font-size:12.5px;color:#64748b;padding:8px 0;">
+                        Chưa có đề xuất nào đang chờ duyệt. Nhấn <strong>Chạy Vòng lặp Tối ưu</strong> để chẩn đoán các chiến dịch đang chạy.
+                    </div>
+
+                    <div t-if="this.state.data.growth_loop.latest_learnings &amp;&amp; this.state.data.growth_loop.latest_learnings.length" style="margin-top:14px;padding-top:12px;border-top:1px solid #e5ecf3;">
+                        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;text-transform:uppercase;">Bộ nhớ Học hỏi Gần nhất (Learning Log)</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">
+                            <t t-foreach="this.state.data.growth_loop.latest_learnings" t-as="lr" t-key="lr.id">
+                                <div style="background:#f8fafc;border:1px solid #e5ecf3;border-radius:8px;padding:10px;font-size:12px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:2px;">
+                                        <span style="font-weight:700;color:#1e293b;"><t t-esc="lr.campaign_name"/></span>
+                                        <span t-if="lr.learning_phase_ready" class="mkt-badge mkt-badge-ok" style="font-size:10px;">Đã học</span>
+                                        <span t-else="" class="mkt-badge mkt-badge-warn" style="font-size:10px;">Đang học</span>
+                                    </div>
+                                    <div style="color:#475569;margin-bottom:4px;"><t t-esc="lr.ai_narrative || lr.summary"/></div>
+                                    <div style="color:#64748b;font-size:11.5px;">
+                                        Kênh tốt: <strong><t t-esc="lr.winning_channel"/></strong> • Giờ vàng: <strong><t t-esc="lr.winning_hour_vn"/></strong> • ROAS: <strong><t t-esc="lr.roas"/>x</strong> • MER: <strong><t t-esc="lr.blended_mer || 0"/>x</strong>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
                     </div>
                 </section>
 
@@ -767,6 +896,90 @@
                                 </div>
                             </div>
                         </t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== SLIDE-OVER 5: AI CAMPAIGN BRIEF COPILOT ==================== -->
+            <div t-if="this.state.aiBriefDrawerOpen" class="mkt-drawer-backdrop" t-on-click="() => this.closeAiBriefDrawer()">
+                <div class="mkt-drawer" t-on-click.stop="">
+                    <div class="mkt-drawer-header">
+                        <div>
+                            <h3 class="mkt-card-title">AI Copilot Lập Chiến dịch</h3>
+                            <p class="mkt-card-sub">Chỉ nhập mục tiêu &amp; ngân sách — AI tạo chiến dịch nháp (Draft), tự gắn tệp Loại trừ &amp; sinh nội dung A/B chuẩn NĐ 91</p>
+                        </div>
+                        <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.closeAiBriefDrawer()">Đóng</button>
+                    </div>
+                    <div class="mkt-drawer-body" style="display:flex;flex-direction:column;gap:12px;">
+                        <div>
+                            <label style="font-size:12px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Mục tiêu chiến dịch</label>
+                            <select class="mkt-select-clean" style="width:100%;"
+                                    t-att-value="this.state.aiBriefForm.goal"
+                                    t-on-change="(ev) => this.updateAiBriefField('goal', ev.target.value)">
+                                <option value="lead_gen" t-att-selected="this.state.aiBriefForm.goal === 'lead_gen'">Thu hút Lead chất lượng (B2B)</option>
+                                <option value="revenue_scale" t-att-selected="this.state.aiBriefForm.goal === 'revenue_scale'">Mở rộng doanh số &amp; ROAS</option>
+                                <option value="cart_recovery" t-att-selected="this.state.aiBriefForm.goal === 'cart_recovery'">Thu hồi giỏ hàng bỏ quên</option>
+                                <option value="retention_winback" t-att-selected="this.state.aiBriefForm.goal === 'retention_winback'">Chăm sóc lại khách hàng cũ</option>
+                                <option value="product_launch" t-att-selected="this.state.aiBriefForm.goal === 'product_launch'">Ra mắt sản phẩm / phiên bản mới</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Mô tả mục tiêu &amp; đối tượng (tiếng Việt)</label>
+                            <textarea rows="3" class="mkt-select-clean" style="width:100%;font-family:inherit;"
+                                      t-att-value="this.state.aiBriefForm.brief_text"
+                                      t-on-input="(ev) => this.updateAiBriefField('brief_text', ev.target.value)"
+                                      placeholder="VD: Chạy quảng cáo Facebook tìm Lead khách hàng doanh nghiệp có Email, ngân sách 15 triệu..."/>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div>
+                                <label style="font-size:12px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Ngân sách trần (VNĐ)</label>
+                                <input type="number" min="1000000" step="500000" class="mkt-select-clean" style="width:100%;"
+                                       t-att-value="this.state.aiBriefForm.budget"
+                                       t-on-input="(ev) => this.updateAiBriefField('budget', ev.target.value)"/>
+                            </div>
+                            <div>
+                                <label style="font-size:12px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">ROAS mục tiêu (x)</label>
+                                <input type="number" min="0.5" step="0.1" class="mkt-select-clean" style="width:100%;"
+                                       t-att-value="this.state.aiBriefForm.target_roas"
+                                       t-on-input="(ev) => this.updateAiBriefField('target_roas', ev.target.value)"/>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Sản phẩm còn hàng (tùy chọn)</label>
+                            <select class="mkt-select-clean" style="width:100%;"
+                                    t-att-value="this.state.aiBriefForm.product_id"
+                                    t-on-change="(ev) => this.updateAiBriefField('product_id', ev.target.value)">
+                                <option value="">Tự động chọn sản phẩm còn hàng phù hợp</option>
+                                <t t-foreach="(this.state.data &amp;&amp; this.state.data.growth_loop &amp;&amp; this.state.data.growth_loop.ai_mops &amp;&amp; this.state.data.growth_loop.ai_mops.in_stock_products) || []" t-as="pr" t-key="pr.id">
+                                    <option t-att-value="pr.id"><t t-esc="pr.name"/></option>
+                                </t>
+                            </select>
+                        </div>
+                        <button class="mkt-btn-teal" style="width:100%;"
+                                t-att-disabled="this.state.aiBriefRunning"
+                                t-on-click="() => this.submitAiBrief()">
+                            <span t-if="this.state.aiBriefRunning">AI đang phân tích &amp; lập chiến dịch nháp...</span>
+                            <span t-else="">Tạo Chiến dịch Nháp bằng AI</span>
+                        </button>
+
+                        <div t-if="this.state.aiBriefResult" style="background:#f4faf7;border:1px solid #bde0cf;border-radius:11px;padding:12px 14px;font-size:12.5px;">
+                            <div style="font-weight:700;color:#166547;margin-bottom:6px;">
+                                Đã tạo: <t t-esc="this.state.aiBriefResult.code"/> — <t t-esc="this.state.aiBriefResult.name"/>
+                            </div>
+                            <div style="color:#334155;white-space:pre-line;margin-bottom:8px;"><t t-esc="this.state.aiBriefResult.ai_brief_summary"/></div>
+                            <div style="font-size:12px;color:#475569;margin-bottom:6px;">
+                                <strong>UTM:</strong> <t t-esc="this.state.aiBriefResult.utm_campaign"/> • <strong>ROAS mục tiêu:</strong> <t t-esc="this.state.aiBriefResult.target_roas"/>x
+                            </div>
+                            <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+                                <strong>Mẫu A/B đã kiểm duyệt NĐ 91:</strong>
+                                <t t-foreach="this.state.aiBriefResult.contents || []" t-as="ct" t-key="ct.id">
+                                    <div>• <t t-esc="ct.name"/> (<t t-esc="ct.ab_variant"/>): <strong><t t-esc="ct.score"/>/100 (<t t-esc="ct.grade"/>)</strong></div>
+                                </t>
+                            </div>
+                            <button class="mkt-btn-primary mkt-btn-xs" style="width:100%;" t-on-click="() => this.openAiDraftCampaign()">
+                                Mở Chiến dịch Nháp để duyệt
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

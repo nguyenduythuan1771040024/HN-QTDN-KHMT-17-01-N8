@@ -1,0 +1,378 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Traffic Web theo ngày (mkt.traffic.daily) -->
+    <record id="view_mkt_traffic_daily_list" model="ir.ui.view">
+        <field name="name">mkt.traffic.daily.list</field>
+        <field name="model">mkt.traffic.daily</field>
+        <field name="arch" type="xml">
+            <list string="Traffic Web theo ngày">
+                <field name="date"/>
+                <field name="source"/>
+                <field name="campaign_id"/>
+                <field name="device_type"/>
+                <field name="page_views" sum="Tổng"/>
+                <field name="unique_visitors" sum="Tổng"/>
+                <field name="product_views" sum="Tổng"/>
+                <field name="add_to_carts" sum="Tổng"/>
+                <field name="checkouts" sum="Tổng"/>
+                <field name="leads" sum="Tổng"/>
+                <field name="orders" sum="Tổng"/>
+                <field name="revenue" sum="Tổng"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_traffic_daily" model="ir.actions.act_window">
+        <field name="name">Traffic &amp; Phễu Web theo ngày</field>
+        <field name="res_model">mkt.traffic.daily</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 2. Sự kiện hành vi Web thô (mkt.web.event) -->
+    <record id="view_mkt_web_event_list" model="ir.ui.view">
+        <field name="name">mkt.web.event.list</field>
+        <field name="model">mkt.web.event</field>
+        <field name="arch" type="xml">
+            <list string="Sự kiện hành vi Web (1st-Party Telemetry)">
+                <field name="occurred_at"/>
+                <field name="event_type"/>
+                <field name="page_path"/>
+                <field name="utm_source"/>
+                <field name="utm_campaign"/>
+                <field name="fbclid" optional="show"/>
+                <field name="campaign_id"/>
+                <field name="customer_id"/>
+                <field name="lead_id"/>
+                <field name="device_type"/>
+                <field name="value"/>
+                <field name="is_suspected_bot"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_web_event_form" model="ir.ui.view">
+        <field name="name">mkt.web.event.form</field>
+        <field name="model">mkt.web.event</field>
+        <field name="arch" type="xml">
+            <form string="Chi tiết sự kiện hành vi Web">
+                <sheet>
+                    <group>
+                        <group string="Định danh &amp; Thời gian">
+                            <field name="event_id" readonly="1"/>
+                            <field name="visitor_id" readonly="1"/>
+                            <field name="session_id" readonly="1"/>
+                            <field name="event_type" readonly="1"/>
+                            <field name="occurred_at" readonly="1"/>
+                            <field name="is_suspected_bot" readonly="1"/>
+                            <field name="ip_hash" readonly="1"/>
+                        </group>
+                        <group string="Nguồn &amp; Meta Click ID">
+                            <field name="page_path" readonly="1"/>
+                            <field name="referrer" readonly="1"/>
+                            <field name="device_type" readonly="1"/>
+                            <field name="utm_source" readonly="1"/>
+                            <field name="utm_medium" readonly="1"/>
+                            <field name="utm_campaign" readonly="1"/>
+                            <field name="fbclid" readonly="1"/>
+                            <field name="fbc" readonly="1"/>
+                            <field name="fbp" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Liên kết CRM &amp; Giá trị">
+                        <group>
+                            <field name="campaign_id" readonly="1"/>
+                            <field name="customer_id" readonly="1"/>
+                            <field name="lead_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="product_id" readonly="1"/>
+                            <field name="value" readonly="1"/>
+                            <field name="search_query" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_web_event" model="ir.actions.act_window">
+        <field name="name">Sự kiện Hành vi Website</field>
+        <field name="res_model">mkt.web.event</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 3. Nhật ký Học hỏi (mkt.learning.log) -->
+    <record id="view_mkt_learning_log_list" model="ir.ui.view">
+        <field name="name">mkt.learning.log.list</field>
+        <field name="model">mkt.learning.log</field>
+        <field name="arch" type="xml">
+            <list string="Nhật ký Học hỏi &amp; Chẩn đoán">
+                <field name="analyzed_at"/>
+                <field name="campaign_id"/>
+                <field name="bottleneck_code" widget="badge"/>
+                <field name="impressions"/>
+                <field name="clicks"/>
+                <field name="ctr"/>
+                <field name="add_to_carts"/>
+                <field name="leads"/>
+                <field name="orders"/>
+                <field name="media_spend"/>
+                <field name="revenue"/>
+                <field name="roas"/>
+                <field name="blended_mer" optional="show"/>
+                <field name="learning_phase_ready" optional="show"/>
+                <field name="winning_channel"/>
+                <field name="winning_hour_vn"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_learning_log_form" model="ir.ui.view">
+        <field name="name">mkt.learning.log.form</field>
+        <field name="model">mkt.learning.log</field>
+        <field name="arch" type="xml">
+            <form string="Phiên chẩn đoán chiến dịch">
+                <sheet>
+                    <group>
+                        <group string="Thông tin chung">
+                            <field name="campaign_id"/>
+                            <field name="analyzed_at"/>
+                            <field name="window_days"/>
+                            <field name="bottleneck_code"/>
+                        </group>
+                        <group string="Học hỏi thắng cuộc">
+                            <field name="winning_channel"/>
+                            <field name="winning_hour_vn"/>
+                            <field name="winning_ab_variant"/>
+                        </group>
+                    </group>
+                    <group string="Chỉ số Phễu &amp; Tài chính">
+                        <group>
+                            <field name="impressions"/>
+                            <field name="clicks"/>
+                            <field name="ctr"/>
+                            <field name="sessions"/>
+                            <field name="bounce_rate"/>
+                            <field name="product_views"/>
+                            <field name="add_to_carts"/>
+                        </group>
+                        <group>
+                            <field name="leads"/>
+                            <field name="orders"/>
+                            <field name="media_spend"/>
+                            <field name="dispatch_cost"/>
+                            <field name="revenue"/>
+                            <field name="roas"/>
+                            <field name="blended_mer"/>
+                            <field name="learning_phase_ready"/>
+                            <field name="roi_pct"/>
+                        </group>
+                    </group>
+                    <group string="Tóm tắt chẩn đoán">
+                        <field name="diagnosis_summary" nolabel="1"/>
+                    </group>
+                    <group string="Phân tích điều hành (AI Diagnosis)">
+                        <field name="ai_narrative" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_learning_log" model="ir.actions.act_window">
+        <field name="name">Nhật ký Học hỏi &amp; Chẩn đoán</field>
+        <field name="res_model">mkt.learning.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 4. Đề xuất Tối ưu (mkt.optimization.recommendation) -->
+    <record id="view_mkt_opt_rec_list" model="ir.ui.view">
+        <field name="name">mkt.optimization.recommendation.list</field>
+        <field name="model">mkt.optimization.recommendation</field>
+        <field name="arch" type="xml">
+            <list string="Đề xuất Tối ưu (Human-in-the-Loop)">
+                <field name="campaign_id"/>
+                <field name="rec_type"/>
+                <field name="priority" widget="badge"/>
+                <field name="title"/>
+                <field name="expected_impact"/>
+                <field name="state" widget="badge"/>
+                <field name="result_note"/>
+                <button name="action_approve_and_apply" type="object" string="Duyệt &amp; Áp dụng"
+                        class="btn-primary" invisible="state != 'pending'"/>
+                <button name="action_dismiss" type="object" string="Bỏ qua"
+                        invisible="state != 'pending'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_opt_rec_form" model="ir.ui.view">
+        <field name="name">mkt.optimization.recommendation.form</field>
+        <field name="model">mkt.optimization.recommendation</field>
+        <field name="arch" type="xml">
+            <form string="Đề xuất tối ưu chiến dịch">
+                <header>
+                    <button name="action_approve_and_apply" type="object" string="Duyệt &amp; Áp dụng"
+                            class="oe_highlight" invisible="state != 'pending'"/>
+                    <button name="action_dismiss" type="object" string="Bỏ qua" invisible="state != 'pending'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="campaign_id"/>
+                            <field name="rec_type"/>
+                            <field name="priority"/>
+                            <field name="title"/>
+                        </group>
+                        <group>
+                            <field name="expected_impact"/>
+                            <field name="approved_by"/>
+                            <field name="applied_at"/>
+                            <field name="result_note"/>
+                        </group>
+                    </group>
+                    <group string="Bằng chứng &amp; Lý do">
+                        <field name="rationale" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_opt_rec" model="ir.actions.act_window">
+        <field name="name">Đề xuất Tối ưu (Duyệt áp dụng)</field>
+        <field name="res_model">mkt.optimization.recommendation</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 5. Tài khoản Meta / Facebook Ads -->
+    <record id="view_mkt_meta_ad_account_list" model="ir.ui.view">
+        <field name="name">mkt.meta.ad.account.list</field>
+        <field name="model">mkt.meta.ad.account</field>
+        <field name="arch" type="xml">
+            <list string="Tài khoản Meta / Facebook Ads">
+                <field name="name"/>
+                <field name="ad_account_id"/>
+                <field name="pixel_id"/>
+                <field name="mode" widget="badge"/>
+                <field name="capi_qualified_only"/>
+                <field name="last_sync_at"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_meta_ad_account_form" model="ir.ui.view">
+        <field name="name">mkt.meta.ad.account.form</field>
+        <field name="model">mkt.meta.ad.account</field>
+        <field name="arch" type="xml">
+            <form string="Cấu hình Meta / Facebook Ads">
+                <header>
+                    <button name="action_sync_insights_now" type="object" string="Kéo Insights 7 ngày" class="oe_highlight"/>
+                    <button name="action_sync_audiences_now" type="object" string="Đồng bộ Audience (SHA-256)"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Định danh Meta Business">
+                            <field name="name"/>
+                            <field name="ad_account_id"/>
+                            <field name="pixel_id"/>
+                            <field name="page_id"/>
+                            <field name="mode"/>
+                        </group>
+                        <group string="Bảo mật &amp; Tối ưu CAPI">
+                            <field name="access_token" password="True"/>
+                            <field name="app_secret" password="True"/>
+                            <field name="capi_qualified_only"/>
+                            <field name="last_sync_at"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_meta_ad_account" model="ir.actions.act_window">
+        <field name="name">Tài khoản Meta / Facebook Ads</field>
+        <field name="res_model">mkt.meta.ad.account</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- 6. Đồng bộ Audience -->
+    <record id="view_mkt_meta_audience_sync_list" model="ir.ui.view">
+        <field name="name">mkt.meta.audience.sync.list</field>
+        <field name="model">mkt.meta.audience.sync</field>
+        <field name="arch" type="xml">
+            <list string="Lịch sử Đồng bộ Audience (SHA-256)">
+                <field name="synced_at"/>
+                <field name="ad_account_id"/>
+                <field name="segment_id"/>
+                <field name="audience_type" widget="badge"/>
+                <field name="total_candidates"/>
+                <field name="consented_hashed_count"/>
+                <field name="excluded_dnc_count"/>
+                <field name="state" widget="badge"/>
+                <field name="detail_note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_meta_audience_sync" model="ir.actions.act_window">
+        <field name="name">Đồng bộ Audience (SHA-256)</field>
+        <field name="res_model">mkt.meta.audience.sync</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 7. Nhật ký Meta CAPI -->
+    <record id="view_mkt_meta_capi_log_list" model="ir.ui.view">
+        <field name="name">mkt.meta.capi.log.list</field>
+        <field name="model">mkt.meta.capi.log</field>
+        <field name="arch" type="xml">
+            <list string="Nhật ký Conversions API (0 PII thô)">
+                <field name="occurred_at"/>
+                <field name="event_name" widget="badge"/>
+                <field name="event_id"/>
+                <field name="campaign_id"/>
+                <field name="value"/>
+                <field name="currency"/>
+                <field name="emq_score"/>
+                <field name="state" widget="badge"/>
+                <field name="response_detail"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_meta_capi_log" model="ir.actions.act_window">
+        <field name="name">Nhật ký Meta CAPI</field>
+        <field name="res_model">mkt.meta.capi.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- 8. Chi phí & Hiệu suất Ads Insights -->
+    <record id="view_mkt_ads_insight_daily_list" model="ir.ui.view">
+        <field name="name">mkt.ads.insight.daily.list</field>
+        <field name="model">mkt.ads.insight.daily</field>
+        <field name="arch" type="xml">
+            <list string="Meta Ads Insights theo ngày">
+                <field name="date"/>
+                <field name="ad_account_id"/>
+                <field name="campaign_id"/>
+                <field name="spend" sum="Tổng"/>
+                <field name="impressions" sum="Tổng"/>
+                <field name="clicks" sum="Tổng"/>
+                <field name="ctr"/>
+                <field name="cpc"/>
+                <field name="cpm"/>
+                <field name="leads_reported" sum="Tổng"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_mkt_ads_insight_daily" model="ir.actions.act_window">
+        <field name="name">Chi phí &amp; Hiệu suất Meta Ads</field>
+        <field name="res_model">mkt.ads.insight.daily</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

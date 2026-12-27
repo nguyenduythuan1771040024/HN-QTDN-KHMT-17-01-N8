@@ -6,3 +6,5 @@ from . import tracker
 from . import channel_templates
 from . import dispatcher
 from . import ai_marketing
+from . import meta_ads_connector
+from . import optimizer

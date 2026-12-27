@@ -109,7 +109,7 @@ class MktChannelAccount(models.Model):
 
     # SMS / ZNS wallet & pricing
     wallet_balance = fields.Float(string='Số dư ví (VNĐ)', default=5_000_000.0, tracking=True)
-    unit_cost = fields.Float(string='Đơn giá / tin (VNĐ)', default=550.0)
+    unit_cost = fields.Float(string='Đơn giá / tin (VNĐ)', default=0.0)
 
     # Social OAuth token lifecycle
     token_expires_at = fields.Datetime(string='Hạn OAuth Token')

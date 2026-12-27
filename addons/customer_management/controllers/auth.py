@@ -111,13 +111,24 @@ class CustomerAuthAPI(http.Controller):
             if Customer.search([('username', '=', username)], limit=1):
                 return json_response({'success': False, 'error': 'Tên đăng nhập đã tồn tại'}, 409)
 
-            customer = Customer.create({
+            cust_vals = {
                 'name': name,
                 'username': username,
                 'email': (data.get('email') or '').strip() or False,
                 'phone': (data.get('phone') or '').strip() or False,
                 'address': (data.get('address') or '').strip() or False,
-            })
+            }
+            utm_source = str(data.get('utm_source') or '').strip()[:120]
+            utm_medium = str(data.get('utm_medium') or '').strip()[:120]
+            utm_campaign = str(data.get('utm_campaign') or '').strip()[:120]
+            for utm_field in ('utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'fbc', 'fbp'):
+                if utm_field in Customer._fields and data.get(utm_field):
+                    cust_vals[utm_field] = str(data.get(utm_field))[:255 if utm_field in ('fbclid', 'fbc', 'fbp') else 120]
+            if utm_campaign and 'mkt.campaign' in request.env and 'mkt_campaign_id' in Customer._fields:
+                camp = request.env['mkt.campaign'].sudo().search([('utm_campaign', '=', utm_campaign)], limit=1)
+                if camp:
+                    cust_vals['mkt_campaign_id'] = camp.id
+            customer = Customer.create(cust_vals)
             customer.set_password(password)
 
             # Luật 91/2025/QH15: chỉ ghi Consent khi người dùng chủ động tích đồng ý (im lặng != đồng ý)
@@ -144,6 +155,10 @@ class CustomerAuthAPI(http.Controller):
                         'ip_address': ip_addr,
                         'evidence_note': 'Khách chủ động tích đồng ý nhận SMS/ZNS khi đăng ký tài khoản.',
                     })
+
+            visitor_id = str(data.get('visitor_id') or '').strip()
+            if visitor_id and 'mkt.web.event' in request.env:
+                request.env['mkt.web.event'].sudo().bind_visitor_identity(visitor_id, customer_id=customer.id)
 
             token = generate_token(customer.id, customer.username)
 
@@ -179,6 +194,10 @@ class CustomerAuthAPI(http.Controller):
             customer = request.env['khach_hang.customer'].sudo().search([('username', '=', username)], limit=1)
             if not customer or not customer._verify_password(password):
                 return json_response({'success': False, 'error': 'Tên đăng nhập hoặc mật khẩu không đúng'}, 401)
+
+            visitor_id = str(data.get('visitor_id') or '').strip()
+            if visitor_id and 'mkt.web.event' in request.env:
+                request.env['mkt.web.event'].sudo().bind_visitor_identity(visitor_id, customer_id=customer.id)
 
             token = generate_token(customer.id, customer.username)
             return json_response({
@@ -342,37 +361,86 @@ class CustomerAuthAPI(http.Controller):
             Consent = request.env['mkt.consent.log'].sudo()
             ip_addr = get_client_ip()
 
-            # Cho phép khách tắt/bật DNC chủ động
+            # Xử lý cờ DNC tuân thủ Luật 91/2025/QH15:
+            # KHÔNG cho phép khách tự gỡ DNC nếu do bộ phận Compliance/Admin khóa cứng.
             if 'dnc' in data:
                 dnc_val = bool(data['dnc'])
-                customer.sudo().write({'mkt_dnc': dnc_val})
-                if not dnc_val:
-                    # Gỡ suppression DNC nếu khách chủ động bỏ chặn
-                    for addr in (getattr(customer, 'email_normalized', ''), getattr(customer, 'phone_e164', '')):
-                        if addr:
-                            request.env['mkt.suppression'].sudo().search([
-                                ('normalized_address', '=', addr),
-                                ('reason', '=', 'dnc'),
-                                ('active', '=', True),
-                            ]).write({'active': False})
+                addrs = [a for a in (getattr(customer, 'email_normalized', ''), getattr(customer, 'phone_e164', '')) if a]
+                if dnc_val:
+                    customer.sudo().write({'mkt_dnc': True})
+                    if 'mkt.suppression' in request.env:
+                        for addr in addrs:
+                            request.env['mkt.suppression'].sudo().register_suppression(
+                                addr, 'all', 'dnc',
+                                note='[PORTAL_SELF_DNC] Khách chủ động bật DNC trên Cổng Khách hàng.',
+                            )
+                else:
+                    # Kiểm tra xem có bản ghi DNC nào do Compliance/Admin khóa không
+                    locked_dnc = False
+                    if addrs and 'mkt.suppression' in request.env:
+                        dnc_recs = request.env['mkt.suppression'].sudo().search([
+                            ('normalized_address', 'in', addrs),
+                            ('reason', '=', 'dnc'),
+                            ('active', '=', True),
+                        ])
+                        compliance_locked = dnc_recs.filtered(
+                            lambda s: '[PORTAL_SELF_DNC]' not in (s.note or '')
+                        )
+                        if compliance_locked:
+                            locked_dnc = True
+                            warnings.append(
+                                'Cờ DNC này đang được khóa bởi bộ phận Pháp chế/Compliance. '
+                                'Vui lòng liên hệ CSKH để được mở khóa theo quy trình.'
+                            )
+                        else:
+                            dnc_recs.write({'active': False})
+                            customer.sudo().write({'mkt_dnc': False})
+                    elif not getattr(customer, 'mkt_dnc', False):
+                        pass
+                    else:
+                        # Không tìm thấy suppression tự bật -> xem như Admin khóa
+                        locked_dnc = True
+                        warnings.append(
+                            'Cờ DNC này đang được khóa bởi bộ phận Pháp chế/Compliance. '
+                            'Vui lòng liên hệ CSKH để được mở khóa theo quy trình.'
+                        )
+                    if not locked_dnc:
+                        # Ghi log kiểm toán khi khách chủ động bỏ self-DNC
+                        if customer.email:
+                            Consent.create({
+                                'customer_id': customer.id,
+                                'raw_address': customer.email,
+                                'channel_type': 'all',
+                                'action': 'granted',
+                                'consent_source': 'account_portal',
+                                'ip_address': ip_addr,
+                                'evidence_note': 'Khách chủ động gỡ chế độ tự bật DNC trên Cổng Khách hàng.',
+                            })
 
             # Cập nhật Telegram Chat ID, Quiet Hours & công tắc kênh In-App / Web Push / Telegram
+            import re as _re
             pref_vals = {}
             if 'telegram_chat_id' in data:
                 tg_id = str(data.get('telegram_chat_id') or '').strip()
                 if tg_id and not tg_id.lstrip('-').isdigit():
                     return json_response({'success': False, 'error': 'Telegram Chat ID phải là chuỗi chữ số hợp lệ (VD: 5512345678).'}, 400)
                 pref_vals['telegram_chat_id'] = tg_id or False
-            if 'telegram_consent' in data:
-                pref_vals['mkt_enable_telegram'] = bool(data['telegram_consent'])
-            if 'web_push_consent' in data:
-                pref_vals['mkt_enable_web_push'] = bool(data['web_push_consent'])
-            if 'in_app_consent' in data:
-                pref_vals['mkt_enable_in_app'] = bool(data['in_app_consent'])
+            if 'telegram_consent' in data or 'telegram_enabled' in data:
+                pref_vals['mkt_enable_telegram'] = bool(data.get('telegram_consent', data.get('telegram_enabled')))
+            if 'web_push_consent' in data or 'web_push_enabled' in data:
+                pref_vals['mkt_enable_web_push'] = bool(data.get('web_push_consent', data.get('web_push_enabled')))
+            if 'in_app_consent' in data or 'in_app_enabled' in data:
+                pref_vals['mkt_enable_in_app'] = bool(data.get('in_app_consent', data.get('in_app_enabled')))
             if 'quiet_hours_start' in data and data['quiet_hours_start']:
-                pref_vals['mkt_quiet_hours_start'] = str(data['quiet_hours_start'])[:5]
+                qs_val = str(data['quiet_hours_start']).strip()[:5]
+                if not _re.match(r'^([01]\d|2[0-3]):[0-5]\d$', qs_val):
+                    return json_response({'success': False, 'error': 'Giờ yên tĩnh bắt đầu phải đúng định dạng HH:MM (00:00–23:59).'}, 400)
+                pref_vals['mkt_quiet_hours_start'] = qs_val
             if 'quiet_hours_end' in data and data['quiet_hours_end']:
-                pref_vals['mkt_quiet_hours_end'] = str(data['quiet_hours_end'])[:5]
+                qe_val = str(data['quiet_hours_end']).strip()[:5]
+                if not _re.match(r'^([01]\d|2[0-3]):[0-5]\d$', qe_val):
+                    return json_response({'success': False, 'error': 'Giờ yên tĩnh kết thúc phải đúng định dạng HH:MM (00:00–23:59).'}, 400)
+                pref_vals['mkt_quiet_hours_end'] = qe_val
             if pref_vals:
                 customer.sudo().write(pref_vals)
 
@@ -464,8 +532,9 @@ class CustomerAuthAPI(http.Controller):
         data = get_json_body()
         Notif = request.env['mkt.inapp.notification'].sudo()
         dom = [('customer_id', '=', customer.id), ('is_read', '=', False)]
-        if data.get('notification_id'):
-            dom.append(('id', '=', int(data['notification_id'])))
+        notif_id = data.get('notification_id') or data.get('id')
+        if notif_id:
+            dom.append(('id', '=', int(notif_id)))
         Notif.search(dom).action_mark_read()
         return json_response({'success': True})
 

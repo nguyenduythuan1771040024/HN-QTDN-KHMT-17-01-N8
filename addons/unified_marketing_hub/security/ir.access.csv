@@ -60,3 +60,27 @@ access_mkt_inapp_user,mkt.inapp.notification.user,mkt.inapp.notification,base.gr
 access_mkt_inapp_manager,mkt.inapp.notification.manager,mkt.inapp.notification,unified_marketing_hub.group_marketing_manager,crud,
 access_mkt_webpush_user,mkt.webpush.subscription.user,mkt.webpush.subscription,base.group_user,r,
 access_mkt_webpush_manager,mkt.webpush.subscription.manager,mkt.webpush.subscription,unified_marketing_hub.group_marketing_manager,crud,
+access_mkt_web_event_user,mkt.web.event.user,mkt.web.event,unified_marketing_hub.group_marketing_user,r,
+access_mkt_web_event_manager,mkt.web.event.manager,mkt.web.event,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_web_event_multi_company,mkt.web.event.company,mkt.web.event,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_traffic_daily_user,mkt.traffic.daily.user,mkt.traffic.daily,unified_marketing_hub.group_marketing_user,r,
+access_mkt_traffic_daily_manager,mkt.traffic.daily.manager,mkt.traffic.daily,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_traffic_daily_multi_company,mkt.traffic.daily.company,mkt.traffic.daily,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_learning_log_user,mkt.learning.log.user,mkt.learning.log,unified_marketing_hub.group_marketing_user,r,
+access_mkt_learning_log_manager,mkt.learning.log.manager,mkt.learning.log,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_learning_log_multi_company,mkt.learning.log.company,mkt.learning.log,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_opt_rec_mkt_user,mkt.optimization.recommendation.mkt_user,mkt.optimization.recommendation,unified_marketing_hub.group_marketing_user,cru,
+access_mkt_opt_rec_manager,mkt.optimization.recommendation.manager,mkt.optimization.recommendation,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_opt_rec_multi_company,mkt.optimization.recommendation.company,mkt.optimization.recommendation,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_meta_acc_mkt_user,mkt.meta.ad.account.mkt_user,mkt.meta.ad.account,unified_marketing_hub.group_marketing_user,r,
+access_mkt_meta_acc_manager,mkt.meta.ad.account.manager,mkt.meta.ad.account,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_meta_acc_multi_company,mkt.meta.ad.account.company,mkt.meta.ad.account,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_meta_aud_mkt_user,mkt.meta.audience.sync.mkt_user,mkt.meta.audience.sync,unified_marketing_hub.group_marketing_user,r,
+access_mkt_meta_aud_manager,mkt.meta.audience.sync.manager,mkt.meta.audience.sync,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_meta_aud_multi_company,mkt.meta.audience.sync.company,mkt.meta.audience.sync,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_meta_capi_mkt_user,mkt.meta.capi.log.mkt_user,mkt.meta.capi.log,unified_marketing_hub.group_marketing_user,r,
+access_mkt_meta_capi_manager,mkt.meta.capi.log.manager,mkt.meta.capi.log,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_meta_capi_multi_company,mkt.meta.capi.log.company,mkt.meta.capi.log,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_ads_insight_mkt_user,mkt.ads.insight.daily.mkt_user,mkt.ads.insight.daily,unified_marketing_hub.group_marketing_user,r,
+access_mkt_ads_insight_manager,mkt.ads.insight.daily.manager,mkt.ads.insight.daily,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_ads_insight_multi_company,mkt.ads.insight.daily.company,mkt.ads.insight.daily,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

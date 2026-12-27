@@ -171,6 +171,14 @@ class MktCampaign(models.Model):
 
     # Ngân sách & Attribution
     budget = fields.Float(string='Ngân sách phê duyệt (VNĐ)', default=10_000_000.0, tracking=True)
+    target_roas = fields.Float(string='ROAS mục tiêu (x)', default=3.0, tracking=True)
+    min_learning_days = fields.Integer(
+        string='Số ngày Learning Phase tối thiểu',
+        default=3,
+        help='Optimizer sẽ không đề xuất thay đổi ngân sách khi chiến dịch chưa chạy đủ số ngày này để tránh reset máy học Ads.',
+    )
+    ai_generated = fields.Boolean(string='Khởi tạo bởi AI Copilot', default=False, readonly=True)
+    ai_brief_summary = fields.Text(string='Tóm tắt đề xuất AI & Lý do phân bổ', readonly=True)
     media_spend = fields.Float(string='Chi phí truyền thông / Ads / Sự kiện (VNĐ)', default=0.0, tracking=True)
     estimated_cost = fields.Float(string='Chi phí ước tính tối đa (VNĐ)', compute='_compute_budget_and_audience', store=True)
     actual_cost = fields.Float(string='Chi phí thực tế đã chi (VNĐ)', compute='_compute_kpis')
@@ -210,13 +218,17 @@ class MktCampaign(models.Model):
     def _expand_states(self, states, domain):
         return ['draft', 'pending_approval', 'approved', 'running', 'paused', 'done']
 
-    @api.constrains('start_date', 'end_date', 'budget')
+    @api.constrains('start_date', 'end_date', 'budget', 'target_roas', 'min_learning_days')
     def _check_dates_and_budget(self):
         for rec in self:
             if rec.start_date and rec.end_date and rec.end_date < rec.start_date:
                 raise ValidationError('Ngày kết thúc chiến dịch không thể trước ngày bắt đầu!')
             if rec.budget < 0:
                 raise ValidationError('Ngân sách chiến dịch không thể âm!')
+            if (rec.target_roas or 0.0) < 0:
+                raise ValidationError('ROAS mục tiêu không thể âm!')
+            if (rec.min_learning_days or 0) < 0:
+                raise ValidationError('Số ngày Learning Phase tối thiểu không thể âm!')
 
     @api.depends('product_ids.stock_quantity')
     def _compute_stock_guard(self):
@@ -338,10 +350,12 @@ class MktCampaign(models.Model):
                 ('event_type', '=', 'click'),
                 ('is_suspected_bot', '=', False),
             ])
-            uniq_opens = len({ev.dispatch_id.id for ev in open_evs if ev.dispatch_id}) or len(open_evs)
-            uniq_clicks = len({ev.dispatch_id.id for ev in click_evs if ev.dispatch_id}) or len(click_evs)
-            rec.open_count = uniq_opens
-            rec.click_count = uniq_clicks
+            uniq_open_dispatches = {ev.dispatch_id.id for ev in open_evs if ev.dispatch_id}
+            anon_opens = len([ev for ev in open_evs if not ev.dispatch_id])
+            uniq_click_dispatches = {ev.dispatch_id.id for ev in click_evs if ev.dispatch_id}
+            anon_clicks = len([ev for ev in click_evs if not ev.dispatch_id])
+            rec.open_count = len(uniq_open_dispatches) + anon_opens
+            rec.click_count = len(uniq_click_dispatches) + anon_clicks
             rec.share_count = sum(CardInst.search([('campaign_id', '=', rec.id)]).mapped('share_count'))
             rec.lead_count = Lead.search_count([('mkt_campaign_id', '=', rec.id)])
 
@@ -605,6 +619,38 @@ class MktCampaign(models.Model):
         })
         camp.action_generate_campaign_tasks()
         return camp
+
+    @api.model
+    def create_from_ai_brief(
+        self,
+        brief_text,
+        goal='lead_gen',
+        budget=10_000_000.0,
+        target_roas=3.0,
+        product_ids=None,
+        channels=None,
+        manager_id=False,
+    ):
+        """Khởi tạo chiến dịch nháp hoàn chỉnh từ mô tả ngắn bằng AI Copilot (tuân thủ ai_governance)."""
+        from odoo.exceptions import AccessError
+        user = self.env.user
+        if not (
+            user.has_group('base.group_system')
+            or user.has_group('unified_marketing_hub.group_marketing_manager')
+            or user.has_group('unified_marketing_hub.group_marketing_user')
+        ):
+            raise AccessError('Bạn không có quyền tạo chiến dịch Marketing bằng AI Copilot.')
+        from ..services.ai_marketing import generate_campaign_plan_from_brief
+        return generate_campaign_plan_from_brief(
+            self.env,
+            brief_text=brief_text,
+            goal=goal,
+            budget=budget,
+            target_roas=target_roas,
+            product_ids=product_ids,
+            channels=channels,
+            manager_id=manager_id,
+        )
 
     def get_ab_performance(self):
         """So sánh hiệu quả Biến thể A vs Biến thể B theo số liệu gửi thật (đã lọc Bot)."""

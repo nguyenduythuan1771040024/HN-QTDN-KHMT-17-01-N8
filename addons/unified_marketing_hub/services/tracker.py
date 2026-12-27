@@ -73,16 +73,29 @@ def detect_suspected_bot(event_type, user_agent='', delivered_at=None, occurred_
     return False, ''
 
 
-def compute_attributed_revenues(env, attribution_model='last_touch', lookback_days=30):
+def order_window_domain(order_since=None):
+    """Domain chuẩn hóa cửa sổ đơn hàng (dùng chung cho Attribution, Blended MER & Executive Digest)."""
+    dom = [('state', 'in', ('confirmed', 'shipping', 'done'))]
+    if order_since:
+        dom += [
+            '|',
+            ('date_order', '>=', order_since),
+            '&', ('date_order', '=', False), ('create_date', '>=', order_since),
+        ]
+    return dom
+
+
+def compute_attributed_revenues(env, attribution_model='last_touch', lookback_days=30, order_since=None):
     """
     Tính doanh thu quy kết theo từng chiến dịch mà KHÔNG BAO GIỜ đếm trùng 1 đơn hàng.
     - Loại trừ sự kiện 'convert' cũ khỏi tập touchpoint để đơn cũ không nhiễm sang đơn mới.
     - Áp dụng cửa sổ lookback (mặc định 30 ngày) và truy vấn gom nhóm 1 lần (chống N+1).
+    - Hỗ trợ `order_since` để Command Center và Optimizer lọc cùng 1 cửa sổ thời gian.
     """
     Order = env['khach_hang.order'].sudo()
     Event = env['mkt.tracking.event'].sudo()
 
-    valid_orders = Order.search([('state', 'in', ('confirmed', 'shipping', 'done'))])
+    valid_orders = Order.search(order_window_domain(order_since))
     result = {}
     if not valid_orders:
         return result

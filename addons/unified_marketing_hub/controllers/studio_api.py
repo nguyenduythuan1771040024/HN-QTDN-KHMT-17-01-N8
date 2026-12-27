@@ -33,6 +33,26 @@ def _fmt_vn_dt(dt_val):
     return dt_val.astimezone(VN_TZ).strftime('%d/%m/%Y %H:%M')
 
 
+def _require_marketing_read():
+    user = request.env.user
+    if (
+        user.has_group('base.group_system')
+        or user.has_group('unified_marketing_hub.group_marketing_manager')
+        or user.has_group('unified_marketing_hub.group_marketing_user')
+    ):
+        return
+    raise AccessError('Bạn không có quyền truy cập dữ liệu Marketing Hub.')
+
+
+def _is_in_allowed_company(rec):
+    if not rec:
+        return False
+    comp = getattr(rec, 'company_id', False)
+    if not comp and hasattr(rec, 'campaign_id') and rec.campaign_id:
+        comp = getattr(rec.campaign_id, 'company_id', False)
+    return not comp or comp.id in request.env.companies.ids
+
+
 def _require_marketing_write(require_manager=False):
     user = request.env.user
     if user.has_group('base.group_system') or user.has_group('unified_marketing_hub.group_marketing_manager'):
@@ -48,6 +68,7 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/command_center', type='jsonrpc', auth='user')
     def get_command_center_data(self, attribution_model='last_touch', date_range='all'):
+        _require_marketing_read()
         env = request.env
         company_ids = env.companies.ids
         company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
@@ -65,20 +86,33 @@ class MktStudioController(http.Controller):
             days = int(date_range[:-1])
             cutoff = fields.Datetime.now() - timedelta(days=days)
 
-        attr_map = compute_attributed_revenues(env, attribution_model=attribution_model or 'last_touch')
         camps = Camp.search(company_dom, order='id desc')
         camp_ids = camps.ids
+        disp_base = [('create_date', '>=', cutoff)] if cutoff else []
+        disp_base += [('campaign_id', 'in', camp_ids)] if camp_ids else [('campaign_id', '=', False)]
+        ev_base = [('occurred_at', '>=', cutoff)] if cutoff else []
+        if camp_ids:
+            ev_base.append(('campaign_id', 'in', camp_ids))
+
+        if cutoff:
+            # P1-1 FIX: dùng compute_attributed_revenues(..., order_since=cutoff) để giữ nguyên attribution_model
+            attr_map = compute_attributed_revenues(env, attribution_model=attribution_model or 'last_touch', order_since=cutoff)
+            total_rev = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in camp_ids)
+            total_orders = round(sum(attr_map.get(cid, {}).get('order_count', 0.0) for cid in camp_ids), 1)
+            total_actual_cost = sum(Dispatch.search(disp_base).mapped('actual_cost'))
+            total_est_cost = sum(Dispatch.search(disp_base).mapped('estimated_cost'))
+            lead_dom = [('mkt_campaign_id', 'in', camp_ids), ('create_date', '>=', cutoff)] if camp_ids else [('mkt_campaign_id', '!=', False), ('create_date', '>=', cutoff)]
+        else:
+            attr_map = compute_attributed_revenues(env, attribution_model=attribution_model or 'last_touch')
+            total_rev = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in camp_ids)
+            total_orders = round(sum(attr_map.get(cid, {}).get('order_count', 0.0) for cid in camp_ids), 1)
+            total_actual_cost = sum(camps.mapped('actual_cost'))
+            total_est_cost = sum(camps.mapped('estimated_cost'))
+            lead_dom = [('mkt_campaign_id', 'in', camp_ids)] if camp_ids else [('mkt_campaign_id', '!=', False)]
 
         total_budget = sum(camps.mapped('budget'))
-        total_actual_cost = sum(camps.mapped('actual_cost'))
-        total_est_cost = sum(camps.mapped('estimated_cost'))
-        total_rev = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in camp_ids)
-        total_orders = round(sum(attr_map.get(cid, {}).get('order_count', 0.0) for cid in camp_ids), 1)
         cost_base = total_actual_cost if total_actual_cost > 0 else total_est_cost
         overall_roi = round(((total_rev - cost_base) / cost_base) * 100.0, 1) if cost_base > 0 else 0.0
-
-        disp_base = [('create_date', '>=', cutoff)] if cutoff else []
-        ev_base = [('occurred_at', '>=', cutoff)] if cutoff else []
 
         audience_total = sum(camps.mapped('audience_count'))
         sent_states = ('sent', 'delivered', 'fallback_success', 'opened', 'clicked', 'replied')
@@ -90,11 +124,12 @@ class MktStudioController(http.Controller):
         uniq_open_total = Dispatch.search_count(disp_base + [('state', 'in', engaged_states)])
         uniq_click_total = Dispatch.search_count(disp_base + [('state', 'in', ('clicked', 'replied'))])
 
-        all_cards = CardInst.search([])
+        card_dom = [('campaign_id', 'in', camp_ids)] if camp_ids else []
+        all_cards = CardInst.search(card_dom)
         share_total = sum(all_cards.mapped('share_count'))
         card_click_total = sum(all_cards.mapped('click_count'))
         engaged_total = min(delivered_total + len(all_cards), uniq_open_total + uniq_click_total + share_total)
-        lead_total = Lead.search_count([('mkt_campaign_id', 'in', camp_ids)] if camp_ids else [('mkt_campaign_id', '!=', False)])
+        lead_total = Lead.search_count(lead_dom)
         convert_total = Event.search_count(ev_base + [('event_type', '=', 'convert')])
 
         # Hiệu quả theo 6+2 kênh phát tán (dùng _read_group tránh tải full bảng vào Python)
@@ -247,6 +282,136 @@ class MktStudioController(http.Controller):
             'telegram_chat_id': getattr(c, 'telegram_chat_id', '') or '',
         } for c in customers]
 
+        # Closed-Loop Growth: Web Telemetry Funnel + Meta Ads 2-Way + Optimization Recommendations
+        TrafficDaily = env['mkt.traffic.daily'].sudo()
+        Insight = env['mkt.ads.insight.daily'].sudo()
+        CapiLog = env['mkt.meta.capi.log'].sudo()
+        AudSync = env['mkt.meta.audience.sync'].sudo()
+        OptRec = env['mkt.optimization.recommendation'].sudo()
+        LearnLog = env['mkt.learning.log'].sudo()
+
+        td_dom = list(company_dom)
+        ins_dom = list(company_dom)
+        capi_dom = list(company_dom)
+        aud_dom = list(company_dom)
+        web_ev_dom = list(company_dom) + [('is_suspected_bot', '=', False)]
+        if cutoff:
+            td_dom.append(('date', '>=', cutoff.date()))
+            ins_dom.append(('date', '>=', cutoff.date()))
+            capi_dom.append(('occurred_at', '>=', cutoff))
+            aud_dom.append(('synced_at', '>=', cutoff))
+            web_ev_dom.append(('occurred_at', '>=', cutoff))
+        td_rows = TrafficDaily.search(td_dom)
+        ins_rows = Insight.search(ins_dom)
+        ads_spend = sum(ins_rows.mapped('spend'))
+        ads_imps = sum(ins_rows.mapped('impressions'))
+        ads_clicks = sum(ins_rows.mapped('clicks'))
+        # P1-1 FIX: tính unique_visitors thực tế từ mkt.web.event (fallback max(daily) nếu chỉ có rollup seed)
+        raw_visitors = len(set(env['mkt.web.event'].sudo().search(web_ev_dom).mapped('visitor_id')))
+        distinct_visitors = raw_visitors or (max(td_rows.mapped('unique_visitors')) if td_rows else 0)
+        # P1-1 FIX: chỉ tính ROAS/CPL/CPA trên các chiến dịch có chi phí Meta Ads
+        meta_camp_ids = list(set(ins_rows.mapped('campaign_id').ids))
+        meta_rev = sum(attr_map.get(cid, {}).get('revenue', 0.0) for cid in meta_camp_ids)
+        meta_orders = sum(attr_map.get(cid, {}).get('order_count', 0.0) for cid in meta_camp_ids)
+        meta_leads = Lead.search_count([('mkt_campaign_id', 'in', meta_camp_ids)] + ([('create_date', '>=', cutoff)] if cutoff else [])) if meta_camp_ids else 0
+        capi_recs = CapiLog.search(capi_dom)
+        avg_emq = round(sum(capi_recs.mapped('emq_score')) / len(capi_recs), 1) if capi_recs else 0.0
+        prio_rank = {'high': 0, 'medium': 1, 'low': 2}
+        pending_recs = sorted(
+            OptRec.search(company_dom + [('state', '=', 'pending')], order='id desc', limit=20),
+            key=lambda r: (prio_rank.get(r.priority, 9), -r.id),
+        )[:8]
+        # AI MOps & Governance KPIs (Blended MER, Approval Rate, Kill Switch, Token Budget)
+        from ..services.tracker import order_window_domain
+        Order = env['khach_hang.order'].sudo()
+        ord_dom = order_window_domain(cutoff)
+        if 'company_id' in Order._fields:
+            ord_dom += company_dom
+        comp_ord_rev = sum(Order.search(ord_dom).mapped('total_amount'))
+        comp_disp_dom = (
+            ['|', ('campaign_id', '=', False), '|', ('campaign_id.company_id', '=', False), ('campaign_id.company_id', 'in', company_ids)]
+            + ([('create_date', '>=', cutoff)] if cutoff else [])
+        )
+        comp_disp_cost = sum(Dispatch.search(comp_disp_dom).mapped('actual_cost'))
+        comp_total_spend = ads_spend + comp_disp_cost
+        blended_mer = round(comp_ord_rev / comp_total_spend, 2) if comp_total_spend > 0 else 0.0
+        applied_cnt = OptRec.search_count(company_dom + [('state', '=', 'applied')])
+        dismissed_cnt = OptRec.search_count(company_dom + [('state', '=', 'dismissed')])
+        decided_cnt = applied_cnt + dismissed_cnt
+        approval_rate = round((applied_cnt / decided_cnt) * 100.0, 1) if decided_cnt > 0 else 0.0
+
+        ai_enabled = True
+        token_used = 0
+        token_budget = 0
+        if 'ai.security.policy' in env:
+            pol = env['ai.security.policy'].sudo().get_active_policy()
+            ai_enabled = bool(pol.ai_enabled)
+            token_budget = int(pol.monthly_token_budget or 0)
+        if 'ai.audit.log' in env:
+            from datetime import datetime as _dt
+            m_start = _dt.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            grp = env['ai.audit.log'].sudo()._read_group([('create_date', '>=', m_start)], [], ['tokens_used:sum'])
+            token_used = int((grp[0][0] or 0) if grp else 0)
+        in_stock_products = [
+            {'id': p.id, 'name': p.name, 'price': float(p.price or 0.0)}
+            for p in env['khach_hang.product'].sudo().search([('stock_quantity', '>', 0)], limit=20)
+        ]
+
+        growth_loop = {
+            'web_funnel': {
+                'page_views': sum(td_rows.mapped('page_views')),
+                'visitors': distinct_visitors,
+                'product_views': sum(td_rows.mapped('product_views')),
+                'add_to_carts': sum(td_rows.mapped('add_to_carts')),
+                'checkouts': sum(td_rows.mapped('checkouts')),
+                'leads': sum(td_rows.mapped('leads')),
+                'orders': sum(td_rows.mapped('orders')),
+            },
+            'meta_ads': {
+                'spend': ads_spend,
+                'impressions': ads_imps,
+                'clicks': ads_clicks,
+                'ctr': round((ads_clicks / ads_imps) * 100.0, 2) if ads_imps else 0.0,
+                'cpl': round(ads_spend / meta_leads, 0) if (ads_spend and meta_leads) else 0.0,
+                'cpa': round(ads_spend / meta_orders, 0) if (ads_spend and meta_orders) else 0.0,
+                'roas': round(meta_rev / ads_spend, 2) if ads_spend else 0.0,
+                'capi_count': len(capi_recs),
+                'avg_emq': avg_emq,
+                'audience_syncs': AudSync.search_count(aud_dom),
+            },
+            'ai_mops': {
+                'blended_mer': blended_mer,
+                'approval_rate': approval_rate,
+                'applied_count': applied_cnt,
+                'dismissed_count': dismissed_cnt,
+                'ai_enabled': ai_enabled,
+                'token_used': token_used,
+                'token_budget': token_budget,
+                'in_stock_products': in_stock_products,
+            },
+            'recommendations': [{
+                'id': r.id,
+                'campaign_name': r.campaign_id.name,
+                'rec_type': r.rec_type,
+                'priority': r.priority,
+                'title': r.title,
+                'rationale': r.rationale or '',
+                'expected_impact': r.expected_impact or '',
+            } for r in pending_recs],
+            'latest_learnings': [{
+                'id': l.id,
+                'campaign_name': l.campaign_id.name,
+                'bottleneck_code': l.bottleneck_code,
+                'winning_channel': l.winning_channel or '',
+                'winning_hour_vn': l.winning_hour_vn or '',
+                'roas': l.roas,
+                'blended_mer': l.blended_mer,
+                'learning_phase_ready': bool(l.learning_phase_ready),
+                'summary': l.diagnosis_summary or '',
+                'ai_narrative': l.ai_narrative or '',
+            } for l in LearnLog.search(company_dom, order='analyzed_at desc, id desc', limit=4)],
+        }
+
         return {
             'user_name': env.user.name,
             'is_manager': env.user.has_group('unified_marketing_hub.group_marketing_manager') or env.user.has_group('base.group_system'),
@@ -281,13 +446,123 @@ class MktStudioController(http.Controller):
             'recent_dispatches': recent_dispatches,
             'compliance': compliance,
             'demo_recipients': demo_recipients,
+            'growth_loop': growth_loop,
         }
+
+    @http.route('/mkt_hub/optimizer/run', type='jsonrpc', auth='user')
+    def optimizer_run_now(self):
+        _require_marketing_write(require_manager=False)
+        from ..services.optimizer import run_optimization_loop
+        company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', request.env.companies.ids)]
+        camps = request.env['mkt.campaign'].sudo().search(company_dom + [('state', 'in', ('running', 'done'))])
+        res = run_optimization_loop(request.env, campaign=camps)
+        return {'ok': True, 'result': res}
+
+    @http.route('/mkt_hub/optimizer/decide', type='jsonrpc', auth='user')
+    def optimizer_decide_rec(self, rec_id, decision='approve'):
+        _require_marketing_write(require_manager=False)
+        rec = request.env['mkt.optimization.recommendation'].sudo().browse(int(rec_id))
+        if not rec.exists() or not _is_in_allowed_company(rec):
+            return {'ok': False, 'error': 'Không tìm thấy đề xuất tối ưu.'}
+        try:
+            if decision == 'approve':
+                rec.action_approve_and_apply()
+            else:
+                rec.action_dismiss()
+            return {'ok': True, 'state': rec.state, 'note': rec.result_note or ''}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+    @http.route('/mkt_hub/meta/sync', type='jsonrpc', auth='user')
+    def meta_ads_sync_now(self, sync_action='insights'):
+        # P0-6 FIX: bắt buộc Quản lý Marketing khi xuất tệp hash khách hàng ra bên thứ 3
+        _require_marketing_write(require_manager=True)
+        from ..services.meta_ads_connector import pull_meta_insights, sync_segment_to_meta_audience
+        company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', request.env.companies.ids)]
+        accs = request.env['mkt.meta.ad.account'].sudo().search(company_dom + [('active', '=', True)])
+        if not accs:
+            return {'ok': False, 'error': 'Chưa cấu hình tài khoản Meta Ads nào.'}
+        count = 0
+        Seg = request.env['mkt.segment'].sudo()
+        for acc in accs:
+            if sync_action == 'audiences':
+                auto_segs = Seg.search(company_dom + [('name', '=like', '[Auto]%')])
+                other_segs = Seg.search(company_dom + [('id', 'not in', auto_segs.ids)], limit=5)
+                for s in (auto_segs | other_segs):
+                    aud_type = 'exclusion' if 'Loại trừ' in (s.name or '') else ('lookalike_seed' if 'VIP' in (s.name or '') else 'custom')
+                    sync_segment_to_meta_audience(request.env, acc, s, audience_type=aud_type)
+                    count += 1
+            else:
+                count += pull_meta_insights(request.env, acc, days=7)
+        return {'ok': True, 'synced': count}
+
+    @http.route('/mkt_hub/ai/create_campaign_brief', type='jsonrpc', auth='user')
+    def ai_create_campaign_brief(self, brief_text='', goal='lead_gen', budget=10000000, target_roas=3.0, product_ids=None, channels=None):
+        _require_marketing_write(require_manager=False)
+        from ..services.ai_marketing import score_content_deliverability
+        try:
+            clean_pids = [int(p) for p in (product_ids or []) if str(p).isdigit()]
+            camp = request.env['mkt.campaign'].create_from_ai_brief(
+                brief_text=brief_text,
+                goal=goal or 'lead_gen',
+                budget=float(budget or 10_000_000.0),
+                target_roas=float(target_roas or 3.0),
+                product_ids=clean_pids or None,
+                channels=channels or [],
+            )
+            contents = []
+            for ct in camp.content_ids:
+                sc = score_content_deliverability(
+                    ct.channel_type,
+                    subject=ct.subject,
+                    body_html=ct.body_html,
+                    body_text=ct.body_text,
+                )
+                contents.append({
+                    'id': ct.id,
+                    'name': ct.name,
+                    'channel_type': ct.channel_type,
+                    'ab_variant': ct.ab_variant,
+                    'score': sc['score'],
+                    'grade': sc['grade'],
+                })
+            return {
+                'ok': True,
+                'campaign_id': camp.id,
+                'code': camp.code,
+                'name': camp.name,
+                'utm_campaign': camp.utm_campaign,
+                'budget': camp.budget,
+                'target_roas': camp.target_roas,
+                'ai_brief_summary': camp.ai_brief_summary or '',
+                'segments': camp.segment_ids.mapped('name'),
+                'exclude_segments': camp.exclude_segment_ids.mapped('name'),
+                'products': camp.product_ids.mapped('name'),
+                'contents': contents,
+            }
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+
+    @http.route('/mkt_hub/ai/executive_digest', type='jsonrpc', auth='user')
+    def ai_executive_digest(self, window_days=30):
+        _require_marketing_read()
+        from ..services.ai_marketing import generate_ai_executive_digest
+        try:
+            res = generate_ai_executive_digest(
+                request.env,
+                company_ids=request.env.companies.ids,
+                window_days=int(window_days or 30),
+            )
+            return {'ok': True, 'digest': res}
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
 
     @http.route('/mkt_hub/dispatch/trace', type='jsonrpc', auth='user')
     def dispatch_trace_detail(self, dispatch_id):
         """Trả về chi tiết Waterfall Trace Logs từng chặng (ms) cho ngăn kéo Trace Drawer."""
+        _require_marketing_read()
         job = request.env['mkt.dispatch.queue'].sudo().browse(int(dispatch_id))
-        if not job.exists():
+        if not job.exists() or not _is_in_allowed_company(job):
             return {'ok': False, 'error': 'Không tìm thấy bản ghi gửi tin.'}
         try:
             traces = json.loads(job.trace_logs_json or '[]')
@@ -431,7 +706,9 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/workflow/list', type='jsonrpc', auth='user')
     def workflow_list(self):
-        flows = request.env['mkt.automation.flow'].sudo().search([], order='id desc')
+        _require_marketing_read()
+        company_dom = ['|', ('campaign_id.company_id', '=', False), ('campaign_id.company_id', 'in', request.env.companies.ids)]
+        flows = request.env['mkt.automation.flow'].sudo().search(company_dom, order='id desc')
         return [{
             'id': f.id,
             'name': f.name,
@@ -451,8 +728,9 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/workflow/get', type='jsonrpc', auth='user')
     def workflow_get(self, flow_id, version_id=None):
+        _require_marketing_read()
         flow = request.env['mkt.automation.flow'].sudo().browse(int(flow_id))
-        if not flow.exists():
+        if not flow.exists() or not _is_in_allowed_company(flow):
             return {'error': 'Luồng tự động không tồn tại.'}
         ver = (
             request.env['mkt.flow.version'].sudo().browse(int(version_id))
@@ -587,8 +865,9 @@ class MktStudioController(http.Controller):
     @http.route('/mkt_hub/workflow/dry_run', type='jsonrpc', auth='user')
     def workflow_dry_run(self, flow_id, version_id=None):
         """Kiểm định đồ thị thực tế (Root node, chu trình, nội dung AI chưa duyệt, JSON, SSRF Webhook)."""
+        _require_marketing_read()
         flow = request.env['mkt.automation.flow'].sudo().browse(int(flow_id))
-        if not flow.exists():
+        if not flow.exists() or not _is_in_allowed_company(flow):
             return {'ok': False, 'error': 'Luồng không tồn tại.'}
         ver = request.env['mkt.flow.version'].sudo().browse(int(version_id)) if version_id else flow.active_version_id
         nodes = ver.node_ids.sorted('id')
@@ -648,13 +927,16 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/studio/overview', type='jsonrpc', auth='user')
     def studio_overview(self):
+        _require_marketing_read()
         env = request.env
         company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', env.companies.ids)]
         camps = env['mkt.campaign'].sudo().search(company_dom, order='id desc', limit=25)
         contents = env['mkt.content'].sudo().search([('campaign_id', 'in', camps.ids)] if camps else [], order='id desc', limit=40)
         cards = env['mkt.card.config'].sudo().search([('campaign_id', 'in', camps.ids)] if camps else [], order='id desc', limit=15)
-        pubs = env['mkt.social.publication'].sudo().search([], order='id desc', limit=25)
-        inbox = env['mkt.social.interaction'].sudo().search([], order='received_at desc, id desc', limit=35)
+        pub_dom = ['|', ('content_id.campaign_id', 'in', camps.ids), ('content_id', '=', False)] if camps else [('content_id', '=', False)]
+        pubs = env['mkt.social.publication'].sudo().search(pub_dom, order='id desc', limit=25)
+        inbox_dom = ['|', ('campaign_id', 'in', camps.ids), ('campaign_id', '=', False)] if camps else [('campaign_id', '=', False)]
+        inbox = env['mkt.social.interaction'].sudo().search(inbox_dom, order='received_at desc, id desc', limit=35)
         channels = env['mkt.channel.account'].sudo().search(company_dom + [('active', '=', True)], order='id asc')
         links = env['mkt.link.tracker'].sudo().search(
             [('campaign_id', 'in', camps.ids)] if camps else [],
@@ -917,8 +1199,9 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/campaign/preflight', type='jsonrpc', auth='user')
     def campaign_preflight(self, campaign_id):
+        _require_marketing_read()
         camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
-        if not camp.exists():
+        if not camp.exists() or not _is_in_allowed_company(camp):
             return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
         rep = camp.get_preflight_report()
         rep['ai_insights'] = analyze_send_time_and_roi(request.env, camp)
@@ -926,8 +1209,9 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/campaign/ai_insights', type='jsonrpc', auth='user')
     def campaign_ai_insights(self, campaign_id):
+        _require_marketing_read()
         camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
-        if not camp.exists():
+        if not camp.exists() or not _is_in_allowed_company(camp):
             return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
         return {'ok': True, 'insights': analyze_send_time_and_roi(request.env, camp)}
 
@@ -945,8 +1229,9 @@ class MktStudioController(http.Controller):
 
     @http.route('/mkt_hub/campaign/ab_stats', type='jsonrpc', auth='user')
     def campaign_ab_stats(self, campaign_id):
+        _require_marketing_read()
         camp = request.env['mkt.campaign'].sudo().browse(int(campaign_id))
-        if not camp.exists():
+        if not camp.exists() or not _is_in_allowed_company(camp):
             return {'ok': False, 'error': 'Chiến dịch không tồn tại.'}
         return {'ok': True, 'ab': camp.get_ab_performance()}
 
@@ -1103,6 +1388,10 @@ class MktStudioController(http.Controller):
     @http.route('/mkt_hub/report/export', type='http', auth='user', methods=['GET'], csrf=False)
     def export_marketing_report(self, campaign_id=None, fmt='xlsx', **kwargs):
         """Xuất báo cáo Marketing tổng hợp cho Ban Giám Đốc (Excel .xlsx 3 sheet hoặc CSV UTF-8 BOM)."""
+        try:
+            _require_marketing_read()
+        except AccessError:
+            return request.make_response('Forbidden: bạn không có quyền xuất báo cáo Marketing.', status=403)
         env = request.env
         company_dom = ['|', ('company_id', '=', False), ('company_id', 'in', env.companies.ids)]
         Camp = env['mkt.campaign'].sudo()
@@ -1211,7 +1500,7 @@ class MktStudioController(http.Controller):
             ws2.write(2, col, h, fmt_head)
         sent_states = ('sent', 'delivered', 'fallback_success', 'opened', 'clicked', 'replied')
         eng_states = ('opened', 'clicked', 'replied')
-        disp_dom = [('campaign_id', 'in', camps.ids)] if campaign_id else []
+        disp_dom = [('campaign_id', 'in', camps.ids)] if camps else [('id', '=', 0)]
         grouped = Dispatch._read_group(disp_dom, ['channel_type', 'state'], ['__count'])
         ch_agg = {}
         for ch_k, st_k, cnt in grouped:
@@ -1283,7 +1572,7 @@ class MktStudioController(http.Controller):
             ws3.write(r_cur, 9, (d.last_error or '')[:160], fmt_cell)
             r_cur += 1
 
-        dlq_dom = [('campaign_id', 'in', camps.ids)] if campaign_id else []
+        dlq_dom = [('campaign_id', 'in', camps.ids)] if camps else [('id', '=', 0)]
         dlqs = Dlq.search(dlq_dom, order='id desc', limit=200)
         if dlqs:
             r_cur += 2

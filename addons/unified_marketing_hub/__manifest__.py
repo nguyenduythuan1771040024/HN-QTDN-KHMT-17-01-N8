@@ -32,6 +32,7 @@ Unified Marketing Hub — Phân hệ chủ lực của hệ thống DaiNam Tech 
         'views/mkt_automation_views.xml',
         'views/mkt_dispatch_compliance_views.xml',
         'views/mkt_social_views.xml',
+        'views/mkt_growth_loop_views.xml',
         'views/erp_inherit_views.xml',
         'views/mkt_menus.xml',
         'data/demo_data.xml',

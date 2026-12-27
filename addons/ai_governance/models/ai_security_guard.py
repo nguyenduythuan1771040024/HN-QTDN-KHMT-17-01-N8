@@ -23,6 +23,7 @@ SHORT_BOUNDARY_KEYWORDS = (
     'giá', 'gia', 'tìm', 'tim', 'gói', 'goi', 'nv', 'hd', 'inv', 'ord', 'kpi',
     'crm', 'erp', 'ocr', 'csv', 'roi', 'utm', 'sms', 'zns', 'dlq', 'dnc', 'kh',
     'lead', 'task', 'card', 'thẻ', 'lọc', 'loc', 'đếm', 'dem',
+    'roas', 'capi', 'emq', 'mer', 'ads', 'meta',
 )
 
 ERP_KEYWORDS = (
@@ -48,6 +49,7 @@ ERP_KEYWORDS = (
     'marketing', 'chiến dịch', 'chien dich', 'campaign', 'phễu', 'pheu', 'funnel',
     'zalo', 'telegram', 'discord', 'webhook', 'web push', 'social', 'automation', 'workflow',
     'opt-out', 'consent', 'phân khúc', 'phan khuc', 'segment', 'attribution',
+    'facebook', 'blended mer', 'learning log', 'tối ưu', 'toi uu', 'đề xuất', 'de xuat', 'brief',
 )
 
 

@@ -8,7 +8,10 @@ self.addEventListener('push', function (event) {
     if (event.data) {
         try {
             const parsed = event.data.json();
-            data = Object.assign(data, parsed);
+            const nestedUrl = parsed && parsed.data && parsed.data.url;
+            data = Object.assign(data, parsed, {
+                url: nestedUrl || (parsed && parsed.url) || data.url
+            });
         } catch (e) {
             data.body = event.data.text() || data.body;
         }

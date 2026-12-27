@@ -75,4 +75,18 @@
     <menuitem id="menu_mkt_dlq_list" name="Tin gửi lỗi cần xử lý" parent="menu_mkt_ops_grp" action="action_mkt_dlq" sequence="3"/>
     <menuitem id="menu_mkt_event_list" name="Nhật ký tương tác" parent="menu_mkt_ops_grp" action="action_mkt_tracking_event" sequence="4"/>
     <menuitem id="menu_mkt_inapp_list" name="Thông báo In-App" parent="menu_mkt_ops_grp" action="action_mkt_inapp" sequence="5"/>
+
+    <!-- 7. Tăng trưởng & Facebook Ads (Closed-Loop Optimization) -->
+    <menuitem id="menu_mkt_growth_grp"
+              name="Tăng trưởng &amp; Facebook Ads"
+              parent="menu_mkt_hub_root"
+              sequence="60"/>
+    <menuitem id="menu_mkt_opt_rec_list" name="Đề xuất tối ưu (Duyệt)" parent="menu_mkt_growth_grp" action="action_mkt_opt_rec" sequence="1"/>
+    <menuitem id="menu_mkt_learning_list" name="Nhật ký học hỏi &amp; chẩn đoán" parent="menu_mkt_growth_grp" action="action_mkt_learning_log" sequence="2"/>
+    <menuitem id="menu_mkt_traffic_daily_list" name="Traffic Web theo ngày" parent="menu_mkt_growth_grp" action="action_mkt_traffic_daily" sequence="3"/>
+    <menuitem id="menu_mkt_web_event_list" name="Sự kiện hành vi Web" parent="menu_mkt_growth_grp" action="action_mkt_web_event" sequence="4"/>
+    <menuitem id="menu_mkt_meta_acc_list" name="Tài khoản Meta / Facebook Ads" parent="menu_mkt_growth_grp" action="action_mkt_meta_ad_account" sequence="5"/>
+    <menuitem id="menu_mkt_ads_insight_list" name="Chi phí Ads Insights" parent="menu_mkt_growth_grp" action="action_mkt_ads_insight_daily" sequence="6"/>
+    <menuitem id="menu_mkt_meta_aud_list" name="Đồng bộ Audience (SHA-256)" parent="menu_mkt_growth_grp" action="action_mkt_meta_audience_sync" sequence="7"/>
+    <menuitem id="menu_mkt_meta_capi_list" name="Nhật ký Meta CAPI" parent="menu_mkt_growth_grp" action="action_mkt_meta_capi_log" sequence="8"/>
 </odoo>

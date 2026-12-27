@@ -72,5 +72,41 @@
             <field name="active">True</field>
             <field name="priority">16</field>
         </record>
+
+        <!-- 7. Rollup 1st-Party Web Telemetry & dọn log thô > 90 ngày mỗi 1 giờ -->
+        <record id="ir_cron_mkt_traffic_rollup" model="ir.cron">
+            <field name="name">[Marketing Hub] Tổng hợp Traffic Web &amp; Dọn sự kiện &gt; 90 ngày</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_traffic_daily"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_rollup_and_prune_traffic()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+            <field name="priority">18</field>
+        </record>
+
+        <!-- 8. Đồng bộ 2 chiều Meta Ads Insights & Exclusion Audience mỗi 6 giờ -->
+        <record id="ir_cron_mkt_meta_ads_sync" model="ir.cron">
+            <field name="name">[Marketing Hub] Đồng bộ Meta Ads Insights &amp; Exclusion Audience</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_ads_insight_daily"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_sync_meta_ads()</field>
+            <field name="interval_number">6</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+            <field name="priority">19</field>
+        </record>
+
+        <!-- 9. Vòng lặp Tối ưu Khép kín (Closed-Loop Optimizer) mỗi 6 giờ -->
+        <record id="ir_cron_mkt_optimization_loop" model="ir.cron">
+            <field name="name">[Marketing Hub] Vòng lặp Tối ưu Khép kín (Chẩn đoán &amp; Đề xuất)</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_optimization_recommendation"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_run_optimization_loop()</field>
+            <field name="interval_number">6</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+            <field name="priority">20</field>
+        </record>
     </data>
 </odoo>

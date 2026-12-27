@@ -6,10 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DaiNam Tech — Giải Pháp Phần Mềm &amp; ERP Doanh Nghiệp</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/hero-stage.css">
     <link rel="stylesheet" href="css/chatbot.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -52,89 +53,71 @@
         </div>
     </header>
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="container">
-            <div class="hero-content">
-                <div class="hero-badge">
-                    <span class="hero-badge-dot"></span>
-                    <span>Hệ sinh thái ERP Odoo 20 &amp; Chuyển đổi số</span>
-                </div>
-                <h1 class="hero-title">Giải Pháp Phần Mềm <span class="highlight">Chuẩn Doanh Nghiệp</span></h1>
-                <p class="hero-subtitle">Đồng bộ bán hàng, quản trị khách hàng, công việc, nhân sự và trợ lý AI trên một nền tảng tinh gọn, bảo mật và sẵn sàng mở rộng.</p>
-                <div class="hero-buttons">
-                    <a href="products.html" class="btn btn-primary">
-                        <span>Khám phá giải pháp</span>
-                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                    </a>
-                    <a href="contact.html" class="btn btn-outline">
-                        <span>Nhận tư vấn triển khai</span>
-                    </a>
-                </div>
-                <div class="hero-trust">
-                    <span class="hero-trust-item">
-                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                        Liên thông trực tiếp Odoo 20
-                    </span>
-                    <span class="hero-trust-item">
-                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                        Bảo mật JWT &amp; AI Governance
-                    </span>
-                </div>
+    <!-- Hero Section — Runey Layout + Style C Royal Fintech + Three.js Wave -->
+    <section class="dn-hero-v2" id="hero">
+        <div class="dn-hero-top">
+            <h1 class="dn-hero-heading">Điều hành toàn bộ<br>doanh nghiệp một nơi.</h1>
+            <p class="dn-hero-desc">Hợp nhất Marketing 6+2 kênh, CRM, Kho, Công việc KPI, 1.000 hồ sơ nhân sự và AI chuẩn Luật 91/2025.</p>
+            <div class="dn-hero-ctas">
+                <a href="products.html" class="dn-cta-primary">
+                    <span>Khám phá giải pháp</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+                <a href="contact.html" class="dn-cta-secondary">Nhận tư vấn triển khai</a>
             </div>
+        </div>
 
-            <!-- Calm Enterprise Preview Card -->
-            <div class="hero-image">
-                <div class="hero-preview-card">
-                    <div class="preview-topbar">
-                        <div class="preview-dots"><span></span><span></span><span></span></div>
-                        <span class="preview-label">DaiNam ERP Suite • Odoo 20</span>
-                        <span class="preview-status">Hoạt động</span>
+        <!-- Runey-inspired Interactive 7-Tab Module Strip -->
+        <div class="dn-hero-tabs-wrap">
+            <div class="dn-hero-tabs" role="tablist" aria-label="Xem trước 7 phân hệ DaiNam ERP">
+                <button type="button" class="dn-hero-tab is-active" role="tab" aria-selected="true" data-mod="marketing">Marketing Hub</button>
+                <button type="button" class="dn-hero-tab" role="tab" aria-selected="false" data-mod="crm">CRM &amp; Leads</button>
+                <button type="button" class="dn-hero-tab" role="tab" aria-selected="false" data-mod="orders">Đơn hàng &amp; Kho</button>
+                <button type="button" class="dn-hero-tab" role="tab" aria-selected="false" data-mod="tasks">Công việc KPI</button>
+                <button type="button" class="dn-hero-tab" role="tab" aria-selected="false" data-mod="hr">Nhân sự</button>
+                <button type="button" class="dn-hero-tab" role="tab" aria-selected="false" data-mod="qlvb">Văn bản QLVB</button>
+                <button type="button" class="dn-hero-tab" role="tab" aria-selected="false" data-mod="ai">AI &amp; DLP</button>
+            </div>
+        </div>
+
+        <!-- Full-Width Three.js Flowing Royal-Teal Wave + Floating App Preview -->
+        <div class="dn-hero-stage" id="dnHeroStage">
+            <canvas class="dn-hero-canvas" id="dnHeroWaveCanvas" aria-hidden="true"></canvas>
+
+            <div class="dn-preview-shell is-dark" id="dnPreviewShell">
+                <div class="dn-preview-chrome">
+                    <div class="dn-chrome-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <span class="dn-chrome-url" data-pv-url>erp.dainam.vn/marketing-hub</span>
+                    <span class="dn-chrome-pill" data-pv-pill>Live • 6+2 Kênh</span>
+                </div>
+                <div class="dn-preview-panel" id="dnPreviewPanel">
+                    <div class="dn-pv-head">
+                        <div>
+                            <h3 class="dn-pv-title">Command Center &amp; Vòng lặp Tối ưu Khép kín</h3>
+                            <p class="dn-pv-sub">Đồng bộ 1st-party Web Traffic, Meta CAPI hai chiều, A/B Z-Test và duyệt đề xuất Human-in-the-Loop.</p>
+                        </div>
                     </div>
-                    <div class="preview-body">
-                        <div class="preview-metrics">
-                            <div class="preview-metric">
-                                <div class="preview-metric-val">11</div>
-                                <div class="preview-metric-lbl">Phân hệ ERP</div>
-                            </div>
-                            <div class="preview-metric">
-                                <div class="preview-metric-val">1.000</div>
-                                <div class="preview-metric-lbl">Hồ sơ nhân sự</div>
-                            </div>
-                            <div class="preview-metric">
-                                <div class="preview-metric-val">99,9%</div>
-                                <div class="preview-metric-lbl">Độ ổn định</div>
-                            </div>
+                    <div class="dn-pv-kpis">
+                        <div class="dn-pv-kpi">
+                            <div class="dn-pv-kpi-lbl">Blended MER</div>
+                            <div class="dn-pv-kpi-val">7.43x</div>
+                            <div class="dn-pv-kpi-note">Doanh thu thực ERP / Chi Ads</div>
                         </div>
-                        <div class="preview-modules">
-                            <div class="preview-row">
-                                <div class="preview-row-left">
-                                    <span class="preview-row-ico">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg>
-                                    </span>
-                                    <span>Đơn hàng → Kho → Hóa đơn → Hợp đồng</span>
-                                </div>
-                                <span class="preview-row-tag">Tự động</span>
-                            </div>
-                            <div class="preview-row">
-                                <div class="preview-row-left">
-                                    <span class="preview-row-ico teal">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                                    </span>
-                                    <span>Giao việc KPI &amp; Cảnh báo quá hạn</span>
-                                </div>
-                                <span class="preview-row-tag">Thời gian thực</span>
-                            </div>
-                            <div class="preview-row">
-                                <div class="preview-row-left">
-                                    <span class="preview-row-ico">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                    </span>
-                                    <span>Trợ lý AI, OCR &amp; Kiểm soát DLP</span>
-                                </div>
-                                <span class="preview-row-tag">Zero-Trust</span>
-                            </div>
+                        <div class="dn-pv-kpi">
+                            <div class="dn-pv-kpi-lbl">Meta ROAS</div>
+                            <div class="dn-pv-kpi-val">4.47x</div>
+                            <div class="dn-pv-kpi-note">EMQ 8.5 / 10 khớp server-side</div>
                         </div>
+                        <div class="dn-pv-kpi">
+                            <div class="dn-pv-kpi-lbl">Bảo vệ Kill Switch</div>
+                            <div class="dn-pv-kpi-val">SẴN SÀNG</div>
+                            <div class="dn-pv-kpi-note">Tuân thủ Luật 91/2025 &amp; NĐ 91</div>
+                        </div>
+                    </div>
+                    <div class="dn-pv-rows">
+                        <div class="dn-pv-row"><span>SMTP → Telegram Fallback</span><span class="dn-pv-tag">Zero Dup</span></div>
+                        <div class="dn-pv-row"><span>Audience SHA-256 Sync</span><span class="dn-pv-tag">CAPI v2</span></div>
+                        <div class="dn-pv-row"><span>AI Copilot lập chiến dịch Draft</span><span class="dn-pv-tag">HITL</span></div>
                     </div>
                 </div>
             </div>
@@ -443,10 +426,13 @@
 
     <script src="js/config.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/tracker.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/cart.js"></script>
     <script src="js/main.js"></script>
     <script src="js/chatbot-widget.js"></script>
+    <script src="js/vendor/three.min.js"></script>
+    <script src="js/hero-three.js"></script>
 </body>
 
 </html>

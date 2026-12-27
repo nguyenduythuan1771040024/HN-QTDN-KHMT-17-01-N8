@@ -428,4 +428,77 @@ def post_init_hook(env):
                 'cta_url': 'products.html',
             })
 
+    # 10. Khởi tạo Sandbox Meta Ad Account, Traffic 7 ngày & chạy Vòng lặp Tối ưu ban đầu (idempotent)
+    _seed_closed_loop_growth(env, camp_erp, camp_wb)
+
     _logger.info('[Unified Marketing Hub] Khởi tạo xong dữ liệu mẫu liên thông ERP!')
+
+
+def _seed_closed_loop_growth(env, camp_erp=None, camp_wb=None):
+    """Seed an toàn (idempotent) tài khoản Meta Sandbox, traffic mẫu 7 ngày và chạy Optimizer lần đầu."""
+    from .services.meta_ads_connector import pull_meta_insights, send_capi_event, sync_segment_to_meta_audience
+    from .services.optimizer import run_optimization_loop
+
+    if 'mkt.meta.ad.account' not in env:
+        return
+    MetaAcc = env['mkt.meta.ad.account'].sudo()
+    acc = MetaAcc.search([('ad_account_id', '=', 'act_dainam_sandbox_01')], limit=1)
+    if not acc:
+        acc = MetaAcc.create({
+            'name': 'DaiNam Tech — Meta Ads (Sandbox)',
+            'ad_account_id': 'act_dainam_sandbox_01',
+            'pixel_id': 'px_dainam_2026',
+            'page_id': 'pg_dainam_tech',
+            'app_secret': 'sandbox_verify_secret_2026',
+            'mode': 'sandbox',
+        })
+
+    if not camp_erp:
+        camp_erp = env['mkt.campaign'].sudo().search([('state', '=', 'running')], limit=1)
+    if not camp_wb:
+        camp_wb = env['mkt.campaign'].sudo().search([('state', 'in', ('running', 'done'))], order='id desc', limit=1)
+
+    TrafficDaily = env['mkt.traffic.daily'].sudo()
+    if TrafficDaily.search_count([]) == 0 and camp_erp:
+        today = fields.Date.context_today(acc)
+        for d_off in range(7):
+            dt = today - timedelta(days=d_off)
+            TrafficDaily.create({
+                'date': dt,
+                'source': 'facebook' if d_off % 2 == 0 else 'direct',
+                'campaign_id': camp_erp.id,
+                'device_type': 'mobile' if d_off % 3 == 0 else 'desktop',
+                'page_views': 140 + d_off * 18,
+                'unique_visitors': 85 + d_off * 11,
+                'product_views': 42 + d_off * 5,
+                'add_to_carts': 8 + (d_off % 4),
+                'checkouts': 3 + (d_off % 3),
+                'leads': 2 + (d_off % 2),
+                'orders': 1 if d_off in (0, 2, 5) else 0,
+                'revenue': 25_000_000.0 if d_off in (0, 2, 5) else 0.0,
+            })
+
+    WebEv = env['mkt.web.event'].sudo()
+    cust = env['khach_hang.customer'].sudo().search([], limit=1)
+    if WebEv.search_count([]) == 0 and camp_erp and cust:
+        for idx in range(3):
+            WebEv.record_web_event({
+                'event_id': f'seed_atc_{idx}',
+                'visitor_id': f'v_seed_{idx}',
+                'session_id': f's_seed_{idx}',
+                'event_type': 'add_to_cart',
+                'page_path': '/products.html',
+                'utm_source': 'facebook',
+                'utm_campaign': camp_erp.utm_campaign or '',
+                'value': 15_000_000.0,
+            }, user_agent='Mozilla/5.0 Chrome/120', ip_address=f'113.160.1.{idx + 1}')
+            WebEv.bind_visitor_identity(f'v_seed_{idx}', customer_id=cust.id)
+
+    pull_meta_insights(env, acc, days=7)
+    if camp_erp and cust:
+        send_capi_event(env, 'Lead', event_id='seed_capi_lead_1', customer=cust, campaign=camp_erp, fbp='fb.1.1700000000.12345')
+    seg = env['mkt.segment'].sudo().search([], limit=1)
+    if seg and env['mkt.meta.audience.sync'].sudo().search_count([]) == 0:
+        sync_segment_to_meta_audience(env, acc, seg, audience_type='custom')
+    if env['mkt.learning.log'].sudo().search_count([]) == 0:
+        run_optimization_loop(env)

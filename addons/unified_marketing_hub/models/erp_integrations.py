@@ -26,6 +26,9 @@ class CustomerMarketingBridge(models.Model):
     utm_source = fields.Char(string='UTM Source')
     utm_medium = fields.Char(string='UTM Medium')
     utm_campaign = fields.Char(string='UTM Campaign')
+    fbclid = fields.Char(string='Meta Click ID (fbclid)')
+    fbc = fields.Char(string='Meta Cookie (_fbc)')
+    fbp = fields.Char(string='Meta Browser ID (_fbp)')
 
     mkt_dnc = fields.Boolean(string='Thuộc danh sách DNC (Không quảng cáo)', default=False)
     telegram_chat_id = fields.Char(string='Telegram Chat ID')
@@ -202,6 +205,9 @@ class PotentialCustomerMarketingBridge(models.Model):
     utm_source = fields.Char(string='UTM Source')
     utm_medium = fields.Char(string='UTM Medium')
     utm_campaign = fields.Char(string='UTM Campaign')
+    fbclid = fields.Char(string='Meta Click ID (fbclid)')
+    fbc = fields.Char(string='Meta Cookie (_fbc)')
+    fbp = fields.Char(string='Meta Browser ID (_fbp)')
     converted_customer_id = fields.Many2one('khach_hang.customer', string='Khách hàng đã chuyển đổi', readonly=True)
 
     @api.depends('contact_info', 'notes')
@@ -212,7 +218,7 @@ class PotentialCustomerMarketingBridge(models.Model):
             em = normalize_email(raw) if '@' in raw else ''
             ph = normalize_phone_e164(raw) if (raw and '@' not in raw) else ''
             if not ph and notes:
-                m_ph = re.search(r'(?:\+84|0)[35789]\d{8}', notes)
+                m_ph = re.search(r'(?:\+84|0)[35789](?:[\s.-]?\d){8}', notes)
                 if m_ph:
                     ph = normalize_phone_e164(m_ph.group(0))
             if not em and notes:
@@ -232,15 +238,25 @@ class PotentialCustomerMarketingBridge(models.Model):
                 if camp:
                     vals['mkt_campaign_id'] = camp.id
         leads = super().create(vals_list)
-        # Tự động kích hoạt luồng Automation chào mừng Lead mới (trừ install_mode hoặc skip_mkt_automation)
+        # Tự động kích hoạt luồng Automation chào mừng Lead mới & bắn Meta CAPI Lead
         if not self.env.context.get('install_mode') and not self.env.context.get('skip_mkt_automation'):
             flows = self.env['mkt.automation.flow'].sudo().search([
                 ('state', '=', 'running'),
                 ('target_model', '=', 'khach_hang.potential_customer'),
             ])
+            from ..services.meta_ads_connector import send_capi_event
             for lead in leads:
                 for flow in flows:
                     flow.enroll_record(lead)
+                if (lead.utm_source or '').lower() == 'facebook' or lead.fbclid:
+                    try:
+                        send_capi_event(
+                            self.env, 'Lead', event_id=f'lead_{lead.id}',
+                            lead=lead, campaign=lead.mkt_campaign_id,
+                            fbc=lead.fbc or '', fbp=lead.fbp or '',
+                        )
+                    except Exception as e:
+                        _logger.warning('[Meta CAPI Lead] %s', e)
         return leads
 
     def write(self, vals):
@@ -254,6 +270,19 @@ class PotentialCustomerMarketingBridge(models.Model):
                 for lead in self:
                     for flow in flows:
                         flow.enroll_record(lead)
+            if vals.get('interest_level') == 'high':
+                from ..services.meta_ads_connector import send_capi_event
+                for lead in self:
+                    # P1-3 FIX: chỉ bắn QualifiedLead cho Lead từ Facebook / có fbclid
+                    if (lead.utm_source or '').lower() == 'facebook' or lead.fbclid:
+                        try:
+                            send_capi_event(
+                                self.env, 'QualifiedLead', event_id=f'qlead_{lead.id}',
+                                lead=lead, campaign=lead.mkt_campaign_id,
+                                fbc=lead.fbc or '', fbp=lead.fbp or '',
+                            )
+                        except Exception as e:
+                            _logger.warning('[Meta CAPI QualifiedLead] %s', e)
         return res
 
     def action_convert_to_customer(self):
@@ -281,15 +310,21 @@ class PotentialCustomerMarketingBridge(models.Model):
         return action
 
     def _remap_lead_marketing_history(self, lead, customer):
-        customer.with_context(skip_mkt_automation=True).write({
+        cust_vals = {
             'mkt_campaign_id': lead.mkt_campaign_id.id if lead.mkt_campaign_id else customer.mkt_campaign_id.id,
             'utm_source': lead.utm_source or customer.utm_source or '',
             'utm_medium': lead.utm_medium or customer.utm_medium or '',
             'utm_campaign': lead.utm_campaign or customer.utm_campaign or '',
+            'fbclid': lead.fbclid or customer.fbclid or '',
+            'fbc': lead.fbc or customer.fbc or '',
+            'fbp': lead.fbp or customer.fbp or '',
             'lead_score': max(customer.lead_score or 0, lead.lead_score or 0),
-        })
+        }
+        if 'notes' in customer._fields and lead.notes and not customer.notes:
+            cust_vals['notes'] = lead.notes
+        customer.with_context(skip_mkt_automation=True).write(cust_vals)
         lead.with_context(skip_mkt_automation=True).sudo().write({'converted_customer_id': customer.id})
-        for model_name in ('mkt.participant', 'mkt.card.instance', 'mkt.consent.log', 'mkt.dispatch.queue', 'mkt.tracking.event'):
+        for model_name in ('mkt.participant', 'mkt.card.instance', 'mkt.consent.log', 'mkt.dispatch.queue', 'mkt.tracking.event', 'mkt.web.event', 'mkt.meta.capi.log'):
             recs = self.env[model_name].sudo().search([('lead_id', '=', lead.id)])
             if recs:
                 recs.with_context(allow_consent_remap=True).write({'customer_id': customer.id})
@@ -347,8 +382,21 @@ class OrderMarketingBridge(models.Model):
                         'event_code': 'order_update',
                         'title': f'Đơn hàng {order.name} đã được xác nhận',
                         'content': f'Cảm ơn {order.customer_id.name}! Đơn hàng {order.name} trị giá {(order.total_amount or 0):,.0f} ₫ đã được xác nhận và chuyển sang đội triển khai.',
-                        'cta_url': 'account.html#orders',
+                        'cta_url': '/account.html#orders',
                     })
+                # 4. Bắn sự kiện Purchase ngược về Meta CAPI kèm fbc/fbp tăng điểm EMQ (chống trùng event_id=ord_<id>)
+                try:
+                    from ..services.meta_ads_connector import send_capi_event
+                    cust = order.customer_id
+                    send_capi_event(
+                        self.env, 'Purchase', event_id=f'ord_{order.id}',
+                        customer=cust, order=order, campaign=camp,
+                        fbc=(cust.fbc if cust else '') or '',
+                        fbp=(cust.fbp if cust else '') or '',
+                        value=float(order.total_amount or 0.0), currency='VND',
+                    )
+                except Exception as e:
+                    _logger.warning('[Meta CAPI Purchase] %s', e)
             self.env['mkt.campaign'].sudo().sync_stored_attributed_revenues()
         return res
 
@@ -470,3 +518,82 @@ class ChatbotAiSummaryMarketingBridge(models.Model):
                 'summary_text': cur_text,
             })
         return res
+
+
+class ChatbotMessageMarketingBridge(models.Model):
+    _inherit = 'chatbot.message'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        msgs = super().create(vals_list)
+        if self.env.context.get('install_mode') or self.env.context.get('skip_mkt_automation'):
+            return msgs
+        from ..services.ai_marketing import classify_social_interaction
+        Lead = self.env['khach_hang.potential_customer'].sudo()
+        MailMsg = self.env['mail.message'].sudo()
+        for msg in msgs:
+            if msg.message_type != 'user' or not (msg.content or '').strip() or not msg.conversation_id:
+                continue
+            conv = msg.conversation_id
+            author_name = conv.partner_id.name if conv.partner_id else ''
+            res = classify_social_interaction(
+                self.with_context(skip_ai_llm=True).env,
+                msg.content,
+                author_name=author_name,
+            )
+            intent = res.get('intent')
+            # P1-1 FIX: Nếu khách mô tả lỗi hệ thống cũ nhưng đang hỏi báo giá/demo -> ưu tiên luồng bán hàng, KHÔNG tự dừng Automation!
+            low_txt = (msg.content or '').lower()
+            has_strong_buy = any(k in low_txt for k in ('báo giá', 'bao gia', 'demo', 'dùng thử', 'dung thu', 'mua gói', 'đăng ký', 'dang ky', 'tư vấn', 'tu van'))
+            if intent == 'complaint' and has_strong_buy:
+                intent = 'purchase_intent'
+            if intent == 'complaint' and conv.partner_id and not conv.has_open_complaint:
+                conv.sudo().write({'has_open_complaint': True})
+            elif intent == 'purchase_intent':
+                if conv.partner_id:
+                    cust = conv.partner_id.sudo()
+                    marker = f'[CHATBOT_BUY:{conv.id}]'
+                    AuditLog = self.env['ai.audit.log'].sudo()
+                    already = AuditLog.search_count([
+                        ('model_name', '=', 'khach_hang.customer'),
+                        ('summary', 'ilike', marker),
+                    ])
+                    if not already and hasattr(cust, 'message_post'):
+                        already = MailMsg.search_count([
+                            ('model', '=', 'khach_hang.customer'),
+                            ('res_id', '=', cust.id),
+                            ('body', 'ilike', marker),
+                        ])
+                    if not already:
+                        cust.with_context(skip_mkt_automation=True).write({
+                            'lead_score': int(cust.lead_score or 0) + 15,
+                        })
+                        AuditLog.create({
+                            'user_id': self.env.user.id,
+                            'action_type': 'write',
+                            'model_name': 'khach_hang.customer',
+                            'record_ids': str([cust.id]),
+                            'summary': f'{marker} AI phát hiện ý định mua hàng trên Web Chatbot (+15 Lead Score): "{(msg.content or "")[:160]}"',
+                            'status': 'ok',
+                        })
+                        if hasattr(cust, 'message_post'):
+                            cust.message_post(
+                                body=f'{marker} AI phát hiện ý định mua hàng trên Web Chatbot (+15 Lead Score): "{(msg.content or "")[:200]}"'
+                            )
+                else:
+                    txt = msg.content or ''
+                    m_em = re.search(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', txt)
+                    m_ph = re.search(r'(?:\+84|0)[35789](?:[\s.-]?\d){8}', txt)
+                    contact = (m_em.group(0) if m_em else (m_ph.group(0) if m_ph else '')).strip()
+                    if contact:
+                        marker = f'[CHATBOT_CONV:{conv.id}]'
+                        if not Lead.search([('notes', 'ilike', marker)], limit=1):
+                            Lead.create({
+                                'name': f'Khách Chatbot #{conv.id}',
+                                'contact_info': contact,
+                                'source': 'self_search',
+                                'interest_level': 'high',
+                                'utm_source': 'web_chatbot',
+                                'notes': f'{marker} Ý định mua hàng từ Chatbot: {txt[:240]}',
+                            })
+        return msgs
