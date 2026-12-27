@@ -397,6 +397,28 @@ class OrderMarketingBridge(models.Model):
                     )
                 except Exception as e:
                     _logger.warning('[Meta CAPI Purchase] %s', e)
+                # 5. Cộng ngược đơn hàng & doanh thu vào đúng bài Facebook Ads gốc (theo fbclid IwAR_sim_<pub_id>_...)
+                try:
+                    import re as _re
+                    fbclid_val = (order.customer_id.fbclid if order.customer_id else '') or ''
+                    pub = self.env['mkt.social.publication'].sudo().browse()
+                    m_pub = _re.search(r'IwAR_sim_(\d+)', fbclid_val)
+                    if m_pub:
+                        pub = self.env['mkt.social.publication'].sudo().browse(int(m_pub.group(1))).exists()
+                    elif camp and ((order.utm_source or '').lower() == 'facebook' or (order.customer_id and (order.customer_id.utm_source or '').lower() == 'facebook')):
+                        pub = self.env['mkt.social.publication'].sudo().search([
+                            ('campaign_id', '=', camp.id),
+                            ('channel_type', '=', 'facebook'),
+                            ('is_sponsored', '=', True),
+                            ('state', '=', 'published'),
+                        ], order='id desc', limit=1)
+                    if pub:
+                        pub.write({
+                            'orders_count': (pub.orders_count or 0) + 1,
+                            'attributed_revenue': (pub.attributed_revenue or 0.0) + float(order.total_amount or 0.0),
+                        })
+                except Exception as e:
+                    _logger.warning('[FB Post Order Attribution] %s', e)
             self.env['mkt.campaign'].sudo().sync_stored_attributed_revenues()
         return res
 

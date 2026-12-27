@@ -502,3 +502,209 @@ def _seed_closed_loop_growth(env, camp_erp=None, camp_wb=None):
         sync_segment_to_meta_audience(env, acc, seg, audience_type='custom')
     if env['mkt.learning.log'].sudo().search_count([]) == 0:
         run_optimization_loop(env)
+    _seed_facebook_ads_3tier(env)
+
+
+def _seed_facebook_ads_3tier(env):
+    """Seed an toàn (idempotent) 3 tầng Facebook Ads, Auto-Post & 4 Quy tắc Bảo vệ Ngân sách."""
+    if 'mkt.fb.adset' not in env:
+        return
+    Rule = env['mkt.fb.automated.rule'].sudo()
+    if Rule.search_count([]) == 0:
+        Rule.create([
+            {
+                'name': 'Tự động dừng Ads khi CPA/CPL vượt 1.500.000 VNĐ',
+                'rule_type': 'pause_high_cpa',
+                'min_spend': 1_500_000.0,
+                'threshold_value': 1_500_000.0,
+                'action_mode': 'pause',
+            },
+            {
+                'name': 'Cảnh báo Mỏi Quảng cáo khi Frequency >= 3.5x',
+                'rule_type': 'alert_ad_fatigue',
+                'min_spend': 500_000.0,
+                'threshold_value': 3.5,
+                'action_mode': 'pause',
+            },
+            {
+                'name': 'Auto-Boost bài tự nhiên tương tác cao (>= 15 điểm)',
+                'rule_type': 'auto_boost_organic',
+                'min_spend': 0.0,
+                'threshold_value': 15.0,
+                'action_mode': 'boost',
+                'auto_boost_daily_budget': 1_200_000.0,
+            },
+            {
+                'name': 'Tự động dừng Ads ngay khi Giải pháp hết tồn kho (= 0)',
+                'rule_type': 'pause_out_of_stock',
+                'min_spend': 0.0,
+                'threshold_value': 0.0,
+                'action_mode': 'pause',
+            },
+        ])
+
+    AdSet = env['mkt.fb.adset'].sudo()
+    if AdSet.search_count([]) > 0:
+        return
+
+    ch_fb = env['mkt.channel.account'].sudo().search([('channel_type', '=', 'facebook'), ('active', '=', True)], limit=1)
+    ad_acc = env['mkt.meta.ad.account'].sudo().search([('active', '=', True)], limit=1)
+    camp_erp = env.ref('unified_marketing_hub.mkt_campaign_erp_q4', raise_if_not_found=False) or env['mkt.campaign'].sudo().search([('state', '=', 'running')], limit=1)
+    camp_wb = env.ref('unified_marketing_hub.mkt_campaign_winback', raise_if_not_found=False) or camp_erp
+    if not ch_fb or not camp_erp:
+        return
+
+    ch_fb.write({'health_status': 'ok', 'token_expires_at': datetime.utcnow() + timedelta(days=60)})
+    camp_erp.write({'is_fb_ads': True, 'fb_objective': 'lead_generation', 'fb_bid_strategy': 'cost_cap'})
+
+    prod_erp = env.ref('customer_management.product_real_estate_portal', raise_if_not_found=False) or env['khach_hang.product'].sudo().search([], limit=1)
+    prod_mkt = env.ref('customer_management.product_learning_platform', raise_if_not_found=False) or prod_erp
+    seg_vip = env['mkt.segment'].sudo().search([('preset_rule', '=', 'vip_customers')], limit=1)
+    seg_ex = env['mkt.segment'].sudo().search([('name', '=like', '%Loại trừ%')], limit=1)
+    card_cfg = env['mkt.card.config'].sudo().search([], limit=1)
+
+    adset1 = AdSet.create({
+        'name': 'B2B CEO/CTO — Hà Nội & TP.HCM (Enterprise ERP 2026)',
+        'code': 'ADSET-ERP-01',
+        'campaign_id': camp_erp.id,
+        'ad_account_id': ad_acc.id if ad_acc else False,
+        'product_id': prod_erp.id if prod_erp else False,
+        'daily_budget': 2_000_000.0,
+        'lifetime_budget': 20_000_000.0,
+        'bid_cap_amount': 15_000.0,
+        'max_cpa_threshold': 1_800_000.0,
+        'custom_audience_segment_id': seg_vip.id if seg_vip else False,
+        'exclusion_segment_id': seg_ex.id if seg_ex else False,
+        'state': 'active',
+    })
+    adset2 = AdSet.create({
+        'name': 'Trưởng phòng Marketing — Retargeting & Lookalike',
+        'code': 'ADSET-MKT-02',
+        'campaign_id': camp_wb.id if camp_wb else camp_erp.id,
+        'ad_account_id': ad_acc.id if ad_acc else False,
+        'product_id': prod_mkt.id if prod_mkt else False,
+        'daily_budget': 1_500_000.0,
+        'lifetime_budget': 15_000_000.0,
+        'bid_cap_amount': 12_000.0,
+        'max_cpa_threshold': 1_500_000.0,
+        'state': 'active',
+    })
+
+    Content = env['mkt.content'].sudo()
+    Pub = env['mkt.social.publication'].sudo()
+    Inter = env['mkt.social.interaction'].sudo()
+    now = fields.Datetime.now()
+
+    ct1 = Content.create({
+        'name': '[FB Ads] Ra mắt DaiNam Enterprise ERP Suite 2026',
+        'campaign_id': camp_erp.id, 'channel_type': 'social', 'channel_account_id': ch_fb.id,
+        'subject': 'DaiNam Enterprise ERP Suite 2026',
+        'body_text': (
+            'Hợp nhất toàn bộ Marketing & Facebook Ads, CRM 360°, Kho vận WMS, Kế toán TT200, '
+            '1.000 Hồ sơ Nhân sự và Trợ lý AI bảo mật DLP trong một nền tảng Odoo 20 duy nhất.\n'
+            'Đăng ký nhận báo giá & Demo trực tiếp 1-1 cùng kỹ sư DaiNam Tech ngay hôm nay!'
+        ),
+        'state': 'approved',
+    })
+    pub1 = Pub.create({
+        'content_id': ct1.id, 'channel_account_id': ch_fb.id, 'adset_id': adset1.id,
+        'product_id': prod_erp.id if prod_erp else False,
+        'card_config_id': card_cfg.id if card_cfg else False,
+        'headline': 'DaiNam Enterprise ERP 2026 — Demo Trực Tiếp 1-1',
+        'post_body': ct1.body_text,
+        'cta_type': 'get_quote', 'is_sponsored': True, 'ad_delivery_state': 'active',
+        'enable_lead_form': True, 'state': 'published',
+        'published_at': now - timedelta(days=2), 'external_post_id': 'FB-ADS-SEED-001',
+        'ad_spend': 4_850_000.0, 'impressions': 82400, 'reach': 38200,
+        'all_clicks': 2410, 'clicks_count': 1580, 'landing_page_views': 1210,
+        'likes': 412, 'love_count': 96, 'care_count': 34, 'comments_count': 2, 'shares_count': 48,
+        'leads_count': 6, 'orders_count': 1, 'attributed_revenue': 45_000_000.0,
+        'sim_synced_at': now,
+    })
+
+    ct2 = Content.create({
+        'name': '[FB Ads] Unified Marketing Hub & Facebook Ads Automation',
+        'campaign_id': camp_wb.id if camp_wb else camp_erp.id, 'channel_type': 'social', 'channel_account_id': ch_fb.id,
+        'subject': 'Tự động hóa Facebook Ads & 6 kênh CSKH',
+        'body_text': (
+            'Tự động đăng bài Fanpage hẹn giờ, đo lường chính xác từng đồng chi phí CPM/CTR/CPL/ROAS '
+            'và bảo vệ ngân sách bằng Rule tự tắt quảng cáo lỗ.\n'
+            'Kết nối đồng bộ 2 chiều CRM + Email/SMS/Zalo ZNS chuẩn Luật 91/2025/QH15!'
+        ),
+        'state': 'approved',
+    })
+    Pub.create({
+        'content_id': ct2.id, 'channel_account_id': ch_fb.id, 'adset_id': adset2.id,
+        'product_id': prod_mkt.id if prod_mkt else False,
+        'headline': 'Tăng 3x ROAS Với Facebook Ads & Marketing Hub AI',
+        'post_body': ct2.body_text,
+        'cta_type': 'learn_more', 'is_sponsored': True, 'ad_delivery_state': 'active',
+        'enable_lead_form': True, 'state': 'published',
+        'published_at': now - timedelta(days=1), 'external_post_id': 'FB-ADS-SEED-002',
+        'ad_spend': 2_640_000.0, 'impressions': 46200, 'reach': 23800,
+        'all_clicks': 1290, 'clicks_count': 860, 'landing_page_views': 680,
+        'likes': 218, 'love_count': 54, 'care_count': 19, 'comments_count': 1, 'shares_count': 27,
+        'leads_count': 4, 'orders_count': 1, 'attributed_revenue': 26_000_000.0,
+        'sim_synced_at': now,
+    })
+
+    ct3 = Content.create({
+        'name': '[FB Organic] Checklist 5 Bước Số hóa Văn bản QLVB & Nhân sự',
+        'campaign_id': camp_erp.id, 'channel_type': 'social', 'channel_account_id': ch_fb.id,
+        'subject': 'Checklist Số hóa QLVB & HRM 2026',
+        'body_text': (
+            'Chia sẻ tài liệu nội bộ: 5 bước chuẩn hóa 1.000+ hồ sơ nhân sự CCCD 12 số và số hóa '
+            'văn bản đến/đi bằng AI trích xuất PDF trong 1 chạm.\n'
+            'Thả tim hoặc bình luận để đội ngũ DaiNam Tech gửi tặng bản Checklist đầy đủ!'
+        ),
+        'state': 'approved',
+    })
+    Pub.create({
+        'content_id': ct3.id, 'channel_account_id': ch_fb.id,
+        'product_id': env.ref('customer_management.product_appointment_booking', raise_if_not_found=False).id if env.ref('customer_management.product_appointment_booking', raise_if_not_found=False) else False,
+        'headline': 'Tải Miễn Phí Checklist Số Hóa Nhân Sự & QLVB',
+        'post_body': ct3.body_text,
+        'cta_type': 'learn_more', 'is_sponsored': False, 'ad_delivery_state': 'organic',
+        'auto_boost_enabled': True, 'auto_boost_threshold': 15,
+        'state': 'published', 'published_at': now - timedelta(hours=8),
+        'external_post_id': 'FB-ORG-SEED-003',
+        'reach': 1420, 'impressions': 1950, 'likes': 9, 'love_count': 2, 'comments_count': 1, 'shares_count': 1,
+        'sim_synced_at': now,
+    })
+
+    ct4 = Content.create({
+        'name': '[FB Scheduled] Mời Webinar Trợ lý AI & DLP An toàn Doanh nghiệp',
+        'campaign_id': camp_erp.id, 'channel_type': 'social', 'channel_account_id': ch_fb.id,
+        'subject': 'Webinar AI Doanh nghiệp & Bảo mật DLP',
+        'body_text': (
+            'Đăng ký tham dự Webinar trực tuyến tuần này cùng chuyên gia AI của DaiNam Tech: '
+            'Ứng dụng AI tra cứu ERP mà không lộ lọt dữ liệu cá nhân theo Luật 91/2025.'
+        ),
+        'state': 'approved',
+    })
+    Pub.create({
+        'content_id': ct4.id, 'channel_account_id': ch_fb.id,
+        'product_id': env.ref('customer_management.product_social_network', raise_if_not_found=False).id if env.ref('customer_management.product_social_network', raise_if_not_found=False) else False,
+        'headline': 'Webinar: Trợ Lý AI Doanh Nghiệp Chuẩn DLP',
+        'post_body': ct4.body_text,
+        'cta_type': 'sign_up', 'is_sponsored': False, 'ad_delivery_state': 'draft',
+        'state': 'scheduled', 'scheduled_at': now + timedelta(days=1),
+    })
+
+    if not Inter.search([('external_event_id', '=', 'FB-SEED-CMT-01')], limit=1):
+        Inter.create([
+            {
+                'publication_id': pub1.id, 'channel_account_id': ch_fb.id,
+                'external_event_id': 'FB-SEED-CMT-01', 'interaction_type': 'comment',
+                'author_name': 'Đỗ Văn Minh (Logistics An Phát)', 'author_handle': 'minh.dv@anphat.vn',
+                'content': 'Bên mình có 4 kho tại miền Bắc, cho xin báo giá chi tiết gói Enterprise ERP Suite 2026 nhé!',
+            },
+            {
+                'publication_id': pub1.id, 'channel_account_id': ch_fb.id,
+                'external_event_id': 'FB-SEED-CMT-02', 'interaction_type': 'comment',
+                'author_name': 'Nguyễn Thị Hồng Nhung (Sao Việt Group)', 'author_handle': 'nhung.nth@saoviet.vn',
+                'content': 'Giao diện hiện đại và có cả kiểm soát AI rất hay. Triển khai trung bình mất bao lâu vậy shop?',
+                'reply_text': 'Chào chị Nhung! Gói ERP tiêu chuẩn triển khai từ 14–45 ngày kèm đào tạo vận hành đầy đủ. Đội ngũ sẽ nhắn chi tiết cho chị ngay ạ!',
+                'state': 'replied',
+            },
+        ])

@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="unified_marketing_hub.WorkflowBuilder">
         <div class="mkt-shell">
-            <header class="mkt-hero" style="padding:18px 24px;">
+            <header class="mkt-hero" style="padding:14px 24px 18px;">
                 <div class="mkt-hero-top">
                     <div>
                         <div class="mkt-pill-live">

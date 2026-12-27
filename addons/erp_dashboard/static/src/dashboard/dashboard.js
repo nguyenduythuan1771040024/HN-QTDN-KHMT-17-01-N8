@@ -16,8 +16,18 @@ export class ExecutiveDashboard extends Component {
             loading: false,
             refreshingAi: false,
             lastUpdated: "",
+            activeTab: "sales", // sales | ops | ai
+            briefExpanded: false,
         });
         onMounted(() => this.loadData());
+    }
+
+    setTab(tab) {
+        this.state.activeTab = tab;
+    }
+
+    toggleBrief() {
+        this.state.briefExpanded = !this.state.briefExpanded;
     }
 
     async loadData() {

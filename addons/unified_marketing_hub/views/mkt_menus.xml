@@ -1,92 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- 3 Màn hình OWL 3 trực quan -->
+    <!-- 4 Màn hình OWL 3 trực quan -->
     <record id="action_mkt_command_center" model="ir.actions.client">
-        <field name="name">Tổng quan Marketing</field>
+        <field name="name">Tổng quan Điều hành</field>
         <field name="tag">unified_marketing_hub.command_center</field>
     </record>
 
+    <record id="action_mkt_fb_ads_manager" model="ir.actions.client">
+        <field name="name">Trình Quản lý Facebook Ads &amp; Auto-Post</field>
+        <field name="tag">unified_marketing_hub.fb_ads_manager</field>
+    </record>
+
     <record id="action_mkt_workflow_builder" model="ir.actions.client">
-        <field name="name">Kịch bản Tự động</field>
+        <field name="name">Kịch bản Chăm sóc Tự động</field>
         <field name="tag">unified_marketing_hub.workflow_builder</field>
     </record>
 
     <record id="action_mkt_studio" model="ir.actions.client">
-        <field name="name">Xưởng Nội dung &amp; Hộp thư</field>
+        <field name="name">Xưởng Nội dung 6 Kênh (Studio)</field>
         <field name="tag">unified_marketing_hub.studio</field>
     </record>
 
-    <!-- Root Menu: Marketing Hub -->
+    <!-- Root Menu: Marketing & Facebook Ads -->
     <menuitem id="menu_mkt_hub_root"
-              name="Marketing Hub"
-              sequence="2"
+              name="Marketing &amp; Facebook Ads"
+              sequence="10"
               action="action_mkt_command_center"
               web_icon="unified_marketing_hub,static/description/icon.png"/>
 
-    <!-- 1. Tổng quan Marketing -->
+    <!-- 1. Tổng quan Điều hành -->
     <menuitem id="menu_mkt_command_center"
-              name="Tổng quan Marketing"
+              name="1. Tổng quan Điều hành"
               parent="menu_mkt_hub_root"
               action="action_mkt_command_center"
               sequence="1"/>
 
-    <!-- 2. Chiến dịch -->
-    <menuitem id="menu_mkt_campaign_list"
-              name="Chiến dịch"
+    <!-- 2. FACEBOOK ADS & TỰ ĐỘNG ĐĂNG BÀI (ƯU TIÊN SỐ 1 TRƯỚC 6 KÊNH!) -->
+    <menuitem id="menu_mkt_fb_ads_grp"
+              name="2. Facebook Ads &amp; Auto-Post"
               parent="menu_mkt_hub_root"
-              action="action_mkt_campaign"
               sequence="10"/>
+    <menuitem id="menu_mkt_fb_ads_mgr" name="Trình Quản lý Ads &amp; Auto-Post" parent="menu_mkt_fb_ads_grp" action="action_mkt_fb_ads_manager" sequence="1"/>
+    <menuitem id="menu_mkt_fb_campaigns" name="Chiến dịch Facebook Ads (Tier 1)" parent="menu_mkt_fb_ads_grp" action="action_mkt_fb_campaigns" sequence="2"/>
+    <menuitem id="menu_mkt_fb_adsets" name="Nhóm Quảng cáo — Ad Sets (Tier 2)" parent="menu_mkt_fb_ads_grp" action="action_mkt_fb_adset" sequence="3"/>
+    <menuitem id="menu_mkt_social_pub" name="Bài đăng &amp; Lịch Auto-Post (Tier 3)" parent="menu_mkt_fb_ads_grp" action="action_mkt_social_pub" sequence="4"/>
+    <menuitem id="menu_mkt_social_inbox" name="Hộp thư Bình luận &amp; Lead FB" parent="menu_mkt_fb_ads_grp" action="action_mkt_social_inbox" sequence="5"/>
+    <menuitem id="menu_mkt_fb_rules" name="Quy tắc Auto-Boost &amp; Bảo vệ NS" parent="menu_mkt_fb_ads_grp" action="action_mkt_fb_rule" sequence="6"/>
+    <menuitem id="menu_mkt_ads_insight_list" name="Biểu đồ Chi phí &amp; Hiệu suất Ads" parent="menu_mkt_fb_ads_grp" action="action_mkt_ads_insight_daily" sequence="7"/>
+    <menuitem id="menu_mkt_meta_acc_list" name="Tài khoản Meta / Fanpage" parent="menu_mkt_fb_ads_grp" action="action_mkt_meta_ad_account" sequence="8"/>
+    <menuitem id="menu_mkt_meta_aud_list" name="Tệp Audience (SHA-256)" parent="menu_mkt_fb_ads_grp" action="action_mkt_meta_audience_sync" sequence="9"/>
+    <menuitem id="menu_mkt_meta_capi_list" name="Nhật ký Meta CAPI" parent="menu_mkt_fb_ads_grp" action="action_mkt_meta_capi_log" sequence="10"/>
 
-    <!-- 3. Xưởng Nội dung & Hộp thư -->
+    <!-- 3. Đa kênh Chăm sóc (6 Kênh) -->
     <menuitem id="menu_mkt_campaigns_grp"
-              name="Xưởng Nội dung &amp; Hộp thư"
+              name="3. Đa kênh Chăm sóc (6 Kênh)"
               parent="menu_mkt_hub_root"
               sequence="20"/>
-    <menuitem id="menu_mkt_studio_action" name="Studio trực quan (Email / SMS / Thẻ / Hộp thư)" parent="menu_mkt_campaigns_grp" action="action_mkt_studio" sequence="1"/>
-    <menuitem id="menu_mkt_content_list" name="Mẫu nội dung đa kênh" parent="menu_mkt_campaigns_grp" action="action_mkt_content" sequence="2"/>
-    <menuitem id="menu_mkt_card_list" name="Thẻ chia sẻ động" parent="menu_mkt_campaigns_grp" action="action_mkt_card_config" sequence="3"/>
-    <menuitem id="menu_mkt_social_pub" name="Lịch đăng bài Social" parent="menu_mkt_campaigns_grp" action="action_mkt_social_pub" sequence="4"/>
-    <menuitem id="menu_mkt_social_inbox" name="Hộp thư tương tác Social" parent="menu_mkt_campaigns_grp" action="action_mkt_social_inbox" sequence="5"/>
+    <menuitem id="menu_mkt_studio_action" name="Xưởng Nội dung 6 Kênh (Studio)" parent="menu_mkt_campaigns_grp" action="action_mkt_studio" sequence="1"/>
+    <menuitem id="menu_mkt_campaign_list" name="Chiến dịch Đa kênh" parent="menu_mkt_campaigns_grp" action="action_mkt_campaign" sequence="2"/>
+    <menuitem id="menu_mkt_content_list" name="Mẫu nội dung đa kênh" parent="menu_mkt_campaigns_grp" action="action_mkt_content" sequence="3"/>
+    <menuitem id="menu_mkt_card_list" name="Thẻ chia sẻ động 1200×630" parent="menu_mkt_campaigns_grp" action="action_mkt_card_config" sequence="4"/>
+    <menuitem id="menu_mkt_channel_list" name="Tài khoản 6 kênh phát hành" parent="menu_mkt_campaigns_grp" action="action_mkt_channel" sequence="5"/>
+    <menuitem id="menu_mkt_dispatch_list" name="Tiến trình gửi tin" parent="menu_mkt_campaigns_grp" action="action_mkt_dispatch" sequence="6"/>
+    <menuitem id="menu_mkt_dlq_list" name="Tin gửi lỗi cần xử lý (DLQ)" parent="menu_mkt_campaigns_grp" action="action_mkt_dlq" sequence="7"/>
+    <menuitem id="menu_mkt_inapp_list" name="Thông báo In-App Portal" parent="menu_mkt_campaigns_grp" action="action_mkt_inapp" sequence="8"/>
 
     <!-- 4. Kịch bản Tự động -->
     <menuitem id="menu_mkt_automation_grp"
-              name="Kịch bản Tự động"
+              name="4. Kịch bản Tự động"
               parent="menu_mkt_hub_root"
               sequence="30"/>
-    <menuitem id="menu_mkt_workflow_canvas" name="Thiết kế luồng trực quan" parent="menu_mkt_automation_grp" action="action_mkt_workflow_builder" sequence="1"/>
+    <menuitem id="menu_mkt_workflow_canvas" name="Thiết kế luồng kéo-thả" parent="menu_mkt_automation_grp" action="action_mkt_workflow_builder" sequence="1"/>
     <menuitem id="menu_mkt_flow_list" name="Danh sách kịch bản" parent="menu_mkt_automation_grp" action="action_mkt_automation_flow" sequence="2"/>
 
-    <!-- 5. Khách hàng & Quyền riêng tư -->
+    <!-- 5. Tệp Khách hàng & Quyền riêng tư -->
     <menuitem id="menu_mkt_cdp_grp"
-              name="Khách hàng &amp; Quyền riêng tư"
+              name="5. Tệp Khách &amp; Quyền riêng tư"
               parent="menu_mkt_hub_root"
               sequence="40"/>
-    <menuitem id="menu_mkt_segment_list" name="Phân khúc khách hàng" parent="menu_mkt_cdp_grp" action="action_mkt_segment" sequence="1"/>
+    <menuitem id="menu_mkt_segment_list" name="Phân khúc khách hàng AI" parent="menu_mkt_cdp_grp" action="action_mkt_segment" sequence="1"/>
     <menuitem id="menu_mkt_consent_list" name="Lịch sử đồng ý nhận tin" parent="menu_mkt_cdp_grp" action="action_mkt_consent" sequence="2"/>
     <menuitem id="menu_mkt_suppression_list" name="Danh sách từ chối &amp; Chặn" parent="menu_mkt_cdp_grp" action="action_mkt_suppression" sequence="3"/>
 
-    <!-- 6. Kênh kết nối & Nhật ký gửi -->
-    <menuitem id="menu_mkt_ops_grp"
-              name="Kênh kết nối &amp; Nhật ký gửi"
+    <!-- 6. Tối ưu AI & Traffic Website -->
+    <menuitem id="menu_mkt_growth_grp"
+              name="6. Tối ưu AI &amp; Traffic Web"
               parent="menu_mkt_hub_root"
               sequence="50"/>
-    <menuitem id="menu_mkt_channel_list" name="Tài khoản 6 kênh phát hành" parent="menu_mkt_ops_grp" action="action_mkt_channel" sequence="1"/>
-    <menuitem id="menu_mkt_dispatch_list" name="Tiến trình gửi tin" parent="menu_mkt_ops_grp" action="action_mkt_dispatch" sequence="2"/>
-    <menuitem id="menu_mkt_dlq_list" name="Tin gửi lỗi cần xử lý" parent="menu_mkt_ops_grp" action="action_mkt_dlq" sequence="3"/>
-    <menuitem id="menu_mkt_event_list" name="Nhật ký tương tác" parent="menu_mkt_ops_grp" action="action_mkt_tracking_event" sequence="4"/>
-    <menuitem id="menu_mkt_inapp_list" name="Thông báo In-App" parent="menu_mkt_ops_grp" action="action_mkt_inapp" sequence="5"/>
-
-    <!-- 7. Tăng trưởng & Facebook Ads (Closed-Loop Optimization) -->
-    <menuitem id="menu_mkt_growth_grp"
-              name="Tăng trưởng &amp; Facebook Ads"
-              parent="menu_mkt_hub_root"
-              sequence="60"/>
-    <menuitem id="menu_mkt_opt_rec_list" name="Đề xuất tối ưu (Duyệt)" parent="menu_mkt_growth_grp" action="action_mkt_opt_rec" sequence="1"/>
+    <menuitem id="menu_mkt_opt_rec_list" name="Đề xuất tối ưu chờ duyệt" parent="menu_mkt_growth_grp" action="action_mkt_opt_rec" sequence="1"/>
     <menuitem id="menu_mkt_learning_list" name="Nhật ký học hỏi &amp; chẩn đoán" parent="menu_mkt_growth_grp" action="action_mkt_learning_log" sequence="2"/>
-    <menuitem id="menu_mkt_traffic_daily_list" name="Traffic Web theo ngày" parent="menu_mkt_growth_grp" action="action_mkt_traffic_daily" sequence="3"/>
+    <menuitem id="menu_mkt_traffic_daily_list" name="Phễu Traffic Web (:3000)" parent="menu_mkt_growth_grp" action="action_mkt_traffic_daily" sequence="3"/>
     <menuitem id="menu_mkt_web_event_list" name="Sự kiện hành vi Web" parent="menu_mkt_growth_grp" action="action_mkt_web_event" sequence="4"/>
-    <menuitem id="menu_mkt_meta_acc_list" name="Tài khoản Meta / Facebook Ads" parent="menu_mkt_growth_grp" action="action_mkt_meta_ad_account" sequence="5"/>
-    <menuitem id="menu_mkt_ads_insight_list" name="Chi phí Ads Insights" parent="menu_mkt_growth_grp" action="action_mkt_ads_insight_daily" sequence="6"/>
-    <menuitem id="menu_mkt_meta_aud_list" name="Đồng bộ Audience (SHA-256)" parent="menu_mkt_growth_grp" action="action_mkt_meta_audience_sync" sequence="7"/>
-    <menuitem id="menu_mkt_meta_capi_list" name="Nhật ký Meta CAPI" parent="menu_mkt_growth_grp" action="action_mkt_meta_capi_log" sequence="8"/>
+    <menuitem id="menu_mkt_event_list" name="Nhật ký tương tác đa kênh" parent="menu_mkt_growth_grp" action="action_mkt_tracking_event" sequence="5"/>
 </odoo>

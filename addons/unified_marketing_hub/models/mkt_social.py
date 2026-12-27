@@ -15,7 +15,7 @@ NEGATIVE_VN_KEYWORDS = (
 
 class MktSocialPublication(models.Model):
     _name = 'mkt.social.publication'
-    _description = 'Lịch Phát Hành Social Theo Từng Kênh (Chống Partial Failure)'
+    _description = 'Lịch Phát Hành Social & Quảng cáo Facebook (Tier 3 — Ad / Post)'
     _inherit = ['mail.thread']
     _order = 'scheduled_at desc, id desc'
 
@@ -29,6 +29,42 @@ class MktSocialPublication(models.Model):
         domain=[('channel_type', 'in', ('facebook', 'instagram', 'linkedin', 'youtube', 'zalo_oa', 'web_push'))],
     )
     channel_type = fields.Selection(related='channel_account_id.channel_type', store=True, string='Nền tảng')
+
+    # Tier 3 Facebook Ads & Auto-Post Extensions
+    adset_id = fields.Many2one('mkt.fb.adset', string='Nhóm Quảng cáo (Ad Set)', ondelete='set null', index=True)
+    product_id = fields.Many2one('khach_hang.product', string='Giải pháp B2B quảng bá', ondelete='set null')
+    card_config_id = fields.Many2one('mkt.card.config', string='Thẻ động 1200×630 đính kèm', ondelete='set null')
+    is_sponsored = fields.Boolean(string='Chạy Quảng cáo (Được tài trợ)', default=False, index=True, tracking=True)
+    ad_delivery_state = fields.Selection([
+        ('organic', 'Bài tự nhiên (Organic)'),
+        ('draft', 'Nháp'),
+        ('in_review', 'Đang xét duyệt'),
+        ('learning', 'Đang máy học (Learning)'),
+        ('active', 'Đang phân phối'),
+        ('ad_fatigue', 'Mỏi quảng cáo (Frequency cao)'),
+        ('learning_limited', 'Hạn chế máy học'),
+        ('rejected_policy', 'Từ chối vi phạm chính sách'),
+        ('budget_exhausted', 'Đã cạn ngân sách'),
+        ('paused', 'Tạm dừng'),
+        ('completed', 'Hoàn tất'),
+    ], string='Trạng thái phân phối Ads', default='organic', tracking=True, index=True)
+    headline = fields.Char(string='Tiêu đề nổi bật (Headline)')
+    post_body = fields.Text(string='Nội dung bài đăng Facebook')
+    cta_type = fields.Selection([
+        ('get_quote', 'Nhận báo giá'),
+        ('sign_up', 'Đăng ký ngay'),
+        ('learn_more', 'Tìm hiểu thêm'),
+        ('send_message', 'Gửi tin nhắn'),
+        ('shop_now', 'Mua ngay'),
+    ], string='Nút hành động (CTA)', default='get_quote')
+    target_url = fields.Char(string='URL Trang đích (:3000)', default='http://localhost:3000/products.html')
+    image_url = fields.Char(string='URL Ảnh / Banner 1200×630')
+    enable_lead_form = fields.Boolean(string='Bật Form Thu Lead trên Facebook', default=True)
+    auto_boost_enabled = fields.Boolean(string='Tự động Boost khi tương tác cao', default=False)
+    auto_boost_threshold = fields.Integer(string='Ngưỡng điểm tương tác Auto-Boost', default=15)
+    policy_reject_reason = fields.Text(string='Lý do từ chối / Cảnh báo')
+    ai_fix_suggestion = fields.Text(string='Gợi ý khắc phục (AI)')
+    sim_synced_at = fields.Datetime(string='Đồng bộ Facebook gần nhất', readonly=True)
 
     state = fields.Selection([
         ('draft', 'Nháp'),
@@ -44,19 +80,169 @@ class MktSocialPublication(models.Model):
     preflight_warnings = fields.Text(string='Kết quả Pre-flight Media/Text', readonly=True)
     error_message = fields.Text(string='Chi tiết lỗi phát hành', readonly=True)
 
-    # Social Analytics
+    # Full Social & Paid Ads Analytics
+    ad_spend = fields.Float(string='Chi phí Ads đã tiêu (VNĐ)', default=0.0)
+    impressions = fields.Integer(string='Hiển thị (Impressions)', default=0)
     reach = fields.Integer(string='Tiếp cận (Reach)', default=0)
-    likes = fields.Integer(string='Lượt thích (Likes)', default=0)
+    frequency = fields.Float(string='Tần suất lặp (Freq)', compute='_compute_fb_ad_ratios', store=True)
+    cpm = fields.Float(string='CPM (VNĐ)', compute='_compute_fb_ad_ratios', store=True)
+    all_clicks = fields.Integer(string='Tổng Click', default=0)
+    clicks_count = fields.Integer(string='Link Clicks (UTM)', default=0)
+    ctr = fields.Float(string='CTR (%)', compute='_compute_fb_ad_ratios', store=True)
+    cpc = fields.Float(string='CPC (VNĐ)', compute='_compute_fb_ad_ratios', store=True)
+
+    likes = fields.Integer(string='Cảm xúc (Tổng)', default=0)
+    love_count = fields.Integer(string='Yêu thích', default=0)
+    care_count = fields.Integer(string='Quan tâm', default=0)
     comments_count = fields.Integer(string='Bình luận', default=0)
     shares_count = fields.Integer(string='Chia sẻ', default=0)
-    clicks_count = fields.Integer(string='Lượt click UTM', default=0)
+
+    leads_count = fields.Integer(string='Lead Form / Inbox', default=0)
+    cpl = fields.Float(string='CPL (VNĐ/Lead)', compute='_compute_fb_ad_ratios', store=True)
+    landing_page_views = fields.Integer(string='Lượt xem trang đích', default=0)
+    orders_count = fields.Integer(string='Đơn hàng quy kết', default=0)
+    cpa = fields.Float(string='CPA (VNĐ/Đơn)', compute='_compute_fb_ad_ratios', store=True)
+    attributed_revenue = fields.Float(string='Doanh thu quy kết (VNĐ)', default=0.0)
+    roas = fields.Float(string='ROAS (x)', compute='_compute_fb_ad_ratios', store=True)
 
     interaction_ids = fields.One2many('mkt.social.interaction', 'publication_id', string='Tương tác / Bình luận')
 
-    @api.depends('content_id.name', 'channel_account_id.name')
+    @api.depends('ad_spend', 'impressions', 'reach', 'clicks_count', 'leads_count', 'orders_count', 'attributed_revenue')
+    def _compute_fb_ad_ratios(self):
+        for rec in self:
+            rec.frequency = round(rec.impressions / rec.reach, 2) if rec.reach > 0 else 0.0
+            rec.cpm = round((rec.ad_spend / rec.impressions) * 1000.0, 0) if rec.impressions > 0 else 0.0
+            rec.ctr = round((rec.clicks_count / rec.impressions) * 100.0, 2) if rec.impressions > 0 else 0.0
+            rec.cpc = round(rec.ad_spend / rec.clicks_count, 0) if rec.clicks_count > 0 else 0.0
+            rec.cpl = round(rec.ad_spend / rec.leads_count, 0) if rec.leads_count > 0 else 0.0
+            rec.cpa = round(rec.ad_spend / rec.orders_count, 0) if rec.orders_count > 0 else 0.0
+            rec.roas = round(rec.attributed_revenue / rec.ad_spend, 2) if rec.ad_spend > 0 else 0.0
+
+    @api.depends('content_id.name', 'channel_account_id.name', 'headline')
     def _compute_name(self):
         for rec in self:
-            rec.name = f'{rec.content_id.name or "Social Post"} → {rec.channel_account_id.name or ""}'
+            title = rec.headline or rec.content_id.name or "Social Post"
+            rec.name = f'{title} → {rec.channel_account_id.name or ""}'
+
+    def _get_effective_body(self):
+        self.ensure_one()
+        return (self.post_body or self.content_id.body_text or '').strip()
+
+    def _check_fb_ad_policy(self, body_text):
+        """Kiểm định chính sách quảng cáo Facebook B2B cơ bản (chống từ ngữ cam kết 100%, kiếm tiền siêu tốc...)."""
+        low = (body_text or '').lower()
+        banned_phrases = (
+            'cam kết 100%', 'lợi nhuận chắc chắn', 'giàu nhanh', 'kiếm tiền dễ dàng',
+            'miễn phí hoàn toàn không điều kiện', 'click ngay nhận tiền', 'đa cấp',
+        )
+        hits = [p for p in banned_phrases if p in low]
+        if hits:
+            return False, (
+                f'Chứa cụm từ dễ vi phạm Chính sách Quảng cáo Meta: {", ".join(hits)}.'
+            ), 'Đổi cách diễn đạt sang lợi ích đo lường được (VD: "Hỗ trợ tối ưu tới 30% thời gian vận hành", "Đăng ký dùng thử 14 ngày").'
+        return True, '', ''
+
+    def action_boost_post_to_ad(self, daily_budget=1_500_000.0):
+        """1-click nâng bài đăng tự nhiên Fanpage thành Quảng cáo (Sponsored Ad) trong Nhóm QC Ad Set."""
+        AdSet = self.env['mkt.fb.adset'].sudo()
+        for rec in self:
+            adset = rec.adset_id
+            if not adset:
+                ad_acc = self.env['mkt.meta.ad.account'].sudo().search([('active', '=', True)], limit=1)
+                adset = AdSet.create({
+                    'name': f'[Auto-Boost] {(rec.headline or rec.content_id.name or "FB Ad")[:48]}',
+                    'code': f'BOOST-{rec.id}',
+                    'campaign_id': rec.campaign_id.id,
+                    'ad_account_id': ad_acc.id if ad_acc else False,
+                    'product_id': rec.product_id.id if rec.product_id else False,
+                    'daily_budget': float(daily_budget or 1_500_000.0),
+                    'lifetime_budget': float(daily_budget or 1_500_000.0) * 7.0,
+                    'state': 'active',
+                })
+            rec.write({
+                'is_sponsored': True,
+                'adset_id': adset.id,
+                'ad_delivery_state': 'active' if rec.state == 'published' else 'in_review',
+                'sim_synced_at': fields.Datetime.now(),
+            })
+            if rec.campaign_id and not rec.campaign_id.is_fb_ads:
+                rec.campaign_id.sudo().write({'is_fb_ads': True})
+        return True
+
+    def action_ai_generate_post_series(self, product_id=False, campaign_id=False, channel_account_id=False, count=3):
+        """AI soạn chuỗi 3 bài đăng Facebook tự động từ giải pháp B2B còn hàng (khóa draft chờ duyệt)."""
+        guard = self.env['ai.security.guard']
+        guard.check_kill_switch_and_rate_limit()
+        Prod = self.env['khach_hang.product'].sudo()
+        prod = Prod.browse(int(product_id)).exists() if product_id else Prod.search([('stock_quantity', '>', 0)], limit=1)
+        if not prod:
+            prod = Prod.search([], limit=1)
+        camp = self.env['mkt.campaign'].sudo().browse(int(campaign_id)).exists() if campaign_id else self.env['mkt.campaign'].sudo().search([('state', 'in', ('running', 'draft', 'approved'))], limit=1)
+        ch_fb = self.env['mkt.channel.account'].sudo().browse(int(channel_account_id)).exists() if channel_account_id else self.env['mkt.channel.account'].sudo().search([('channel_type', '=', 'facebook'), ('active', '=', True)], limit=1)
+        if not camp or not ch_fb or not prod:
+            raise UserError('Cần có Chiến dịch, Tài khoản Facebook và Giải pháp còn hàng để AI soạn chuỗi bài.')
+
+        from datetime import timedelta
+        now = fields.Datetime.now()
+        templates = [
+            (
+                f'Bài 1 — Nỗi đau doanh nghiệp: {prod.name}',
+                f'Doanh nghiệp vẫn quản lý rời rạc trên Excel, dễ thất thoát dữ liệu và chậm báo cáo? '
+                f'{prod.name} ({prod.price:,.0f} VNĐ) hợp nhất toàn bộ quy trình thời gian thực.\n'
+                f'Đăng ký tư vấn 1-1 để nhận lộ trình triển khai mẫu ngay hôm nay!',
+                f'Chuẩn hóa vận hành với {prod.name}',
+                'get_quote',
+                1,
+            ),
+            (
+                f'Bài 2 — Case Study ROI: {prod.name}',
+                f'Làm thế nào để tối ưu tới 35% chi phí vận hành mà vẫn bảo mật tuyệt đối dữ liệu khách hàng?\n'
+                f'Khám phá {prod.name} của DaiNam Tech — tuân thủ Luật 91/2025/QH15, triển khai nhanh chóng, hỗ trợ 24/7.',
+                f'Xem bảng giá & tính năng {prod.name}',
+                'learn_more',
+                2,
+            ),
+            (
+                f'Bài 3 — Mời Demo trực tiếp: {prod.name}',
+                f'Đội ngũ kỹ sư DaiNam Tech sẵn sàng mở phiên Demo trực tiếp {prod.name} theo đúng bài toán doanh nghiệp của bạn.\n'
+                f'Để lại bình luận "DEMO" hoặc nhấn nút bên dưới để giữ lịch!',
+                f'Đặt lịch Demo {prod.name}',
+                'sign_up',
+                3,
+            ),
+        ]
+        created = self.env['mkt.social.publication']
+        for idx, (hl, body, sub_hl, cta, day_off) in enumerate(templates[:max(1, min(3, int(count or 3)))]):
+            ct = self.env['mkt.content'].sudo().create({
+                'name': f'[AI FB] {hl}'[:120],
+                'campaign_id': camp.id,
+                'channel_type': 'social',
+                'channel_account_id': ch_fb.id,
+                'subject': hl[:120],
+                'body_text': body,
+                'ai_generated': True,
+                'state': 'draft',
+            })
+            pub = self.env['mkt.social.publication'].sudo().create({
+                'content_id': ct.id,
+                'channel_account_id': ch_fb.id,
+                'product_id': prod.id,
+                'headline': sub_hl,
+                'post_body': body,
+                'cta_type': cta,
+                'target_url': f'http://localhost:3000/products.html?utm_source=facebook&utm_medium=paid_social&utm_campaign={camp.utm_campaign or "fb_auto"}',
+                'scheduled_at': now + timedelta(days=day_off),
+                'state': 'draft',
+                'is_sponsored': False,
+                'ad_delivery_state': 'draft',
+                'auto_boost_enabled': True,
+            })
+            created |= pub
+        guard.log_event(
+            'create', model_name='mkt.social.publication', record_ids=created.ids,
+            summary=f'[AI FB Auto-Post] Soạn chuỗi {len(created)} bài đăng Facebook nháp cho "{prod.name}".', status='ok',
+        )
+        return created
 
     def action_publish_single_channel(self):
         """Đăng bài độc lập cho từng kênh (nếu kênh khác lỗi sẽ không đăng trùng kênh đã thành công)."""
@@ -76,9 +262,10 @@ class MktSocialPublication(models.Model):
                 continue
 
             # Pre-flight check riêng theo đặc thù từng nền tảng (Facebook / Instagram / LinkedIn...)
+            body_txt = rec._get_effective_body()
             pf = preflight_social_post(
                 rec.channel_type,
-                rec.content_id.body_text,
+                body_txt,
                 media_count=rec.content_id.media_count,
                 media_size_mb=rec.content_id.media_size_mb,
             )
@@ -90,6 +277,11 @@ class MktSocialPublication(models.Model):
                 })
                 continue
 
+            # Kiểm tra Chính sách Quảng cáo Meta nếu là bài chạy Ads
+            policy_ok, policy_reason, policy_fix = (True, '', '')
+            if rec.is_sponsored and rec.channel_type == 'facebook':
+                policy_ok, policy_reason, policy_fix = rec._check_fb_ad_policy(body_txt)
+
             # Giả lập lỗi 404 xóa ngoài nếu test yêu cầu
             if self.env.context.get('mkt_simulate_404'):
                 rec.write({
@@ -99,14 +291,32 @@ class MktSocialPublication(models.Model):
                 continue
 
             ext_id = f'POST-{(rec.channel_type or "SOC").upper()}-{uuid.uuid4().hex[:10]}'
-            rec.write({
+            write_vals = {
                 'state': 'published',
                 'published_at': now,
                 'external_post_id': ext_id,
                 'preflight_warnings': '\n'.join(pf['warnings']) if pf['warnings'] else 'Pre-flight OK',
                 'error_message': False,
                 'reach': rec.reach or 320,
-            })
+                'impressions': rec.impressions or 420,
+                'sim_synced_at': now,
+            }
+            if rec.is_sponsored:
+                if not policy_ok:
+                    write_vals.update({
+                        'ad_delivery_state': 'rejected_policy',
+                        'policy_reject_reason': policy_reason,
+                        'ai_fix_suggestion': policy_fix,
+                    })
+                else:
+                    write_vals.update({
+                        'ad_delivery_state': 'active',
+                        'policy_reject_reason': False,
+                        'ai_fix_suggestion': False,
+                    })
+            else:
+                write_vals['ad_delivery_state'] = 'organic'
+            rec.write(write_vals)
         return True
 
     def action_retry_failed(self):

@@ -12,6 +12,8 @@ export class MktStudio extends Component {
         this.state = proxy({
             activeTab: "email",
             loading: false,
+            aiMenuOpen: false,
+            showTestBar: false,
             campaigns: [],
             contents: [],
             cards: [],
@@ -73,6 +75,11 @@ export class MktStudio extends Component {
     setNotice(msg, type = "info") {
         this.state.notice = msg;
         this.state.noticeType = type;
+    }
+
+    runAiMenu(fn) {
+        this.state.aiMenuOpen = false;
+        if (typeof fn === "function") fn();
     }
 
     async loadAll() {

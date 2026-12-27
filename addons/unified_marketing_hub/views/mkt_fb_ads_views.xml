@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ==================== 1. NHÓM QUẢNG CÁO FACEBOOK (TIER 2: AD SET) ==================== -->
+    <record id="view_mkt_fb_adset_search" model="ir.ui.view">
+        <field name="name">mkt.fb.adset.search</field>
+        <field name="model">mkt.fb.adset</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="campaign_id"/>
+                <field name="product_id"/>
+                <filter string="Đang phân phối" name="active" domain="[('state', '=', 'active')]"/>
+                <filter string="Mỏi quảng cáo" name="fatigue" domain="[('state', '=', 'ad_fatigue')]"/>
+                <filter string="Vi phạm chính sách" name="rejected" domain="[('state', '=', 'rejected_policy')]"/>
+                <filter string="Tạm dừng" name="paused" domain="[('state', '=', 'paused')]"/>
+                <searchpanel>
+                    <field name="state" string="Trạng thái" enable_counters="1"/>
+                    <field name="campaign_id" string="Chiến dịch" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_mkt_fb_adset_list" model="ir.ui.view">
+        <field name="name">mkt.fb.adset.list</field>
+        <field name="model">mkt.fb.adset</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'active'"
+                  decoration-warning="state in ('ad_fatigue', 'learning', 'in_review')"
+                  decoration-danger="state == 'rejected_policy'"
+                  decoration-muted="state == 'paused'">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="campaign_id"/>
+                <field name="product_id" optional="show"/>
+                <field name="daily_budget" optional="show"/>
+                <field name="spend" sum="Tổng chi phí"/>
+                <field name="budget_utilization_pct" widget="progressbar" optional="show"/>
+                <field name="impressions" sum="Tổng hiển thị"/>
+                <field name="reach" sum="Tổng tiếp cận" optional="show"/>
+                <field name="frequency" optional="show"/>
+                <field name="ctr"/>
+                <field name="cpc"/>
+                <field name="leads_count" sum="Tổng Lead"/>
+                <field name="orders_count" sum="Tổng Đơn"/>
+                <field name="roas"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'active'"
+                       decoration-warning="state in ('ad_fatigue', 'learning', 'in_review')"
+                       decoration-danger="state == 'rejected_policy'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_fb_adset_form" model="ir.ui.view">
+        <field name="name">mkt.fb.adset.form</field>
+        <field name="model">mkt.fb.adset</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_activate_adset" string="Kích hoạt phân phối" type="object" class="btn-primary" invisible="state == 'active'"/>
+                    <button name="action_pause_adset" string="Tạm dừng Ad Set" type="object" class="btn-secondary" invisible="state == 'paused'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_review,learning,active,paused,completed"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not policy_reject_reason">
+                        <strong>Cảnh báo / Lý do từ chối:</strong> <field name="policy_reject_reason" readonly="1"/>
+                        <div invisible="not ai_fix_suggestion"><strong>Gợi ý sửa (AI):</strong> <field name="ai_fix_suggestion" readonly="1"/></div>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Tên Nhóm Quảng cáo (Ad Set)"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Chiến dịch &amp; Ngân sách">
+                            <field name="code"/>
+                            <field name="campaign_id"/>
+                            <field name="ad_account_id"/>
+                            <field name="product_id"/>
+                            <field name="daily_budget"/>
+                            <field name="lifetime_budget"/>
+                            <field name="bid_cap_amount"/>
+                            <field name="max_cpa_threshold"/>
+                        </group>
+                        <group string="Nhắm mục tiêu B2B &amp; Vị trí">
+                            <field name="target_locations"/>
+                            <field name="target_age_range"/>
+                            <field name="target_job_titles"/>
+                            <field name="custom_audience_segment_id"/>
+                            <field name="exclusion_segment_id"/>
+                            <field name="placements"/>
+                        </group>
+                    </group>
+                    <group string="Chỉ số Hiệu suất Thực tế">
+                        <group>
+                            <field name="spend"/>
+                            <field name="budget_utilization_pct" widget="progressbar"/>
+                            <field name="impressions"/>
+                            <field name="reach"/>
+                            <field name="frequency"/>
+                            <field name="cpm"/>
+                        </group>
+                        <group>
+                            <field name="link_clicks"/>
+                            <field name="ctr"/>
+                            <field name="cpc"/>
+                            <field name="leads_count"/>
+                            <field name="orders_count"/>
+                            <field name="attributed_revenue"/>
+                            <field name="roas"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Mẫu Quảng cáo / Bài đăng (Tier 3)">
+                            <field name="publication_ids">
+                                <list>
+                                    <field name="headline"/>
+                                    <field name="is_sponsored"/>
+                                    <field name="ad_delivery_state" widget="badge"/>
+                                    <field name="ad_spend"/>
+                                    <field name="impressions"/>
+                                    <field name="frequency"/>
+                                    <field name="ctr"/>
+                                    <field name="leads_count"/>
+                                    <field name="orders_count"/>
+                                    <field name="roas"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mkt_fb_adset_graph" model="ir.ui.view">
+        <field name="name">mkt.fb.adset.graph</field>
+        <field name="model">mkt.fb.adset</field>
+        <field name="arch" type="xml">
+            <graph string="Chi phí vs Doanh thu theo Nhóm Quảng cáo" type="bar">
+                <field name="name" type="row"/>
+                <field name="spend" type="measure"/>
+                <field name="attributed_revenue" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_mkt_fb_adset" model="ir.actions.act_window">
+        <field name="name">Nhóm Quảng cáo Facebook (Ad Sets)</field>
+        <field name="res_model">mkt.fb.adset</field>
+        <field name="view_mode">list,form,graph</field>
+        <field name="search_view_id" ref="view_mkt_fb_adset_search"/>
+    </record>
+
+    <!-- ==================== 2. QUY TẮC TỰ ĐỘNG (GUARDRAIL RULES) ==================== -->
+    <record id="view_mkt_fb_rule_list" model="ir.ui.view">
+        <field name="name">mkt.fb.automated.rule.list</field>
+        <field name="model">mkt.fb.automated.rule</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active">
+                <field name="name"/>
+                <field name="rule_type" widget="badge"/>
+                <field name="min_spend"/>
+                <field name="threshold_value"/>
+                <field name="action_mode" widget="badge"/>
+                <field name="trigger_count"/>
+                <field name="last_triggered_at"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkt_fb_rule_form" model="ir.ui.view">
+        <field name="name">mkt.fb.automated.rule.form</field>
+        <field name="model">mkt.fb.automated.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="evaluate_all_rules" string="Chạy kiểm tra quy tắc ngay" type="object" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="rule_type"/>
+                            <field name="action_mode"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="min_spend"/>
+                            <field name="threshold_value"/>
+                            <field name="auto_boost_daily_budget"/>
+                            <field name="trigger_count"/>
+                            <field name="last_triggered_at"/>
+                        </group>
+                    </group>
+                    <group string="Nhật ký kích hoạt gần nhất">
+                        <field name="execution_log" nolabel="1" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkt_fb_rule" model="ir.actions.act_window">
+        <field name="name">Quy tắc Tự động (Auto-Boost &amp; Bảo vệ Ngân sách)</field>
+        <field name="res_model">mkt.fb.automated.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ==================== 3. BIỂU ĐỒ CHI PHÍ META ADS INSIGHTS ==================== -->
+    <record id="view_mkt_ads_insight_graph" model="ir.ui.view">
+        <field name="name">mkt.ads.insight.daily.graph</field>
+        <field name="model">mkt.ads.insight.daily</field>
+        <field name="arch" type="xml">
+            <graph string="Chi phí &amp; Hiển thị Meta Ads theo Ngày" type="line">
+                <field name="date" type="row"/>
+                <field name="spend" type="measure"/>
+                <field name="clicks" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_mkt_ads_insight_daily" model="ir.actions.act_window">
+        <field name="name">Chi phí &amp; Hiệu suất Ads theo ngày</field>
+        <field name="res_model">mkt.ads.insight.daily</field>
+        <field name="view_mode">graph,list</field>
+    </record>
+
+    <!-- Filtered Action for Facebook Campaigns -->
+    <record id="action_mkt_fb_campaigns" model="ir.actions.act_window">
+        <field name="name">Chiến dịch Facebook Ads (Tier 1)</field>
+        <field name="res_model">mkt.campaign</field>
+        <field name="view_mode">kanban,list,calendar,form,graph</field>
+        <field name="context">{'default_is_fb_ads': True, 'default_utm_source': 'facebook', 'default_utm_medium': 'paid_social'}</field>
+    </record>
+</odoo>

@@ -1,13 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_care_activity_search" model="ir.ui.view">
+        <field name="name">khach_hang.care_activity.search</field>
+        <field name="model">khach_hang.care_activity</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="customer_id"/>
+                <field name="care_staff"/>
+                <field name="notes"/>
+                <group>
+                    <filter string="Phương thức" name="group_method" context="{'group_by': 'contact_method'}"/>
+                    <filter string="Khách hàng" name="group_customer" context="{'group_by': 'customer_id'}"/>
+                </group>
+                <searchpanel>
+                    <field name="contact_method" string="Kênh chăm sóc" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
     <!-- Tree View -->
     <record id="view_care_activity_tree" model="ir.ui.view">
         <field name="name">khach_hang.care_activity.list</field>
         <field name="model">khach_hang.care_activity</field>
         <field name="arch" type="xml">
             <list>
+                <field name="customer_id"/>
                 <field name="care_date"/>
                 <field name="care_staff"/>
-                <field name="contact_method"/>
+                <field name="contact_method" widget="badge"/>
                 <field name="notes"/>
             </list>
         </field>
@@ -21,7 +42,7 @@
             <form>
                 <sheet>
                     <group>
-                        <field name="customer_id" readonly="1"/>
+                        <field name="customer_id"/>
                         <field name="care_date"/>
                         <field name="care_staff"/>
                         <field name="contact_method"/>
@@ -34,10 +55,11 @@
 
     <!-- Action and Menu -->
     <record id="action_care_activity_list" model="ir.actions.act_window">
-        <field name="name">Hoạt Động Chăm Sóc</field>
+        <field name="name">Hoạt động Chăm sóc</field>
         <field name="res_model">khach_hang.care_activity</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_care_activity_search"/>
     </record>
 
-    <menuitem id="menu_care_activity_list" name="Hoạt Động Chăm Sóc" parent="menu_customer_root" action="action_care_activity_list" sequence="70"/>
+    <menuitem id="menu_care_activity_list" name="Hoạt động Chăm sóc" parent="menu_customer_group_clients" action="action_care_activity_list" sequence="20"/>
 </odoo>

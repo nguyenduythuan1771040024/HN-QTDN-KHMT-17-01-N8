@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Tree View -->
     <record id="view_product_category_tree" model="ir.ui.view">
@@ -29,11 +30,11 @@
 
     <!-- Action -->
     <record id="action_product_category_list" model="ir.actions.act_window">
-        <field name="name">Danh Mục Sản Phẩm</field>
+        <field name="name">Danh mục Giải pháp</field>
         <field name="res_model">khach_hang.product.category</field>
         <field name="view_mode">list,form</field>
     </record>
 
     <!-- Menu -->
-    <menuitem id="menu_product_category_list" name="Danh Mục Sản Phẩm" parent="menu_customer_root" action="action_product_category_list" sequence="25"/>
+    <menuitem id="menu_product_category_list" name="Danh mục giải pháp" parent="menu_customer_group_catalog" action="action_product_category_list" sequence="20"/>
 </odoo>

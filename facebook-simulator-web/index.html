@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Giả lập — DaiNam Tech Ads &amp; Fanpage Simulator (:3002)</title>
+    <link rel="stylesheet" href="css/fb_sim.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="fb-topbar">
+        <div class="fb-brand">
+            <div class="fb-logo-circle">f</div>
+            <div>
+                <div class="fb-brand-title">Facebook Simulator</div>
+                <div class="fb-brand-sub">Môi trường thử nghiệm Ads &amp; Auto-Post 2 chiều</div>
+            </div>
+        </div>
+        <div class="fb-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#65676b" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="fbSearch" placeholder="Tìm bài viết / giải pháp ERP...">
+        </div>
+        <div class="fb-top-actions">
+            <span class="fb-live-badge"><span class="fb-dot"></span>Đồng bộ Odoo :8069</span>
+            <button type="button" class="fb-link-btn" id="btnRefreshNow">Làm mới</button>
+            <a href="http://127.0.0.1:8069" target="_blank" rel="noopener noreferrer" class="fb-link-btn primary">Odoo Ads Manager ↗</a>
+        </div>
+    </header>
+
+    <main class="fb-layout">
+        <!-- Left Sidebar: Fanpage Info & Filters -->
+        <aside class="fb-sidebar-sticky">
+            <div class="fb-sidebar-card">
+                <div class="fb-page-cover"></div>
+                <div class="fb-page-body">
+                    <div class="fb-page-avatar">DN</div>
+                    <div class="fb-page-name">
+                        <span id="pgName">DaiNam Tech</span>
+                        <span class="fb-verified" title="Trang đã xác minh">✓</span>
+                    </div>
+                    <div style="font-size:12px;color:#1877f2;font-weight:600;" id="pgHandle">@dainamtecherp</div>
+                    <div class="fb-page-meta">
+                        <span id="pgFollowers">18,4K người theo dõi</span>
+                        <span id="pgCategory">Công ty phần mềm B2B · ERP &amp; AI</span>
+                        <span id="pgAddress">Tầng 6, Tòa nhà Sông Đà, Hà Nội</span>
+                        <span id="pgRules">Quy tắc bảo vệ ngân sách: đang bật</span>
+                        <a href="http://localhost:3000/products.html" target="_blank" rel="noopener noreferrer" class="fb-page-site-link">Website: localhost:3000 ↗</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fb-sidebar-card fb-filter-list">
+                <button class="fb-filter-btn active" data-filter="all"><span>Tất cả bài viết Fanpage</span><strong id="cntAll">0</strong></button>
+                <button class="fb-filter-btn" data-filter="sponsored"><span>Bài đang chạy Ads (Được tài trợ)</span><strong id="cntSponsored">0</strong></button>
+                <button class="fb-filter-btn" data-filter="organic"><span>Bài đăng tự nhiên (Organic)</span><strong id="cntOrganic">0</strong></button>
+                <button class="fb-filter-btn" data-filter="alerts"><span>Cảnh báo / Tạm dừng / Vi phạm CS</span><strong id="cntAlerts">0</strong></button>
+            </div>
+        </aside>
+
+        <!-- Center News Feed -->
+        <section class="fb-feed" id="fbFeed">
+            <div class="fb-post-card" style="padding:36px;text-align:center;color:#65676b;">
+                Đang đồng bộ bài đăng &amp; quảng cáo từ Odoo 20 ERP (:8069)...
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Meta Ads Simulator Dock -->
+        <aside class="fb-sidebar-sticky">
+            <div class="fb-sim-dock">
+                <h3>Bảng Giả lập Facebook Ads</h3>
+                <p>Mọi thao tác dưới đây bắn thẳng Webhook về Odoo :8069, tự trừ ngân sách, tính CTR/CPC/CPL/ROAS và kích hoạt Quy tắc bảo vệ.</p>
+
+                <label style="font-size:12px;font-weight:700;color:#334155;">Chọn bài viết cần mô phỏng</label>
+                <select id="simPostSelect" class="fb-sim-select"></select>
+
+                <button class="fb-sim-btn primary" data-sim="pump_delivery" data-imps="2000">Bơm +2.000 Hiển thị &amp; Click</button>
+                <button class="fb-sim-btn" data-sim="b2b_engagement">Giả lập Khách B2B Bình luận</button>
+
+                <details class="fb-sim-details">
+                    <summary>Kịch bản kiểm thử nâng cao (5)</summary>
+                    <div class="fb-sim-details-body">
+                        <button class="fb-sim-btn" data-sim="pump_delivery" data-imps="10000">Bơm +10.000 Hiển thị quy mô lớn</button>
+                        <button class="fb-sim-btn warn" data-sim="ad_fatigue">Giả lập Mỏi Quảng cáo (Freq &gt; 4.2x)</button>
+                        <button class="fb-sim-btn danger" data-sim="high_cpa">Đốt tiền vượt CPA trần (Test tắt Ads)</button>
+                        <button class="fb-sim-btn danger" data-sim="policy_reject">Giả lập Vi phạm Chính sách Meta</button>
+                        <button class="fb-sim-btn" data-sim="approve_review">Duyệt lại bài (Đang phân phối)</button>
+                    </div>
+                </details>
+
+                <div style="font-size:12px;font-weight:700;color:#334155;margin-top:4px;">Nhật ký Webhook / CAPI 2 chiều</div>
+                <div class="fb-event-log" id="simLog">
+                    <div class="fb-log-entry">Chờ kết nối sự kiện từ Odoo :8069...</div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Instant Lead Form Modal -->
+    <div class="fb-modal-bg" id="leadModalBg">
+        <div class="fb-modal">
+            <h3>Đăng ký Nhận Báo giá — Facebook Lead Form</h3>
+            <p style="font-size:12.5px;color:#65676b;margin-bottom:8px;" id="leadModalSub">Dữ liệu đổ thẳng về Khách hàng Tiềm năng CRM &amp; bắn Meta CAPI Lead.</p>
+            <form id="leadForm">
+                <input type="hidden" id="leadPubId">
+                <label>Họ và tên *</label>
+                <input type="text" id="leadName" required placeholder="VD: Nguyễn Văn Hoàng">
+                <label>Tên doanh nghiệp / Công ty</label>
+                <input type="text" id="leadCompany" placeholder="VD: Công ty TNHH Công nghệ Việt Nam">
+                <label>Email công việc *</label>
+                <input type="email" id="leadEmail" required placeholder="hoang.nv@company.vn">
+                <label>Số điện thoại</label>
+                <input type="tel" id="leadPhone" placeholder="0912345678">
+                <label style="display:flex;align-items:flex-start;gap:8px;font-weight:500;margin-top:12px;">
+                    <input type="checkbox" id="leadConsent" checked style="margin-top:3px;">
+                    <span>Tôi đồng ý để DaiNam Tech liên hệ tư vấn giải pháp (tuân thủ Luật 91/2025/QH15).</span>
+                </label>
+                <div style="display:flex;gap:8px;margin-top:16px;">
+                    <button type="button" class="fb-cta-btn secondary" style="flex:1;" id="leadCancelBtn">Đóng</button>
+                    <button type="submit" class="fb-cta-btn" style="flex:1;">Gửi yêu cầu báo giá</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="fb-toast" id="fbToast"></div>
+    <script src="js/fb_sim.js"></script>
+</body>
+</html>

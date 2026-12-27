@@ -1,9 +1,9 @@
 # Hướng Dẫn Toàn Diện Phân Hệ Unified Marketing Hub — DaiNam Tech ERP
 
-> **Hệ thống:** DaiNam Tech ERP (`HN-QTDN-KHMT-17-01-N8`) · **Nền tảng:** Odoo 20.0 Community & OWL 3 · **Cổng Khách hàng:** Web Portal (`http://localhost:3000`)  
+> **Hệ thống:** DaiNam Tech ERP (`HN-QTDN-KHMT-17-01-N8`) · **Nền tảng:** Odoo 20.0 Community & OWL 3 · **Cổng Khách hàng B2B:** `http://localhost:3000` · **Facebook Giả lập:** `http://localhost:3002`  
 > **Học phần:** Hội nhập và Quản trị Phần mềm Doanh nghiệp — Nhóm 8, Lớp KHMT 17-01, Trường Đại học Đại Nam.
 
-Tài liệu này mô tả đầy đủ **kiến trúc kỹ thuật**, **toàn bộ chức năng**, **luồng hoạt động khép kín**, **cơ chế xử lý ngoại lệ thực tế của đội ngũ Marketing B2B IT** và **hướng dẫn thao tác từng bước** trên phân hệ chủ lực **Unified Marketing Hub (`unified_marketing_hub`)**.
+Tài liệu này mô tả đầy đủ **kiến trúc kỹ thuật**, **ưu tiên số 1 Facebook Ads 3 Tầng & Auto-Post Engine**, **nền tảng Facebook Giả lập (`:3002`)**, **6+2 kênh chăm sóc chịu lỗi**, **luồng hoạt động khép kín**, **cơ chế xử lý ngoại lệ thực tế** và **hướng dẫn thao tác từng bước** trên phân hệ chủ lực **Marketing & Facebook Ads (`unified_marketing_hub`)**.
 
 ---
 
@@ -23,8 +23,33 @@ Tài liệu này mô tả đầy đủ **kiến trúc kỹ thuật**, **toàn b�
 6. [Liên thông 2 chiều với toàn bộ 10 phân hệ ERP & Cổng Khách hàng](#6-liên-thông-2-chiều-với-toàn-bộ-10-phân-hệ-erp--cổng-khách-hàng)
 7. [Hướng dẫn Thao tác từng bước (Playbook vận hành hằng ngày)](#7-hướng-dẫn-thao-tác-từng-bước-playbook-vận-hành-hằng-ngày)
 8. [Cấu hình Kết nối Kênh thật an toàn qua `.mkt.env.local`](#8-cấu-hình-kết-nối-kênh-thật-an-toàn-qua-mktenvlocal)
-9. [Hệ thống Cron tự động, API & Kiểm thử tự động (20/20 PASS)](#9-hệ-thống-cron-tự-động-api--kiểm-thử-tự-động-2020-pass)
+9. [Hệ thống Cron tự động, API & Kiểm thử tự động (34/34 PASS — 17/17 Marketing Hub)](#9-hệ-thống-cron-tự-động-api--kiểm-thử-tự-động-3434-pass--1717-marketing-hub)
 10. [Xử lý sự cố thường gặp (Troubleshooting)](#10-xử-lý-sự-cố-thường-gặp-troubleshooting)
+
+---
+
+## 0. Ưu tiên số 1: Facebook Ads 3 Tầng, Auto-Post Engine & Nền tảng Facebook Giả lập (`:3002`)
+
+Từ phiên bản đồng bộ B2B mới nhất, phân hệ **Marketing & Facebook Ads** đặt **Facebook Ads & Auto-Post lên vị trí ưu tiên số 1** ngay trước 6 kênh nhắn tin truyền thống, mô phỏng trọn vẹn vòng đời quảng cáo thật của Meta Ads Manager:
+
+```mermaid
+flowchart LR
+    ODOO["Odoo 20 (:8069)<br/>fb_ads_manager (4 Tab)<br/>Campaign → Ad Set → Post/Ads<br/>AI Chuỗi 3 bài · Auto-Boost"] -->|"Auto-Post / Boost"| FB["Facebook Giả lập (:3002)<br/>Fanpage DaiNam Tech<br/>Nhãn Được tài trợ · Ảnh 1200×630"]
+    FB -->|"Like/Comment/Share<br/>& Lead Form"| SYNC["Webhook /mkt/fb_sim/interact<br/>+ Meta CAPI Lead<br/>+ CRM Lead + Inbox 2 chiều"]
+    SYNC --> ODOO
+    FB -->|"Click CTA kèm fbclid & UTM"| WEB["Web Portal B2B (:3000)<br/>6 nhóm · 15 giải pháp"]
+    WEB -->|"Đặt đơn xác nhận"| ATTR["Quy kết đơn hàng / DT / ROAS<br/>về đúng Bài đăng & Ad Set<br/>+ Meta CAPI Purchase"]
+    ATTR --> ODOO
+```
+
+| Tầng / Thành phần | Model Odoo / Cổng | Chức năng chính |
+|---|---|---|
+| **Tier 1 — Chiến dịch Ads** | `mkt.campaign` (`is_fb_ads=True`) | Mục tiêu chiến dịch (`fb_objective`), chiến lược giá thầu (`fb_bid_strategy`), ngân sách tổng & duyệt 2 lớp. |
+| **Tier 2 — Nhóm QC (Ad Set)** | `mkt.fb.adset` | 10 trạng thái phân phối (`learning`, `active`, `ad_fatigue`, `paused`, `rejected_policy`...), targeting B2B, cộng dồn chi phí / hiển thị / CTR / Frequency / ROAS. |
+| **Tier 3 — Bài đăng & Mẫu QC** | `mkt.social.publication` | Tiêu đề, caption, CTA (`get_quote`, `sign_up`, `learn_more`, `shop_now`, `send_message`), ảnh thẻ `1200×630`, hẹn giờ Cron, kiểm tra chính sách Meta (`_check_fb_ad_policy()`), `action_boost_post_to_ad()`, `action_ai_generate_post_series()`. |
+| **Quy tắc Bảo vệ & Tăng trưởng** | `mkt.fb.automated.rule` + Cron 15 phút | 5 loại quy tắc tự động: `pause_high_cpa`, `alert_ad_fatigue`, `pause_low_ctr`, `auto_boost_organic`, `pause_out_of_stock`. |
+| **Trình Quản lý OWL 3** | `fb_ads_manager` | 4 tab trực quan: (1) Quản lý 3 Tầng & Live Preview, (2) Tự động Đăng bài & Hẹn giờ, (3) Hộp thư Bình luận 2 chiều, (4) Quy tắc Bảo vệ & Giả lập Nhanh. |
+| **Facebook Giả lập** | `facebook-simulator-web/` (`:3002`) | Giao diện Fanpage **DaiNam Tech** thực tế kèm **Bảng Giả lập Facebook Ads** (bơm hiển thị/click trừ ngân sách thật, giả lập hỏi mua B2B, mỏi QC `Freq > 4.2x`, CPA vượt trần, vi phạm chính sách Meta) & nhật ký Webhook/CAPI trực tiếp. |
 
 ---
 
@@ -97,34 +122,33 @@ flowchart LR
 | **Nhân viên Marketing (`group_marketing_user`)** | Xem toàn bộ Dashboard/Báo cáo, tạo & sửa Chiến dịch, Phân khúc, Nội dung, Workflow nháp, Gửi bản xem thử, Tạo Link UTM & Mã QR, Xử lý Social Inbox, Thử lại tin lỗi DLQ, Chạy phòng gửi thử 6 kênh. |
 | **Quản lý Marketing (`group_marketing_manager`) / Admin (`base.group_system`)** | Toàn quyền của Nhân viên Marketing **cộng thêm**: Phê duyệt ngân sách 2 lớp (`pending_approval → approved`), Phê duyệt nội dung AI (`draft → approved`), Kích hoạt/Tạm dừng kịch bản Automation, Khôi phục cầu dao Circuit Breaker, Khử nhận dạng dữ liệu cá nhân PII theo Luật 91/2025/QH15. |
 
-### 3.2. Cây Menu trong giao diện Odoo 20 (`Marketing Hub`)
+### 3.2. Cây Menu trong giao diện Odoo 20 (`Marketing & Facebook Ads`)
 
 | Menu cấp 1 | Menu con | Màn hình / Chức năng |
 |---|---|---|
-| **Tổng quan & ROI** | **Trung tâm Marketing** | Bảng điều khiển OWL 3: 6 KPI, Phễu 5 tầng, Sức khỏe 6+2 kênh, Bảng chiến dịch + Pre-Flight, So sánh A/B, Nhật ký truy vết Waterfall, Phòng gửi thử 6 kênh, Thư viện 5 Mẫu B2B IT, Xuất Excel. |
-| **Chiến dịch & Nội dung** | **Chiến dịch Marketing** | Kanban / List / **Calendar (Lịch tháng)** / Form / Biểu đồ doanh thu. |
-| | **Xưởng Nội dung & Hộp thư** | Studio OWL 3 với **5 Tab**: Email, SMS/Zalo ZNS, Thẻ chia sẻ động, Đăng bài Social & Hộp thư, **Link UTM & Mã QR Sự kiện**. |
-| | **Mẫu nội dung đa kênh** | Danh sách/Form chi tiết toàn bộ mẫu `mkt.content`. |
-| | **Thẻ chia sẻ động** | Cấu hình mẫu thẻ `mkt.card.config` và danh sách thẻ đã phát hành `mkt.card.instance`. |
-| **Tự động hóa & Mạng xã hội** | **Kịch bản Tự động (Trực quan)** | Visual Workflow Builder kéo-thả (Flow Versioning, No-JSON Inspector, Dry-Run). |
-| | **Danh sách kịch bản tự động** | Quản trị toàn bộ luồng `mkt.automation.flow`, người tham gia (`mkt.participant`) và lịch sử bước chạy. |
-| | **Lịch đăng bài Social** | List / **Calendar (Lịch đăng bài)** / Form theo từng kênh Social (`mkt.social.publication`). |
-| | **Hộp thư tương tác Social** | Omnichannel Inbox (`mkt.social.interaction`) có lọc cảm xúc tiêu cực & nút chuyển Lead / CSKH. |
-| **Khách hàng & Quyền riêng tư** | **Phân khúc khách hàng** | Quản lý `mkt.segment` với **12 Preset B2B IT**, **Bộ lọc No-Code** và Danh sách tĩnh. |
-| | **Lịch sử đồng ý nhận tin** | Nhật ký bằng chứng Consent bất biến (`mkt.consent.log`) theo Luật 91/2025/QH15. |
-| | **Danh sách từ chối & Chặn** | Quản lý Opt-out, DNC, Hard Bounce, Soft Bounce tích lũy (`mkt.suppression`). |
-| **Vận hành & Kết nối** | **Tài khoản 6 kênh phát hành** | Cấu hình SMTP, Telegram Bot, Zalo ZNS, VAPID Web Push, Webhook, In-App, Rate Limit, Circuit Breaker & Kênh dự phòng (`mkt.channel.account`). |
-| | **Tiến trình gửi tin** | Giám sát Hàng đợi Outbox (`mkt.dispatch.queue`), bấm chạy ngay hoặc duyệt tin trễ TTL. |
-| | **Tin gửi lỗi cần xử lý** | Dead-Letter Queue (`mkt.dlq`) có nút chọn nhiều dòng để **Thử lại hàng loạt** hoặc **Hủy bỏ hàng loạt**. |
-| | **Nhật ký tương tác** | Toàn bộ sự kiện Open/Click/Share/Convert tách riêng lượt Bot đã lọc (`mkt.tracking.event`). |
-| | **Thông báo In-App** | Danh sách thông báo đẩy sang Cổng Khách hàng (`mkt.inapp.notification`). |
+| **1. Tổng quan Điều hành** | — | Trung tâm Điều hành OWL 3 (ưu tiên nút **1. Facebook Ads & Auto-Post** + lối tắt **Facebook Giả lập :3002**), 6 KPI, Phễu 5 tầng, Sức khỏe 6+2 kênh, Pre-Flight, A/B, Waterfall, 5 Mẫu B2B IT, Xuất Excel. |
+| **2. Facebook Ads & Auto-Post** *(Ưu tiên #1)* | **Trình Quản lý Ads & Auto-Post** | Màn hình OWL 3 4 tab (`fb_ads_manager`): Quản lý 3 tầng & Live Preview, Auto-Post & AI 3 bài, Hộp thư 2 chiều, Quy tắc & Simulator. |
+| | **Chiến dịch Facebook Ads (Tier 1)** | Danh sách chiến dịch `mkt.campaign` có `is_fb_ads=True`. |
+| | **Nhóm Quảng cáo — Ad Sets (Tier 2)** | Quản trị `mkt.fb.adset` (ngân sách, targeting, trạng thái, ROAS). |
+| | **Bài đăng & Lịch Auto-Post (Tier 3)** | `mkt.social.publication` (List / Calendar / Form / Boost Ads). |
+| | **Hộp thư Bình luận & Lead FB** | `mkt.social.interaction` đồng bộ 2 chiều với `:3002`. |
+| | **Quy tắc Auto-Boost & Bảo vệ NS** | `mkt.fb.automated.rule` (5 loại quy tắc tự động). |
+| | **Biểu đồ Chi phí & Hiệu suất Ads** | Graph/Pivot/List `mkt.ads.insight.daily`. |
+| | **Tài khoản Meta / Fanpage · Audience · CAPI** | Cấu hình Meta Ad Account, tệp Audience băm SHA-256 & nhật ký Meta CAPI. |
+| **3. Đa kênh Chăm sóc (6 Kênh)** | **Xưởng Nội dung 6 Kênh (Studio)** | Studio OWL 3 với **5 Tab**: Email, SMS/Zalo ZNS, Thẻ VIP 1200×630, Social, Link UTM & Mã QR. |
+| | **Chiến dịch Đa kênh · Mẫu nội dung · Thẻ 1200×630** | Quản trị chiến dịch & nội dung 6+2 kênh. |
+| | **Tài khoản 6 kênh · Tiến trình gửi · DLQ · In-App** | Giám sát Outbox `SKIP LOCKED`, Circuit Breaker, Fallback & Dead-Letter Queue. |
+| **4. Kịch bản Tự động** | **Thiết kế luồng kéo-thả · Danh sách kịch bản** | Visual Workflow Builder (Flow Versioning, No-JSON Inspector, Dry-Run). |
+| **5. Tệp Khách & Quyền riêng tư** | **Phân khúc khách hàng AI · Lịch sử đồng ý · Danh sách chặn** | `mkt.segment` (12 Preset B2B IT + No-Code + AI tiếng Việt), `mkt.consent.log`, `mkt.suppression`. |
+| **6. Tối ưu AI & Traffic Web** | **Đề xuất tối ưu · Nhật ký học hỏi · Phễu Traffic Web (:3000) · Sự kiện Web · Nhật ký tương tác** | Closed-Loop Growth Optimizer & theo dõi toàn bộ hành trình khách từ Web `:3000`. |
 
 ---
 
 ## 4. Chi tiết toàn bộ Chức năng theo 6 Trụ cột
 
-### 4.1. Trung tâm Điều hành Marketing (Command Center & ROI)
-- **Bộ lọc thời gian & Mô hình Quy kết Doanh thu:** Chọn khoảng thời gian (`Tất cả`, `7 ngày`, `30 ngày`, `90 ngày`) và đổi mô hình quy kết (`Điểm chạm cuối`, `Điểm chạm đầu`, `Chia đều tuyến tính`) — hệ thống tính toán lại doanh thu mà **tuyệt đối không đếm trùng** một đơn hàng cho nhiều chiến dịch.
+### 4.1. Trung tâm Điều hành Marketing (Command Center & ROI — Bố cục 3 Tab tinh gọn)
+- **Header gọn (4 cụm điều khiển):** Chọn nhanh khoảng thời gian dạng segmented (`Tất cả`, `7N`, `30N`, `90N`), đổi mô hình quy kết (`Điểm chạm cuối`, `Điểm chạm đầu`, `Chia đều`), menu **`Công cụ & Kiểm thử ▾`** (gom gọn *AI Copilot Lập Chiến dịch*, *5 Mẫu B2B IT*, *Phòng Gửi thử 6 kênh*, *Facebook Ads Manager*, *Facebook Giả lập :3002*, *Xuất Excel 3 Sheet*, *Làm mới*) và 1 nút chính **`+ Tạo chiến dịch`**.
+- **3 Tab góc nhìn & 4 Thẻ KPI 1 hàng ngang:** (1) *Tổng quan & Chiến dịch* (Phễu 5 tầng, Xếp hạng chiến dịch + Pre-Flight, So sánh A/B Holdout), (2) *Tối ưu AI & Phễu Web (:3000)* (Traffic 1st-Party, Meta Ads/CAPI, AI MOps, Đề xuất HITL, Learning Log), và (3) *Sức khỏe 6+2 Kênh, Pháp lý & Truy vết* (Cầu dao Circuit Breaker, Luật 91/2025 & NĐ 91/2020, Nhật ký Trace Waterfall).
 - **6 Thẻ KPI điều hành:** Doanh thu quy kết & ROI %, Chiến dịch & Ngân sách, Tỷ lệ Mở / Click (đã lọc Bot), Thẻ chia sẻ động, Khách tiềm năng CRM, và **Tin lỗi DLQ** (có nút **Thử lại tất cả** ngay trên thẻ khi có tin lỗi).
 - **Phễu Chuyển đổi 5 Tầng:** Tệp mục tiêu → Đã gửi nhận thành công → Tương tác thật → Khách tiềm năng CRM → Đơn hàng chuyển đổi.
 - **Giám sát Sức khỏe 6+2 Kênh:** Hiển thị chế độ (`Kết nối thật` / `Thử nghiệm`), trạng thái Cầu dao (`Ổn định` / `Thăm dò` / `Ngắt mạch`), nút **Khôi phục** cầu dao cho Quản lý và thanh tỷ lệ tương tác từng kênh.
@@ -309,21 +333,26 @@ MKT_VAPID_PRIVATE_KEY=replace-with-vapid-private-key
 
 ---
 
-## 9. Hệ thống Cron tự động, API & Kiểm thử tự động (20/20 PASS)
+## 9. Hệ thống Cron tự động, API & Kiểm thử tự động (34/34 PASS — 17/17 Marketing Hub)
 
-### 9.1. 6 Tác vụ chạy ngầm (`data/cron_data.xml`)
+### 9.1. Tác vụ chạy ngầm (`data/cron_data.xml`)
 
 | Cron Job | Chu kỳ | Nhiệm vụ |
 |---|---|---|
 | Outbox Dispatch Worker | 2 phút | Xử lý hàng đợi gửi tin `SKIP LOCKED`, Quiet Hours, Circuit Breaker, Fallback, DLQ |
 | Workflow Automation Engine | 5 phút | Quét enroll hồ sơ mới, đánh thức nhánh `not_opened`/`timeout`, thực thi bước đến hạn |
 | Tự động đăng bài Social | 5 phút | Đăng các bài `mkt.social.publication` ở trạng thái `scheduled` đã đến giờ |
+| **Quy tắc Tự động Facebook Ads (`ir_cron_mkt_fb_automated_rules`)** | **15 phút** | Đánh giá `mkt.fb.automated.rule`: tự tắt CPA vượt trần, cảnh báo mỏi QC, Auto-Boost bài tương tác cao, tắt khi hết tồn kho |
 | Đồng bộ doanh thu quy kết | 30 phút | Cập nhật trường lưu trữ doanh thu cho biểu đồ chiến dịch |
 | Tự động khép chiến dịch hết hạn | 1 giờ | Chuyển chiến dịch quá `end_date` sang `done` để kích hoạt Fallback URL chống 404 |
 | Kiểm tra sức khỏe kênh & ví | 6 giờ | Cảnh báo OAuth Token sắp hết hạn, số dư ví SMS/ZNS thấp, trạng thái Circuit Breaker |
 
 ### 9.2. Các Endpoint chính của Marketing Hub
 
+- **Facebook Simulator & Ads Manager (`controllers/fb_sim_api.py`):**
+  - `GET /mkt/fb_sim/feed`, `GET /mkt/fb_sim/card_image/<id>` — Feed Fanpage & ảnh thẻ `1200×630` động
+  - `POST /mkt/fb_sim/interact`, `POST /mkt/fb_sim/simulate_traffic` — Webhook tương tác 2 chiều, Lead Form (`CAPI Lead`) & bảng giả lập sự cố QC
+  - `POST /mkt_hub/fb_ads/{overview,create_post,post_action,adset_toggle,ai_generate_series,run_rules,reply_comment,simulate}` — API màn hình OWL 3 4 tab
 - **Public Routes (`controllers/public_routes.py`):**
   - `GET /mkt/r/<short_code>` — Chuyển hướng Link Tracking UTM + Lọc Bot + Fallback chống 404
   - `GET /mkt/px/<token>.gif` — Tracking pixel 1×1 GIF ghi nhận mở Email
@@ -337,7 +366,7 @@ MKT_VAPID_PRIVATE_KEY=replace-with-vapid-private-key
   - `POST /mkt_hub/dlq/bulk_retry` — Thử lại hàng loạt tin lỗi DLQ
   - `GET/POST /api/auth/marketing-preferences`, `GET /api/auth/notifications`, `POST /api/auth/webpush/subscribe` — Đồng bộ 2 chiều với Cổng Khách hàng `:3000`
 
-### 9.3. Chạy bộ kiểm thử tự động (20/20 PASS)
+### 9.3. Chạy bộ kiểm thử tự động (34/34 PASS)
 
 ```bash
 cd ~/hndn/HN-QTDN-KHMT-17-01-N8
@@ -345,7 +374,7 @@ venv/bin/python odoo-bin.py -c odoo-wsl.conf -d erp_nhom8 \
   --test-tags unified_marketing_hub,ai_assistant --stop-after-init
 ```
 
-Bao gồm **13 bộ test chuyên sâu của `unified_marketing_hub`** (`test_01` → `test_13`: Khử trùng E.164, Exit Criteria, Chống lặp vô hạn & Versioning, Worker SKIP LOCKED & DLQ, Biên nội dung XSS/UCS-2/Card, Quiet Hours & Budget Guardrail, Bot Filter & Attribution, Bảo mật & Circuit Breaker/Fallback, Kill Switch & Hẹn giờ, Tắt 5 kênh/Giờ yên lặng cá nhân/Weekly Fatigue/Hard Bounce/Social Guard, No-Code Filter & Loại trừ & Overlap 48h, Auto-UTM & A/B Holdout/Winner & Workflow Sync, Pre-Flight/Clone/5 Blueprint/QR PNG/Bulk DLQ/Excel) và **7 bộ test của `ai_assistant`**.
+Bao gồm **17 bộ test chuyên sâu của `unified_marketing_hub`** (`test_01` → `test_17`: thêm `test_14` hồi quy audit, `test_15` Closed-Loop Traffic Optimizer & Meta Ads/CAPI, `test_16` AI Marketing Integration, **`test_17` Facebook Ads 3 tầng, Auto-Post, Guardrail Rules, Webhook Facebook Giả lập `:3002`, quy kết `fbclid` & đồng bộ B2B**) và **17 bộ test của `ai_assistant`** (`7` test truy xuất/disambiguation + `10` test Đợt 4 AI toàn hệ thống).
 
 ---
 

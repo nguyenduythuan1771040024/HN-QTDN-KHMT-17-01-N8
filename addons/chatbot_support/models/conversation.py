@@ -116,10 +116,22 @@ class ChatbotConversation(models.Model):
                 # [AI-10] Vòng lặp tự học F9 Full-Loop: tự tra cứu SP & KB gần nhất (và LLM nếu có) để soạn sẵn câu trả lời nháp
                 suggested_parts = []
                 if 'khach_hang.product' in self.env:
-                    prods = self.env['khach_hang.product'].sudo().search([], limit=30)
+                    prods = self.env['khach_hang.product'].sudo().search([], limit=50)
                     q_low = (question_text or '').lower()
-                    matched_p = [p for p in prods if p.name and any(w in p.name.lower() for w in q_low.split() if len(w) >= 3)]
-                    for p in matched_p[:2]:
+                    q_words = [w.strip('?.,!:;()[]"\'') for w in q_low.split()]
+                    q_words = [w for w in q_words if len(w) >= 2]
+                    scored_p = []
+                    for p in prods:
+                        if not p.name:
+                            continue
+                        p_low = p.name.lower()
+                        score = sum(2 if len(w) >= 3 else 1 for w in q_words if w in p_low)
+                        if p_low in q_low:
+                            score += 10
+                        if score > 0:
+                            scored_p.append((score, p.id, p))
+                    scored_p.sort(key=lambda x: (x[0], x[1]), reverse=True)
+                    for _, _, p in scored_p[:3]:
                         suggested_parts.append(
                             f'• {p.name}: Giá {(p.price or 0):,.0f} VNĐ — Tồn kho: {p.stock_quantity} — {(p.description or "")[:160]}'
                         )

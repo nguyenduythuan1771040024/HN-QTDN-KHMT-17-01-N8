@@ -1448,3 +1448,128 @@ class TestUnifiedMarketingHub(TransactionCase):
             self.env['mkt.campaign'].with_user(plain_usr).with_context(skip_ai_llm=True).create_from_ai_brief(
                 brief_text='Tạo chiến dịch trái quyền',
             )
+
+    def test_17_facebook_ads_3tier_autopost_simulator_and_b2b_sync(self):
+        """Kiểm thử 17: Chuẩn hóa dữ liệu B2B (0 clothing/food/electronics), Phòng ban/Chức vụ hiện tại NV,
+        Facebook Ads 3 tầng + Auto-Post + AI 3-Post Series, Simulator 2 chiều -> Đơn hàng ROAS & 4 Automated Guardrail Rules."""
+        from datetime import timedelta
+        from odoo import fields
+        from ..controllers.fb_sim_api import _execute_simulation
+
+        # 1. Potential Customer product_type contains ZERO legacy retail values
+        sel_keys = {k for k, _ in self.env['khach_hang.potential_customer']._fields['product_type'].selection}
+        self.assertFalse(sel_keys & {'clothing', 'food', 'electronics'})
+        self.assertTrue({'erp', 'crm', 'marketing_ai', 'hrm_office', 'ecommerce', 'mobile_cloud'} <= sel_keys)
+
+        # 2. Employee current department & role computed fields
+        dv = self.env['don_vi'].create({'ma_don_vi': 'T_MKT', 'ten_don_vi': 'Phòng MKT Test'})
+        cv = self.env['chuc_vu'].create({'ma_chuc_vu': 'T_TP', 'ten_chuc_vu': 'Trưởng phòng Test'})
+        nv = self.env['nhan_vien'].create({
+            'ma_dinh_danh': '001099012345', 'ho_ten_dem': 'Nguyễn Hoàng', 'ten': 'Long',
+            'email': 'long.nh@test.vn',
+        })
+        self.env['lich_su_cong_tac'].create({
+            'nhan_vien_id': nv.id, 'don_vi_id': dv.id, 'chuc_vu_id': cv.id, 'loai_chuc_vu': 'Chính',
+        })
+        nv.invalidate_recordset(['don_vi_hien_tai_id', 'chuc_vu_hien_tai_id'])
+        self.assertEqual(nv.don_vi_hien_tai_id.id, dv.id)
+        self.assertEqual(nv.chuc_vu_hien_tai_id.id, cv.id)
+
+        # 3. 3-Tier Facebook Ads (Campaign -> Ad Set -> Sponsored Post) + Policy Check
+        ch_fb = self.env['mkt.channel.account'].create({
+            'name': 'FB Test 3-Tier', 'code': 'TST-FB-3T', 'channel_type': 'facebook', 'mode': 'sandbox',
+        })
+        prod = self.env['khach_hang.product'].create({
+            'name': 'DaiNam ERP Test 3T', 'price': 20_000_000.0, 'stock_quantity': 5,
+        })
+        camp = self.env['mkt.campaign'].create({
+            'name': 'FB Ads 3T Test', 'utm_campaign': 'fb_3t_test', 'state': 'running',
+            'is_fb_ads': True, 'fb_objective': 'lead_generation',
+        })
+        adset = self.env['mkt.fb.adset'].create({
+            'name': 'AdSet Test 3T', 'campaign_id': camp.id, 'product_id': prod.id,
+            'daily_budget': 1_500_000.0, 'lifetime_budget': 10_000_000.0, 'max_cpa_threshold': 1_200_000.0,
+            'state': 'active',
+        })
+        ct = self.env['mkt.content'].create({
+            'name': 'FB Ad Creative', 'campaign_id': camp.id, 'channel_type': 'social',
+            'channel_account_id': ch_fb.id, 'body_text': 'Giải pháp ERP hợp nhất cho doanh nghiệp Việt.',
+            'state': 'approved',
+        })
+        pub = self.env['mkt.social.publication'].create({
+            'content_id': ct.id, 'channel_account_id': ch_fb.id, 'adset_id': adset.id,
+            'product_id': prod.id, 'headline': 'ERP 2026 Test', 'post_body': ct.body_text,
+            'is_sponsored': True, 'state': 'scheduled',
+            'scheduled_at': fields.Datetime.now() - timedelta(minutes=5),
+        })
+        # Scheduled cron auto-publishes due post
+        self.env['mkt.social.publication']._cron_publish_scheduled_posts()
+        self.assertEqual(pub.state, 'published')
+        self.assertEqual(pub.ad_delivery_state, 'active')
+
+        # Policy rejection when misleading claim exists
+        ct_bad = self.env['mkt.content'].create({
+            'name': 'FB Bad Ad', 'campaign_id': camp.id, 'channel_type': 'social',
+            'channel_account_id': ch_fb.id, 'body_text': 'Cam kết 100% giàu nhanh cùng phần mềm!',
+            'state': 'approved',
+        })
+        pub_bad = self.env['mkt.social.publication'].create({
+            'content_id': ct_bad.id, 'channel_account_id': ch_fb.id, 'is_sponsored': True,
+        })
+        pub_bad.action_publish_single_channel()
+        self.assertEqual(pub_bad.ad_delivery_state, 'rejected_policy')
+        self.assertTrue(pub_bad.ai_fix_suggestion)
+
+        # AI 3-Post Series draft generation
+        series = self.env['mkt.social.publication'].action_ai_generate_post_series(
+            product_id=prod.id, campaign_id=camp.id, channel_account_id=ch_fb.id, count=3,
+        )
+        self.assertEqual(len(series), 3)
+        self.assertTrue(all(p.state == 'draft' for p in series))
+
+        # 4. Simulator pump_delivery + Order attribution back to Facebook Post (via fbclid IwAR_sim_<id>)
+        _execute_simulation(self.env, pub, 'pump_delivery', {'impressions': 2000})
+        self.assertGreaterEqual(pub.impressions, 2000)
+        self.assertGreater(pub.ad_spend, 0.0)
+        cust_fb = self.env['khach_hang.customer'].create({
+            'name': 'KH Click FB Ads', 'email': 'fbclick@test.vn',
+            'utm_source': 'facebook', 'utm_campaign': 'fb_3t_test',
+            'fbclid': f'IwAR_sim_{pub.id}_123456',
+        })
+        ord_fb = self.env['khach_hang.order'].create({
+            'name': 'ORD-FB-3T-1', 'customer_id': cust_fb.id, 'mkt_campaign_id': camp.id,
+            'order_line_ids': [Command.create({'product_id': prod.id, 'quantity': 1})],
+        })
+        ord_fb.action_confirm()
+        pub.invalidate_recordset(['orders_count', 'attributed_revenue', 'roas'])
+        self.assertEqual(pub.orders_count, 1)
+        self.assertEqual(pub.attributed_revenue, 20_000_000.0)
+        self.assertGreater(pub.roas, 0.0)
+
+        # 5. Guardrail Rules: Ad Fatigue, Auto-Boost Organic, Out-of-Stock Auto-Pause
+        Rule = self.env['mkt.fb.automated.rule']
+        Rule.search([]).write({'active': False})
+        Rule.create([
+            {'name': 'R Fatigue', 'rule_type': 'alert_ad_fatigue', 'threshold_value': 3.5, 'action_mode': 'pause'},
+            {'name': 'R Boost', 'rule_type': 'auto_boost_organic', 'threshold_value': 10.0, 'action_mode': 'boost'},
+            {'name': 'R OOS', 'rule_type': 'pause_out_of_stock', 'threshold_value': 0.0, 'action_mode': 'pause'},
+        ])
+        pub.write({'reach': 1000, 'impressions': 4200, 'ad_delivery_state': 'active'})
+        Rule.evaluate_all_rules(target_pub=pub)
+        self.assertEqual(pub.ad_delivery_state, 'ad_fatigue')
+
+        # Auto-Boost organic post
+        pub_org = self.env['mkt.social.publication'].create({
+            'content_id': ct.id, 'channel_account_id': ch_fb.id, 'state': 'published',
+            'is_sponsored': False, 'ad_delivery_state': 'organic',
+            'auto_boost_enabled': True, 'likes': 12, 'comments_count': 2,
+        })
+        Rule.evaluate_all_rules(target_pub=pub_org)
+        self.assertTrue(pub_org.is_sponsored)
+        self.assertTrue(pub_org.adset_id)
+
+        # Out-of-stock auto-pause
+        prod.write({'stock_quantity': 0})
+        pub.write({'ad_delivery_state': 'active'})
+        Rule.evaluate_all_rules(target_pub=pub)
+        self.assertEqual(pub.ad_delivery_state, 'paused')

@@ -14,6 +14,11 @@
                     <filter string="Kênh Social" name="group_channel" context="{'group_by': 'channel_type'}"/>
                     <filter string="Trạng thái" name="group_state" context="{'group_by': 'state'}"/>
                 </group>
+                <searchpanel>
+                    <field name="channel_type" string="Nền tảng" enable_counters="1"/>
+                    <field name="ad_delivery_state" string="Phân phối Ads" enable_counters="1"/>
+                    <field name="state" string="Trạng thái đăng" enable_counters="1"/>
+                </searchpanel>
             </search>
         </field>
     </record>
@@ -22,18 +27,24 @@
         <field name="name">mkt.social.publication.list</field>
         <field name="model">mkt.social.publication</field>
         <field name="arch" type="xml">
-            <list decoration-danger="state in ('failed', 'deleted_externally')" decoration-success="state == 'published'">
+            <list decoration-danger="state in ('failed', 'deleted_externally') or ad_delivery_state == 'rejected_policy'" decoration-success="state == 'published'">
                 <field name="name"/>
                 <field name="campaign_id"/>
                 <field name="channel_type" widget="badge"/>
+                <field name="is_sponsored" string="Ads"/>
+                <field name="ad_delivery_state" widget="badge" optional="show"/>
                 <field name="scheduled_at"/>
-                <field name="published_at"/>
-                <field name="reach"/>
-                <field name="likes"/>
-                <field name="comments_count"/>
-                <field name="shares_count"/>
+                <field name="impressions" sum="Tổng hiển thị" optional="show"/>
+                <field name="reach" sum="Tổng Reach"/>
+                <field name="ad_spend" sum="Tổng chi" optional="show"/>
+                <field name="ctr" optional="show"/>
+                <field name="likes" sum="Tổng cảm xúc"/>
+                <field name="comments_count" sum="Tổng BL"/>
+                <field name="shares_count" sum="Tổng CS"/>
+                <field name="leads_count" sum="Tổng Lead" optional="show"/>
+                <field name="roas" optional="show"/>
                 <field name="state" widget="badge"/>
-                <field name="error_message" optional="show"/>
+                <field name="error_message" optional="hide"/>
             </list>
         </field>
     </record>
@@ -45,26 +56,55 @@
             <form>
                 <header>
                     <button name="action_publish_single_channel" string="Đăng bài trên kênh này" type="object" class="btn-primary" invisible="state == 'published'"/>
+                    <button name="action_boost_post_to_ad" string="Boost thành Quảng cáo" type="object" class="btn-secondary" invisible="is_sponsored"/>
                     <button name="action_retry_failed" string="Thử đăng lại" type="object" class="btn-secondary" invisible="state != 'failed'"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not policy_reject_reason">
+                        <strong>Cảnh báo Chính sách:</strong> <field name="policy_reject_reason" readonly="1"/>
+                        <div invisible="not ai_fix_suggestion"><strong>Gợi ý sửa (AI):</strong> <field name="ai_fix_suggestion" readonly="1"/></div>
+                    </div>
                     <group>
-                        <group>
+                        <group string="Nội dung &amp; Cấu hình Quảng cáo">
+                            <field name="headline"/>
                             <field name="content_id"/>
                             <field name="campaign_id"/>
+                            <field name="adset_id"/>
+                            <field name="product_id"/>
                             <field name="channel_account_id"/>
+                            <field name="is_sponsored"/>
+                            <field name="ad_delivery_state" widget="badge"/>
+                            <field name="cta_type"/>
+                            <field name="enable_lead_form"/>
+                            <field name="auto_boost_enabled"/>
+                            <field name="auto_boost_threshold"/>
                             <field name="scheduled_at"/>
                             <field name="published_at"/>
                             <field name="external_post_id"/>
                         </group>
-                        <group>
+                        <group string="Chỉ số Tự nhiên &amp; Facebook Ads">
+                            <field name="ad_spend"/>
+                            <field name="impressions"/>
                             <field name="reach"/>
+                            <field name="frequency"/>
+                            <field name="cpm"/>
+                            <field name="clicks_count"/>
+                            <field name="ctr"/>
+                            <field name="cpc"/>
                             <field name="likes"/>
                             <field name="comments_count"/>
                             <field name="shares_count"/>
-                            <field name="clicks_count"/>
+                            <field name="leads_count"/>
+                            <field name="cpl"/>
+                            <field name="orders_count"/>
+                            <field name="attributed_revenue"/>
+                            <field name="roas"/>
                         </group>
+                    </group>
+                    <group string="Nội dung hiển thị &amp; URL đích">
+                        <field name="post_body"/>
+                        <field name="target_url"/>
                     </group>
                     <group string="Kiểm tra trước đăng &amp; Chẩn đoán lỗi">
                         <field name="preflight_warnings"/>

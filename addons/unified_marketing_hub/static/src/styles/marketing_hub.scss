@@ -55,9 +55,10 @@
 /* ==================== ROYAL FINTECH OVERLAP HERO ==================== */
 .mkt-hero {
     position: relative;
-    overflow: hidden;
+    overflow: visible;
+    z-index: 20;
     background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #115e59 100%);
-    padding: 26px 28px 74px;
+    padding: 18px 28px 58px;
     color: #ffffff;
     margin: 0 0 18px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
@@ -68,6 +69,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    overflow: hidden;
     pointer-events: none;
     background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
     background-size: 18px 18px;
@@ -112,8 +114,8 @@
 }
 
 .mkt-hero h1 {
-    margin: 0 0 6px;
-    font-size: 25px;
+    margin: 0 0 5px;
+    font-size: 21px;
     font-weight: 800;
     color: #ffffff;
     letter-spacing: -0.025em;
@@ -375,46 +377,181 @@
     color: #047857;
 }
 
-/* ==================== OVERLAPPING HERO KPI GRID (Balanced 3x2 / 6x1) ==================== */
+/* ==================== OVERLAPPING HERO KPI GRID (4x1 / 5x1 Calm Row) ==================== */
 .mkt-kpi-grid {
     position: relative;
     z-index: 3;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
-    margin: -56px 0 20px;
+    margin: -42px 0 16px;
 }
 
-@media (min-width: 1520px) {
-    .mkt-kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mkt-kpi-grid.cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-@media (max-width: 780px) {
-    .mkt-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1180px) {
+    .mkt-kpi-grid,
+    .mkt-kpi-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 520px) {
-    .mkt-kpi-grid { grid-template-columns: 1fr; }
+@media (max-width: 560px) {
+    .mkt-kpi-grid,
+    .mkt-kpi-grid.cols-5 { grid-template-columns: 1fr; }
 }
 
 .mkt-kpi-card {
     background: #ffffff;
     border: 1px solid rgba(15, 23, 42, 0.08);
-    border-top: 4px solid #2563eb;
+    border-top: 3px solid #1e3a8a;
     border-radius: 12px;
-    padding: 16px 18px;
+    padding: 15px 17px;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 28px -6px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 28px -6px rgba(15, 23, 42, 0.09);
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
-    animation: mktFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mktFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.mkt-kpi-card:nth-child(1) { border-top-color: #0d9488; animation-delay: 0.02s; }
-.mkt-kpi-card:nth-child(2) { border-top-color: #2563eb; animation-delay: 0.06s; }
-.mkt-kpi-card:nth-child(3) { border-top-color: #9333ea; animation-delay: 0.10s; }
-.mkt-kpi-card:nth-child(4) { border-top-color: #ea580c; animation-delay: 0.14s; }
-.mkt-kpi-card:nth-child(5) { border-top-color: #059669; animation-delay: 0.18s; }
-.mkt-kpi-card:nth-child(6) { border-top-color: #e11d48; animation-delay: 0.22s; }
+.mkt-kpi-card:nth-child(1) { animation-delay: 0.02s; }
+.mkt-kpi-card:nth-child(2) { animation-delay: 0.05s; }
+.mkt-kpi-card:nth-child(3) { animation-delay: 0.08s; }
+.mkt-kpi-card:nth-child(4) { animation-delay: 0.11s; }
+.mkt-kpi-card:nth-child(5) { animation-delay: 0.14s; }
+
+/* ==================== SEGMENTED PILLS, POPOVER MENUS & VIEW TABS ==================== */
+.mkt-seg-pills {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    gap: 2px;
+}
+.mkt-seg-pill {
+    border: none;
+    background: transparent;
+    color: #dbeafe;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.mkt-seg-pill:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+.mkt-seg-pill.active {
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.mkt-pop-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.mkt-pop-catcher {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+}
+.mkt-pop-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 60;
+    min-width: 256px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 11px;
+    box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.28);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: mktFadeUp 0.14s ease;
+}
+.mkt-pop-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: #0f172a;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.mkt-pop-item:hover {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+.mkt-pop-item small {
+    font-size: 11px;
+    font-weight: 400;
+    color: #64748b;
+    margin-top: 1px;
+}
+.mkt-pop-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 4px 6px;
+}
+
+.mkt-view-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: #eef2f7;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 10px;
+    margin: 0 0 16px;
+    flex-wrap: wrap;
+}
+.mkt-view-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 15px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.mkt-view-tab:hover { color: #0f172a; }
+.mkt-view-tab.active {
+    background: #ffffff;
+    color: #1e3a8a;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.mkt-tab-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+.mkt-tab-badge.is-danger {
+    background: #fff1f2;
+    color: #be123c;
+}
 
 .mkt-kpi-card:hover {
     transform: translateY(-4px);

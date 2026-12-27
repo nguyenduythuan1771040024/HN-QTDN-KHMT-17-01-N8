@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Tree View -->
     <record id="view_potential_customer_tree" model="ir.ui.view">
@@ -6,8 +7,8 @@
         <field name="arch" type="xml">
             <list decoration-success="interest_level == 'high'" decoration-warning="interest_level == 'medium'">
                 <field name="name"/>
-                <field name="product_type"/>
-                <field name="source"/>
+                <field name="product_type" widget="badge"/>
+                <field name="source" widget="badge"/>
                 <field name="interest_level" widget="badge"
                        decoration-success="interest_level == 'high'"
                        decoration-warning="interest_level == 'medium'"
@@ -67,20 +68,49 @@
                 <filter string="Quan Tâm Trung Bình" name="medium_interest" domain="[('interest_level', '=', 'medium')]"/>
                 <filter string="Quan Tâm Thấp" name="low_interest" domain="[('interest_level', '=', 'low')]"/>
                 <group>
+                    <filter string="Nhóm giải pháp" name="group_by_product_type" context="{'group_by': 'product_type'}"/>
                     <filter string="Nguồn" name="group_by_source" context="{'group_by': 'source'}"/>
                     <filter string="Mức Độ Quan Tâm" name="group_by_interest" context="{'group_by': 'interest_level'}"/>
                 </group>
+                <searchpanel>
+                    <field name="interest_level" string="Mức độ quan tâm" enable_counters="1"/>
+                    <field name="product_type" string="Nhóm giải pháp" enable_counters="1"/>
+                    <field name="source" string="Nguồn tiếp cận" enable_counters="1"/>
+                </searchpanel>
             </search>
+        </field>
+    </record>
+
+    <record id="view_potential_customer_graph" model="ir.ui.view">
+        <field name="name">khach_hang.potential_customer.graph</field>
+        <field name="model">khach_hang.potential_customer</field>
+        <field name="arch" type="xml">
+            <graph string="Giá trị Tiềm năng theo Nhóm Giải pháp" type="bar">
+                <field name="product_type" type="row"/>
+                <field name="potential_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_potential_customer_pivot" model="ir.ui.view">
+        <field name="name">khach_hang.potential_customer.pivot</field>
+        <field name="model">khach_hang.potential_customer</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích Khách tiềm năng">
+                <field name="product_type" type="row"/>
+                <field name="source" type="col"/>
+                <field name="potential_value" type="measure"/>
+            </pivot>
         </field>
     </record>
 
     <!-- Action and Menu -->
     <record id="action_potential_customer_list" model="ir.actions.act_window">
-        <field name="name">Khách Hàng Tiềm Năng</field>
+        <field name="name">Khách hàng Tiềm năng (Leads)</field>
         <field name="res_model">khach_hang.potential_customer</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,form,graph,pivot</field>
         <field name="search_view_id" ref="view_potential_customer_search"/>
     </record>
 
-    <menuitem id="menu_potential_customer_list" name="Khách Hàng Tiềm Năng" parent="menu_customer_root" action="action_potential_customer_list" sequence="60"/>
+    <menuitem id="menu_potential_customer_list" name="1. Khách tiềm năng (Leads)" parent="menu_customer_root" action="action_potential_customer_list" sequence="10"/>
 </odoo>

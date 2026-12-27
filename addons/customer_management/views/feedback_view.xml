@@ -1,4 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_feedback_search" model="ir.ui.view">
+        <field name="name">khach_hang.feedback.search</field>
+        <field name="model">khach_hang.feedback</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="customer_id"/>
+                <field name="question"/>
+                <field name="answer"/>
+                <filter string="Tiêu cực cần xử lý" name="negative" domain="[('sentiment', '=', 'negative')]"/>
+                <filter string="Chưa phản hồi" name="unanswered" domain="[('answer', '=', False)]"/>
+                <searchpanel>
+                    <field name="sentiment" string="Cảm xúc AI" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
     <!-- Tree View — [F4] Thêm cột cảm xúc -->
     <record id="view_feedback_tree" model="ir.ui.view">
         <field name="name">khach_hang.feedback.list</field>
@@ -9,7 +27,7 @@
                   decoration-danger="sentiment == 'negative'">
                 <field name="customer_id"/>
                 <field name="question"/>
-                <field name="supporter"/>
+                <field name="supporter" optional="show"/>
                 <field name="sentiment" widget="badge"
                        decoration-success="sentiment == 'positive'"
                        decoration-warning="sentiment == 'neutral'"
@@ -55,11 +73,12 @@
 
     <!-- Action -->
     <record id="action_feedback_list" model="ir.actions.act_window">
-        <field name="name">Phản Hồi</field>
+        <field name="name">Phản hồi Khách hàng (AI)</field>
         <field name="res_model">khach_hang.feedback</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_feedback_search"/>
     </record>
 
     <!-- Menu -->
-    <menuitem id="menu_feedback_list" name="Phản Hồi" parent="menu_customer_root" action="action_feedback_list" sequence="50"/>
+    <menuitem id="menu_feedback_list" name="Phản hồi khách hàng (AI)" parent="menu_customer_group_analytics" action="action_feedback_list" sequence="10"/>
 </odoo>

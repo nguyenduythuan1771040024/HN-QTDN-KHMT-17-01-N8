@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="erp_dashboard.ExecutiveDashboard">
         <div class="erp-dash-shell">
-            <!-- Calm Executive Header Banner -->
+            <!-- Compact Calm Executive Header (No duplicate Quick Launch Dock) -->
             <header class="erp-hero">
                 <div class="erp-hero-glow erp-hero-glow-1"/>
                 <div class="erp-hero-glow erp-hero-glow-2"/>
@@ -10,56 +10,24 @@
                     <div>
                         <div class="erp-live-pill">
                             <span class="erp-live-dot"/>
-                            <span>DaiNam ERP • Odoo 20 Community • Hoạt động ổn định</span>
+                            <span>DaiNam Tech ERP • Hoạt động ổn định</span>
                         </div>
                         <h1 class="erp-hero-title">Trung Tâm Điều Hành ERP</h1>
                         <p class="erp-hero-sub">
-                            Xin chào <strong><t t-esc="this.state.data ? this.state.data.user_name : 'Quản trị viên'"/></strong> — Tổng hợp thời gian thực Doanh thu, Công nợ, Nhân sự, Công việc &amp; Quản trị AI.
+                            Xin chào <strong><t t-esc="this.state.data ? this.state.data.user_name : 'Quản trị viên'"/></strong> — Góc nhìn điều hành hợp nhất Kinh doanh, Vận hành &amp; Kiểm soát AI.
                         </p>
                     </div>
                     <div class="erp-hero-actions">
                         <div t-if="this.state.lastUpdated" class="erp-sync-badge">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            <span>Cập nhật lúc <t t-esc="this.state.lastUpdated"/></span>
+                            <span>Cập nhật <t t-esc="this.state.lastUpdated"/></span>
                         </div>
                         <button class="erp-btn-glass" t-on-click="() => this.loadData()" t-att-disabled="this.state.loading">
                             <svg t-attf-class="{{ this.state.loading ? 'erp-spin' : '' }}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                             <span t-if="this.state.loading">Đang đồng bộ...</span>
-                            <span t-else="">Làm mới dữ liệu</span>
+                            <span t-else="">Làm mới</span>
                         </button>
                     </div>
-                </div>
-
-                <!-- Quick Launch Dock -->
-                <div class="erp-quick-dock">
-                    <button t-if="!this.state.data || this.state.data.has_marketing_hub" class="erp-dock-item" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Tổng quan Marketing')">
-                        <span class="erp-dock-icon bg-emerald"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
-                        <span>Marketing Hub</span>
-                    </button>
-                    <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.customer', 'Khách Hàng')">
-                        <span class="erp-dock-icon bg-sky"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-                        <span>Khách hàng</span>
-                    </button>
-                    <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
-                        <span class="erp-dock-icon bg-indigo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
-                        <span>Đơn hàng</span>
-                    </button>
-                    <button class="erp-dock-item" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">
-                        <span class="erp-dock-icon bg-emerald"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
-                        <span>Hóa đơn</span>
-                    </button>
-                    <button class="erp-dock-item" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
-                        <span class="erp-dock-icon bg-violet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-                        <span>Công việc</span>
-                    </button>
-                    <button class="erp-dock-item" t-on-click="() => this.openList('nhan_vien', 'Quản Lý Nhân Sự')">
-                        <span class="erp-dock-icon bg-amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M6.5 16.5c.8-1.4 2-2 2.5-2s1.7.6 2.5 2"/><line x1="14.5" y1="10" x2="18.5" y2="10"/><line x1="14.5" y1="14" x2="17.5" y2="14"/></svg></span>
-                        <span>Nhân sự</span>
-                    </button>
-                    <button class="erp-dock-item" t-on-click="() => this.openClientAction('ai_assistant.chatbot_page', 'Trợ Lý AI &amp; OCR')">
-                        <span class="erp-dock-icon bg-rose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span>
-                        <span>Trợ lý AI</span>
-                    </button>
                 </div>
             </header>
 
@@ -70,11 +38,11 @@
             </div>
 
             <main t-if="this.state.data" class="erp-main">
-                <!-- 6 Bento KPI Cards -->
+                <!-- 4 Core Pillar KPI Cards (Single Horizontal Row) -->
                 <section class="erp-kpi-grid">
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
                         <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Tổng Doanh Thu</span>
+                            <span class="erp-kpi-label">Doanh Thu &amp; Đơn Hàng</span>
                             <span class="erp-kpi-ico ico-indigo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
                         </div>
                         <div class="erp-kpi-value" t-att-title="this.formatMoney(this.state.data.total_revenue)">
@@ -88,7 +56,7 @@
 
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">
                         <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Công Nợ &amp; Thu Tiền</span>
+                            <span class="erp-kpi-label">Thực Thu &amp; Công Nợ</span>
                             <span class="erp-kpi-ico ico-emerald"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
                         </div>
                         <div class="erp-kpi-value text-emerald">
@@ -96,232 +64,106 @@
                         </div>
                         <div class="erp-kpi-foot">
                             <span class="erp-chip chip-warn">Chờ thu: <t t-esc="this.formatCompactMoney(this.state.data.unpaid_revenue)"/></span>
+                            <span class="erp-muted-sm"><t t-esc="this.getCollectionPct()"/>% thu hồi</span>
                         </div>
                     </div>
 
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.customer', 'Khách Hàng')">
                         <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Khách Hàng CRM</span>
+                            <span class="erp-kpi-label">Khách Hàng &amp; Tăng Trưởng MKT</span>
                             <span class="erp-kpi-ico ico-sky"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                         </div>
                         <div class="erp-kpi-value">
-                            <t t-esc="this.state.data.cust_count"/>
+                            <t t-esc="this.state.data.cust_count"/> <span class="erp-kpi-denom">KH</span>
                         </div>
                         <div class="erp-kpi-foot">
+                            <span t-if="this.state.data.has_marketing_hub" class="erp-chip chip-success">MKT: <t t-esc="this.formatCompactMoney(this.state.data.mkt_revenue)"/></span>
                             <span t-attf-class="erp-chip {{ this.state.data.churn_high > 0 ? 'chip-danger' : 'chip-success' }}">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                                <span><t t-esc="this.state.data.churn_high"/> nguy cơ rời bỏ</span>
+                                <t t-esc="this.state.data.churn_high"/> rủi ro rời bỏ
                             </span>
                         </div>
                     </div>
 
                     <div class="erp-kpi-card" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
                         <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Công Việc &amp; KPI</span>
+                            <span class="erp-kpi-label">Vận Hành, Nhân Sự &amp; Kho</span>
                             <span class="erp-kpi-ico ico-violet"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
                         </div>
                         <div class="erp-kpi-value">
-                            <t t-esc="this.state.data.task_done"/> <span class="erp-kpi-denom">/ <t t-esc="this.state.data.task_total"/></span>
+                            <t t-esc="this.state.data.task_done"/> <span class="erp-kpi-denom">/ <t t-esc="this.state.data.task_total"/> việc</span>
                         </div>
                         <div class="erp-kpi-foot">
-                            <span t-attf-class="erp-chip {{ this.state.data.task_overdue > 0 ? 'chip-danger' : 'chip-success' }}">
-                                <t t-esc="this.state.data.task_overdue"/> quá hạn
+                            <span class="erp-chip chip-indigo"><t t-esc="this.state.data.hr_total"/> NV</span>
+                            <span t-attf-class="erp-chip {{ this.state.data.low_stock_count > 0 ? 'chip-danger' : 'chip-success' }}">
+                                <t t-esc="this.state.data.low_stock_count"/> SP sắp hết
                             </span>
-                            <span class="erp-muted-sm">Đang làm: <t t-esc="this.state.data.task_in_progress"/></span>
-                        </div>
-                    </div>
-
-                    <div class="erp-kpi-card" t-on-click="() => this.openList('nhan_vien', 'Quản Lý Nhân Sự')">
-                        <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Nhân Sự &amp; Văn Bản</span>
-                            <span class="erp-kpi-ico ico-amber"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></span>
-                        </div>
-                        <div class="erp-kpi-value">
-                            <t t-esc="this.state.data.hr_total"/> <span class="erp-kpi-denom">NV</span>
-                        </div>
-                        <div class="erp-kpi-foot">
-                            <span class="erp-chip chip-amber"><t t-esc="this.state.data.hr_accounts"/> tài khoản</span>
-                            <span class="erp-muted-sm">VB: <t t-esc="this.state.data.vbd_count"/> đến / <t t-esc="this.state.data.vbdi_count"/> đi</span>
-                        </div>
-                    </div>
-
-                    <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.product', 'Sản Phẩm &amp; Kho')">
-                        <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Cảnh Báo Tồn Kho</span>
-                            <span class="erp-kpi-ico ico-rose"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
-                        </div>
-                        <div t-attf-class="erp-kpi-value {{ this.state.data.low_stock_count > 0 ? 'text-rose' : 'text-emerald' }}">
-                            <t t-esc="this.state.data.low_stock_count"/> <span class="erp-kpi-denom">SP</span>
-                        </div>
-                        <div class="erp-kpi-foot">
-                            <span class="erp-chip chip-rose" t-if="this.state.data.low_stock_count > 0">Cần nhập hàng</span>
-                            <span class="erp-chip chip-success" t-else="">Tồn kho an toàn</span>
-                        </div>
-                    </div>
-
-                    <div t-if="this.state.data.has_marketing_hub" class="erp-kpi-card" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Tổng quan Marketing')">
-                        <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Marketing Hub (ROI)</span>
-                            <span class="erp-kpi-ico ico-emerald"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
-                        </div>
-                        <div class="erp-kpi-value text-emerald">
-                            <t t-esc="this.formatCompactMoney(this.state.data.mkt_revenue)"/>
-                        </div>
-                        <div class="erp-kpi-foot">
-                            <span class="erp-chip chip-indigo"><t t-esc="this.state.data.mkt_running"/>/<t t-esc="this.state.data.mkt_campaigns"/> chiến dịch</span>
-                            <span class="erp-muted-sm"><t t-esc="this.state.data.mkt_leads"/> tiềm năng</span>
-                        </div>
-                    </div>
-
-                    <div t-if="this.state.data.has_marketing_hub" class="erp-kpi-card" t-on-click="() => this.openList('mkt.dlq', 'Tin gửi lỗi cần xử lý')">
-                        <div class="erp-kpi-head">
-                            <span class="erp-kpi-label">Vận Hành &amp; Cảnh Báo</span>
-                            <span class="erp-kpi-ico ico-amber"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-                        </div>
-                        <div t-attf-class="erp-kpi-value {{ (this.state.data.mkt_dlq_open + this.state.data.mkt_pending_approval + this.state.data.mkt_unhealthy_channels) > 0 ? 'text-amber' : 'text-emerald' }}">
-                            <t t-esc="this.state.data.mkt_dlq_open + this.state.data.mkt_pending_approval + this.state.data.mkt_unhealthy_channels"/> <span class="erp-kpi-denom">mục</span>
-                        </div>
-                        <div class="erp-kpi-foot">
-                            <span t-if="this.state.data.mkt_dlq_open > 0" class="erp-chip chip-danger"><t t-esc="this.state.data.mkt_dlq_open"/> tin lỗi</span>
-                            <span t-elif="this.state.data.mkt_pending_approval > 0" class="erp-chip chip-warn"><t t-esc="this.state.data.mkt_pending_approval"/> chờ duyệt NS</span>
-                            <span t-else="" class="erp-chip chip-success">6 kênh ổn định</span>
-                            <span class="erp-muted-sm" t-if="this.state.data.mkt_unhealthy_channels > 0"><t t-esc="this.state.data.mkt_unhealthy_channels"/> kênh lỗi</span>
                         </div>
                     </div>
                 </section>
 
-                <!-- Analytics Row -->
-                <section class="erp-analytics-grid">
-                    <!-- Order Donut & Collection -->
-                    <div class="erp-card">
-                        <div class="erp-card-head">
-                            <div>
-                                <h3 class="erp-card-title">Phân Bổ Trạng Thái Đơn Hàng</h3>
-                                <p class="erp-card-sub">Tỷ trọng xử lý đơn hàng &amp; tiến độ thu hồi công nợ</p>
-                            </div>
-                            <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
-                                <span>Xem tất cả</span>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                            </button>
-                        </div>
-                        <div class="erp-donut-wrap">
-                            <div class="erp-donut-box">
-                                <svg viewBox="0 0 140 140" class="erp-donut-svg">
-                                    <circle cx="70" cy="70" r="52" fill="none" stroke="#eef2f6" stroke-width="15"/>
-                                    <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="seg.key">
-                                        <circle t-if="seg.count > 0"
-                                                cx="70" cy="70" r="52"
-                                                fill="none"
-                                                t-att-stroke="seg.color"
-                                                stroke-width="15"
-                                                t-att-stroke-dasharray="seg.dasharray"
-                                                t-att-stroke-dashoffset="seg.dashoffset"
-                                                transform="rotate(-90 70 70)"/>
-                                    </t>
-                                </svg>
-                                <div class="erp-donut-center">
-                                    <div class="erp-donut-num"><t t-esc="this.state.data.order_count"/></div>
-                                    <div class="erp-donut-lbl">Đơn hàng</div>
-                                </div>
-                            </div>
-                            <div class="erp-donut-legend">
-                                <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="seg.key">
-                                    <div class="erp-legend-row">
-                                        <span class="erp-legend-dot" t-attf-style="background: {{ seg.color }};"/>
-                                        <span class="erp-legend-name"><t t-esc="seg.label"/></span>
-                                        <span class="erp-legend-val"><t t-esc="seg.count"/></span>
-                                        <span class="erp-legend-pct"><t t-esc="seg.pct"/>%</span>
-                                    </div>
-                                </t>
-                                <div class="erp-collection-bar">
-                                    <div class="erp-collection-head">
-                                        <span>Tỷ lệ thu hồi công nợ</span>
-                                        <strong><t t-esc="this.getCollectionPct()"/>%</strong>
-                                    </div>
-                                    <div class="erp-progress-track">
-                                        <div class="erp-progress-fill bg-emerald-grad" t-attf-style="width: {{ this.getCollectionPct() }}%;"/>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <!-- Actionable Alert Strip (only shown when something needs attention) -->
+                <div t-if="this.state.data.task_overdue > 0 || this.state.data.low_stock_count > 0 || this.state.data.churn_high > 0 || (this.state.data.has_marketing_hub &amp;&amp; (this.state.data.mkt_dlq_open > 0 || this.state.data.mkt_pending_approval > 0))" class="erp-alert-strip">
+                    <span class="erp-alert-label">Cần xử lý ngay:</span>
+                    <button t-if="this.state.data.task_overdue > 0" type="button" class="erp-alert-pill is-danger" t-on-click="() => this.setTab('ops')">
+                        <t t-esc="this.state.data.task_overdue"/> công việc quá hạn
+                    </button>
+                    <button t-if="this.state.data.low_stock_count > 0" type="button" class="erp-alert-pill is-warn" t-on-click="() => this.setTab('ops')">
+                        <t t-esc="this.state.data.low_stock_count"/> sản phẩm dưới ngưỡng kho
+                    </button>
+                    <button t-if="this.state.data.churn_high > 0" type="button" class="erp-alert-pill is-danger" t-on-click="() => this.openList('khach_hang.customer', 'Khách Hàng')">
+                        <t t-esc="this.state.data.churn_high"/> khách nguy cơ rời bỏ cao
+                    </button>
+                    <button t-if="this.state.data.has_marketing_hub &amp;&amp; this.state.data.mkt_dlq_open > 0" type="button" class="erp-alert-pill is-danger" t-on-click="() => this.openList('mkt.dlq', 'Tin gửi lỗi cần xử lý')">
+                        <t t-esc="this.state.data.mkt_dlq_open"/> tin Marketing lỗi (DLQ)
+                    </button>
+                    <button t-if="this.state.data.has_marketing_hub &amp;&amp; this.state.data.mkt_pending_approval > 0" type="button" class="erp-alert-pill is-info" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Tổng quan Marketing')">
+                        <t t-esc="this.state.data.mkt_pending_approval"/> chiến dịch chờ duyệt NS
+                    </button>
+                </div>
 
-                    <!-- Task Progress & AI Governance -->
-                    <div class="erp-card">
-                        <div class="erp-card-head">
-                            <div>
-                                <h3 class="erp-card-title">Tiến Độ Công Việc &amp; Bảo Mật AI</h3>
-                                <p class="erp-card-sub">Theo dõi hiệu suất nhóm và kiểm soát truy vấn AI Governance</p>
-                            </div>
-                            <button class="erp-link-btn" t-on-click="() => this.openList('ai.audit.log', 'Nhật Ký Kiểm Soát AI')">
-                                <span>Nhật ký AI</span>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                            </button>
-                        </div>
+                <!-- 3 Progressive-Disclosure View Tabs -->
+                <div class="erp-view-tabs" role="tablist" aria-label="Các góc nhìn điều hành ERP">
+                    <button type="button" role="tab" t-att-aria-selected="this.state.activeTab === 'sales'"
+                            t-attf-class="erp-view-tab {{ this.state.activeTab === 'sales' ? 'active' : '' }}"
+                            t-on-click="() => this.setTab('sales')">
+                        Kinh doanh &amp; Đơn hàng
+                    </button>
+                    <button type="button" role="tab" t-att-aria-selected="this.state.activeTab === 'ops'"
+                            t-attf-class="erp-view-tab {{ this.state.activeTab === 'ops' ? 'active' : '' }}"
+                            t-on-click="() => this.setTab('ops')">
+                        Công việc, Nhân sự &amp; Tồn kho
+                        <span t-if="this.state.data.task_overdue + this.state.data.low_stock_count > 0" class="erp-tab-badge">
+                            <t t-esc="this.state.data.task_overdue + this.state.data.low_stock_count"/>
+                        </span>
+                    </button>
+                    <button type="button" role="tab" t-att-aria-selected="this.state.activeTab === 'ai'"
+                            t-attf-class="erp-view-tab {{ this.state.activeTab === 'ai' ? 'active' : '' }}"
+                            t-on-click="() => this.setTab('ai')">
+                        Giám sát AI &amp; Cảnh báo Bất thường
+                        <span t-if="this.state.data.anomalies &amp;&amp; this.state.data.anomalies.length" class="erp-tab-badge">
+                            <t t-esc="this.state.data.anomalies.length"/>
+                        </span>
+                    </button>
+                </div>
 
-                        <div class="erp-task-meter">
-                            <div class="erp-meter-head">
-                                <span>Phân bổ <t t-esc="this.state.data.task_total"/> công việc</span>
-                                <span class="text-emerald fw-semibold"><t t-esc="this.getTaskPct(this.state.data.task_done)"/>% hoàn thành</span>
-                            </div>
-                            <div class="erp-stacked-bar">
-                                <div class="erp-seg seg-done" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_done) }}%;" title="Hoàn thành"/>
-                                <div class="erp-seg seg-prog" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_in_progress) }}%;" title="Đang làm"/>
-                                <div class="erp-seg seg-todo" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_todo) }}%;" title="Cần làm"/>
-                            </div>
-                            <div class="erp-meter-legend">
-                                <span><span class="erp-dot-sm dot-done"/>Hoàn thành: <b><t t-esc="this.state.data.task_done"/></b></span>
-                                <span><span class="erp-dot-sm dot-prog"/>Đang làm: <b><t t-esc="this.state.data.task_in_progress"/></b></span>
-                                <span><span class="erp-dot-sm dot-todo"/>Cần làm: <b><t t-esc="this.state.data.task_todo"/></b></span>
-                            </div>
-                        </div>
-
-                        <div class="erp-ai-grid">
-                            <div class="erp-ai-tile">
-                                <div class="erp-ai-num"><t t-esc="this.state.data.ai_logs_total"/></div>
-                                <div class="erp-ai-lbl">
-                                    <svg class="text-indigo" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                    <span>Tổng truy vấn AI</span>
-                                </div>
-                            </div>
-                            <div class="erp-ai-tile">
-                                <div class="erp-ai-num text-emerald"><t t-esc="this.state.data.ai_cached"/></div>
-                                <div class="erp-ai-lbl">
-                                    <svg class="text-emerald" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                                    <span>Tiết kiệm Cache</span>
-                                </div>
-                            </div>
-                            <div class="erp-ai-tile">
-                                <div class="erp-ai-num text-rose"><t t-esc="this.state.data.ai_blocked"/></div>
-                                <div class="erp-ai-lbl">
-                                    <svg class="text-rose" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                                    <span>Chặn DLP / Gate</span>
-                                </div>
-                            </div>
-                            <div class="erp-ai-tile">
-                                <div class="erp-ai-num text-violet"><t t-esc="this.state.data.ai_backups"/></div>
-                                <div class="erp-ai-lbl">
-                                    <svg class="text-violet" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-                                    <span>Bản sao lưu</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Operations Row -->
-                <section class="erp-ops-grid">
-                    <!-- Recent Orders Table -->
+                <!-- ==================== TAB 1: KINH DOANH & ĐƠN HÀNG ==================== -->
+                <section t-if="this.state.activeTab === 'sales'" class="erp-ops-grid">
+                    <!-- Left: Recent Orders Table -->
                     <div class="erp-card">
                         <div class="erp-card-head">
                             <div>
                                 <h3 class="erp-card-title">Đơn Hàng Gần Đây</h3>
                                 <p class="erp-card-sub">Bấm vào từng dòng để mở chi tiết đơn hàng &amp; hóa đơn</p>
                             </div>
-                            <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
-                                <span>Quản lý đơn</span>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                            </button>
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                <button t-if="this.state.data.has_marketing_hub" class="erp-link-btn" t-on-click="() => this.openClientAction('unified_marketing_hub.command_center', 'Tổng quan Marketing')">
+                                    Marketing Hub
+                                </button>
+                                <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.order', 'Đơn Hàng')">
+                                    <span>Quản lý đơn</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                                </button>
+                            </div>
                         </div>
                         <div class="erp-table-wrap">
                             <table class="erp-table">
@@ -329,7 +171,7 @@
                                     <tr>
                                         <th>Mã đơn</th>
                                         <th>Khách hàng</th>
-                                        <th>Nhân viên phụ trách</th>
+                                        <th>Phụ trách</th>
                                         <th class="text-end">Giá trị</th>
                                         <th class="text-center">Trạng thái</th>
                                     </tr>
@@ -364,94 +206,155 @@
                         </div>
                     </div>
 
-                    <!-- Right Column: AI Summary + Tasks + Low Stock -->
+                    <!-- Right: Order Donut + Compact AI Executive Brief -->
                     <div class="erp-side-stack">
-                        <!-- Daily AI Executive Brief & Anomaly Radar (AI-12) -->
-                        <div class="erp-card">
-                            <div class="erp-card-head" style="margin-bottom:10px;">
-                                <div>
-                                    <h3 class="erp-card-title">Bản tin Điều hành AI &amp; Cảnh báo</h3>
-                                    <p class="erp-card-sub" t-if="this.state.data.ai_summary">
-                                        Tổng hợp tự động ngày <t t-esc="this.state.data.ai_summary.date"/>
-                                    </p>
-                                    <p class="erp-card-sub" t-else="">Phân tích bất thường toàn hệ thống ERP</p>
-                                </div>
-                                <div style="display:flex;gap:8px;align-items:center;">
-                                    <button class="erp-link-btn" t-att-disabled="this.state.refreshingAi" t-on-click="() => this.refreshAiBriefing()">
-                                        <span t-if="this.state.refreshingAi">Đang phân tích...</span>
-                                        <span t-else="">Phân tích lại ngay</span>
-                                    </button>
-                                </div>
-                            </div>
-                            <div t-if="this.state.data.ai_summary" class="erp-ai-brief" style="margin-bottom:10px;">
-                                <t t-esc="this.state.data.ai_summary.text"/>
-                            </div>
-                            <div t-if="this.state.data.anomalies and this.state.data.anomalies.length" style="display:flex;flex-direction:column;gap:7px;">
-                                <div style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.03em;">
-                                    Cảnh báo bất thường cần chú ý (<t t-esc="this.state.data.anomalies.length"/>)
-                                </div>
-                                <t t-foreach="this.state.data.anomalies" t-as="an" t-key="an_index">
-                                    <div class="erp-task-item"
-                                         t-on-click="() => this.openList(an.model, an.label)"
-                                         style="padding:8px 10px;">
-                                        <div class="erp-task-top">
-                                            <span class="erp-task-name" style="font-size:12.5px;"><t t-esc="an.title"/></span>
-                                            <span t-attf-class="erp-pill {{ an.severity === 'danger' ? 'erp-pill-danger' : (an.severity === 'warn' ? 'erp-pill-warn' : 'erp-pill-info') }}">
-                                                <t t-esc="an.severity === 'danger' ? 'Khẩn' : (an.severity === 'warn' ? 'Cảnh báo' : 'Lưu ý')"/>
-                                            </span>
-                                        </div>
-                                        <div style="font-size:11.5px;color:#64748b;margin-top:2px;"><t t-esc="an.detail"/></div>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
-
-                        <!-- Urgent Tasks -->
                         <div class="erp-card">
                             <div class="erp-card-head">
                                 <div>
-                                    <h3 class="erp-card-title">Công Việc Mới &amp; Ưu Tiên</h3>
-                                    <p class="erp-card-sub">Đồng bộ tự động từ đơn hàng xác nhận</p>
+                                    <h3 class="erp-card-title">Phân Bổ Trạng Thái Đơn Hàng</h3>
+                                    <p class="erp-card-sub">Tỷ trọng xử lý &amp; tiến độ thu hồi công nợ</p>
                                 </div>
-                                <button class="erp-link-btn" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
-                                    <span>Kanban</span>
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                                </button>
+                                <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">Hóa đơn</button>
                             </div>
-                            <div class="erp-list-stack">
-                                <div t-foreach="this.state.data.recent_tasks" t-as="t" t-key="t.id"
-                                     class="erp-task-item"
-                                     t-on-click="() => this.openRecord('task.management.task', t.id, t.name)">
-                                    <div class="erp-task-top">
-                                        <span class="erp-task-name"><t t-esc="t.name"/></span>
-                                        <span t-attf-class="erp-pill {{ this.getTaskStateMeta(t.state).cls }}">
-                                            <t t-esc="this.getTaskStateMeta(t.state).label"/>
-                                        </span>
-                                    </div>
-                                    <div class="erp-task-meta">
-                                        <span>
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                            <t t-esc="t.assignee"/>
-                                        </span>
-                                        <span t-if="t.deadline" t-attf-class="{{ t.is_overdue ? 'text-rose fw-semibold' : '' }}">
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                            <t t-esc="t.deadline"/>
-                                        </span>
+                            <div class="erp-donut-wrap">
+                                <div class="erp-donut-box">
+                                    <svg viewBox="0 0 140 140" class="erp-donut-svg">
+                                        <circle cx="70" cy="70" r="52" fill="none" stroke="#eef2f6" stroke-width="15"/>
+                                        <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="seg.key">
+                                            <circle t-if="seg.count > 0"
+                                                    cx="70" cy="70" r="52"
+                                                    fill="none"
+                                                    t-att-stroke="seg.color"
+                                                    stroke-width="15"
+                                                    t-att-stroke-dasharray="seg.dasharray"
+                                                    t-att-stroke-dashoffset="seg.dashoffset"
+                                                    transform="rotate(-90 70 70)"/>
+                                        </t>
+                                    </svg>
+                                    <div class="erp-donut-center">
+                                        <div class="erp-donut-num"><t t-esc="this.state.data.order_count"/></div>
+                                        <div class="erp-donut-lbl">Đơn hàng</div>
                                     </div>
                                 </div>
-                                <div t-if="!this.state.data.recent_tasks.length" class="erp-empty-cell">
-                                    Chưa có công việc nào được tạo.
+                                <div class="erp-donut-legend">
+                                    <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="seg.key">
+                                        <div class="erp-legend-row">
+                                            <span class="erp-legend-dot" t-attf-style="background: {{ seg.color }};"/>
+                                            <span class="erp-legend-name"><t t-esc="seg.label"/></span>
+                                            <span class="erp-legend-val"><t t-esc="seg.count"/></span>
+                                            <span class="erp-legend-pct"><t t-esc="seg.pct"/>%</span>
+                                        </div>
+                                    </t>
+                                    <div class="erp-collection-bar">
+                                        <div class="erp-collection-head">
+                                            <span>Tỷ lệ thu hồi công nợ</span>
+                                            <strong><t t-esc="this.getCollectionPct()"/>%</strong>
+                                        </div>
+                                        <div class="erp-progress-track">
+                                            <div class="erp-progress-fill bg-emerald-grad" t-attf-style="width: {{ this.getCollectionPct() }}%;"/>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Low Stock Alerts -->
+                        <div class="erp-card">
+                            <div class="erp-card-head" style="margin-bottom:10px;">
+                                <div>
+                                    <h3 class="erp-card-title">Bản tin Điều hành AI</h3>
+                                    <p class="erp-card-sub" t-if="this.state.data.ai_summary">
+                                        Ngày <t t-esc="this.state.data.ai_summary.date"/>
+                                    </p>
+                                    <p class="erp-card-sub" t-else="">Tóm tắt tình hình kinh doanh tự động</p>
+                                </div>
+                                <button class="erp-link-btn" t-att-disabled="this.state.refreshingAi" t-on-click="() => this.refreshAiBriefing()">
+                                    <span t-if="this.state.refreshingAi">Đang phân tích...</span>
+                                    <span t-else="">Phân tích lại</span>
+                                </button>
+                            </div>
+                            <div t-if="this.state.data.ai_summary" t-attf-class="erp-ai-brief {{ this.state.briefExpanded ? 'is-expanded' : '' }}">
+                                <t t-esc="this.state.data.ai_summary.text"/>
+                            </div>
+                            <div t-if="this.state.data.ai_summary" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+                                <button type="button" class="erp-link-btn" t-on-click="() => this.toggleBrief()">
+                                    <span t-if="this.state.briefExpanded">Thu gọn</span>
+                                    <span t-else="">Xem đầy đủ</span>
+                                </button>
+                                <button type="button" class="erp-link-btn" t-on-click="() => this.openClientAction('ai_assistant.chatbot_page', 'Trợ Lý AI &amp; OCR')">Hỏi Trợ lý AI</button>
+                            </div>
+                            <div t-else="" class="erp-empty-cell">Chưa có bản tin hôm nay. Bấm "Phân tích lại" để tạo ngay.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 2: CÔNG VIỆC, NHÂN SỰ & TỒN KHO ==================== -->
+                <section t-if="this.state.activeTab === 'ops'" class="erp-ops-grid">
+                    <!-- Left: Task Meter & Urgent Tasks -->
+                    <div class="erp-card">
+                        <div class="erp-card-head">
+                            <div>
+                                <h3 class="erp-card-title">Tiến Độ Công Việc &amp; KPI Nhóm</h3>
+                                <p class="erp-card-sub">Đồng bộ tự động từ đơn hàng xác nhận và chiến dịch Marketing</p>
+                            </div>
+                            <button class="erp-link-btn" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
+                                <span>Mở Kanban</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="erp-task-meter">
+                            <div class="erp-meter-head">
+                                <span>Phân bổ <t t-esc="this.state.data.task_total"/> công việc</span>
+                                <span class="text-emerald fw-semibold"><t t-esc="this.getTaskPct(this.state.data.task_done)"/>% hoàn thành</span>
+                            </div>
+                            <div class="erp-stacked-bar">
+                                <div class="erp-seg seg-done" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_done) }}%;" title="Hoàn thành"/>
+                                <div class="erp-seg seg-prog" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_in_progress) }}%;" title="Đang làm"/>
+                                <div class="erp-seg seg-todo" t-attf-style="width: {{ this.getTaskPct(this.state.data.task_todo) }}%;" title="Cần làm"/>
+                            </div>
+                            <div class="erp-meter-legend">
+                                <span><span class="erp-dot-sm dot-done"/>Hoàn thành: <b><t t-esc="this.state.data.task_done"/></b></span>
+                                <span><span class="erp-dot-sm dot-prog"/>Đang làm: <b><t t-esc="this.state.data.task_in_progress"/></b></span>
+                                <span><span class="erp-dot-sm dot-todo"/>Cần làm: <b><t t-esc="this.state.data.task_todo"/></b></span>
+                            </div>
+                        </div>
+
+                        <div class="erp-list-stack">
+                            <div t-foreach="this.state.data.recent_tasks" t-as="t" t-key="t.id"
+                                 class="erp-task-item"
+                                 t-on-click="() => this.openRecord('task.management.task', t.id, t.name)">
+                                <div class="erp-task-top">
+                                    <span class="erp-task-name"><t t-esc="t.name"/></span>
+                                    <span t-attf-class="erp-pill {{ this.getTaskStateMeta(t.state).cls }}">
+                                        <t t-esc="this.getTaskStateMeta(t.state).label"/>
+                                    </span>
+                                </div>
+                                <div class="erp-task-meta">
+                                    <span>
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                        <t t-esc="t.assignee"/>
+                                    </span>
+                                    <span t-if="t.deadline" t-attf-class="{{ t.is_overdue ? 'text-rose fw-semibold' : '' }}">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        <t t-esc="t.deadline"/>
+                                    </span>
+                                </div>
+                            </div>
+                            <div t-if="!this.state.data.recent_tasks.length" class="erp-empty-cell">
+                                Chưa có công việc nào được tạo.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Low Stock + HR & QLVB Summary -->
+                    <div class="erp-side-stack">
                         <div class="erp-card">
                             <div class="erp-card-head">
                                 <div>
                                     <h3 class="erp-card-title">Cảnh Báo Tồn Kho Thấp</h3>
-                                    <p class="erp-card-sub">Sản phẩm dưới ngưỡng tồn kho tối thiểu</p>
+                                    <p class="erp-card-sub">Sản phẩm dưới ngưỡng tối thiểu cần bổ sung</p>
                                 </div>
+                                <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.product', 'Sản Phẩm &amp; Kho')">Kho SP</button>
                             </div>
                             <div class="erp-list-stack">
                                 <div t-foreach="this.state.data.low_stock_list" t-as="p" t-key="p.id"
@@ -470,6 +373,113 @@
                                     <span>Tất cả sản phẩm đều đủ mức tồn kho an toàn.</span>
                                 </div>
                             </div>
+                        </div>
+
+                        <div class="erp-card">
+                            <div class="erp-card-head">
+                                <div>
+                                    <h3 class="erp-card-title">Nhân Sự &amp; Văn Bản QLVB</h3>
+                                    <p class="erp-card-sub">Bấm vào từng ô để mở danh sách chi tiết</p>
+                                </div>
+                            </div>
+                            <div class="erp-hr-grid">
+                                <div class="erp-hr-tile" t-on-click="() => this.openList('nhan_vien', 'Quản Lý Nhân Sự')">
+                                    <div class="erp-ai-num"><t t-esc="this.state.data.hr_total"/></div>
+                                    <div class="erp-ai-lbl">Hồ sơ nhân viên</div>
+                                </div>
+                                <div class="erp-hr-tile" t-on-click="() => this.openList('nhan_vien', 'Quản Lý Nhân Sự')">
+                                    <div class="erp-ai-num text-indigo"><t t-esc="this.state.data.hr_accounts"/></div>
+                                    <div class="erp-ai-lbl">Tài khoản đang cấp</div>
+                                </div>
+                                <div class="erp-hr-tile" t-on-click="() => this.openList('van_ban_den', 'Văn Bản Đến')">
+                                    <div class="erp-ai-num text-amber"><t t-esc="this.state.data.vbd_count"/></div>
+                                    <div class="erp-ai-lbl">Văn bản đến</div>
+                                </div>
+                                <div class="erp-hr-tile" t-on-click="() => this.openList('van_ban_di', 'Văn Bản Đi')">
+                                    <div class="erp-ai-num text-emerald"><t t-esc="this.state.data.vbdi_count"/></div>
+                                    <div class="erp-ai-lbl">Văn bản đi / QĐ</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 3: GIÁM SÁT AI & CẢNH BÁO BẤT THƯỜNG ==================== -->
+                <section t-if="this.state.activeTab === 'ai'" class="erp-analytics-grid">
+                    <div class="erp-card">
+                        <div class="erp-card-head">
+                            <div>
+                                <h3 class="erp-card-title">Kiểm Soát Bảo Mật AI (AI Governance)</h3>
+                                <p class="erp-card-sub">Theo dõi lưu lượng, tiết kiệm cache, chặn DLP và sao lưu</p>
+                            </div>
+                            <button class="erp-link-btn" t-on-click="() => this.openList('ai.audit.log', 'Nhật Ký Kiểm Soát AI')">
+                                <span>Nhật ký AI</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                            </button>
+                        </div>
+                        <div class="erp-ai-grid">
+                            <div class="erp-ai-tile">
+                                <div class="erp-ai-num"><t t-esc="this.state.data.ai_logs_total"/></div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-indigo" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    <span>Tổng truy vấn AI</span>
+                                </div>
+                            </div>
+                            <div class="erp-ai-tile">
+                                <div class="erp-ai-num text-emerald"><t t-esc="this.state.data.ai_cached"/></div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-emerald" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    <span>Tiết kiệm Cache</span>
+                                </div>
+                            </div>
+                            <div class="erp-ai-tile">
+                                <div class="erp-ai-num text-rose"><t t-esc="this.state.data.ai_blocked"/></div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-rose" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                    <span>Chặn DLP / Gate</span>
+                                </div>
+                            </div>
+                            <div class="erp-ai-tile">
+                                <div class="erp-ai-num text-violet"><t t-esc="this.state.data.ai_backups"/></div>
+                                <div class="erp-ai-lbl">
+                                    <svg class="text-violet" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                                    <span>Bản sao lưu</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="erp-link-btn" t-on-click="() => this.openClientAction('ai_assistant.chatbot_page', 'Trợ Lý AI &amp; OCR')">Mở Trợ lý AI &amp; OCR</button>
+                            <button class="erp-link-btn" t-on-click="() => this.openList('ai.security.policy', 'Chính sách Bảo mật AI')">Chính sách &amp; Kill Switch</button>
+                        </div>
+                    </div>
+
+                    <div class="erp-card">
+                        <div class="erp-card-head">
+                            <div>
+                                <h3 class="erp-card-title">Radar Cảnh Báo Bất Thường</h3>
+                                <p class="erp-card-sub">Phát hiện sớm rủi ro vận hành trên toàn hệ thống</p>
+                            </div>
+                            <button class="erp-link-btn" t-att-disabled="this.state.refreshingAi" t-on-click="() => this.refreshAiBriefing()">
+                                <span t-if="this.state.refreshingAi">Đang quét...</span>
+                                <span t-else="">Quét lại ngay</span>
+                            </button>
+                        </div>
+                        <div t-if="this.state.data.anomalies &amp;&amp; this.state.data.anomalies.length" class="erp-list-stack">
+                            <t t-foreach="this.state.data.anomalies" t-as="an" t-key="an_index">
+                                <div class="erp-task-item" t-on-click="() => this.openList(an.model, an.label)">
+                                    <div class="erp-task-top">
+                                        <span class="erp-task-name"><t t-esc="an.title"/></span>
+                                        <span t-attf-class="erp-pill {{ an.severity === 'danger' ? 'erp-pill-danger' : (an.severity === 'warn' ? 'erp-pill-warn' : 'erp-pill-info') }}">
+                                            <t t-esc="an.severity === 'danger' ? 'Khẩn' : (an.severity === 'warn' ? 'Cảnh báo' : 'Lưu ý')"/>
+                                        </span>
+                                    </div>
+                                    <div style="font-size:12px;color:#64748b;"><t t-esc="an.detail"/></div>
+                                </div>
+                            </t>
+                        </div>
+                        <div t-else="" class="erp-stock-ok">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <span>Không phát hiện cảnh báo bất thường nào trên toàn hệ thống.</span>
                         </div>
                     </div>
                 </section>

@@ -55,99 +55,51 @@ function getDemoProducts() {
     return [
         {
             id: 1,
-            name: 'Hệ Thống Quản Lý Bán Hàng POS',
-            description: 'Giải pháp quản lý bán hàng toàn diện với tính năng thanh toán, quản lý kho, báo cáo doanh thu. Hỗ trợ đa chi nhánh và đồng bộ dữ liệu thời gian thực.',
-            price: 15000000,
-            category_id: { name: 'Website' },
-            stock_quantity: 10
+            name: 'DaiNam Enterprise ERP Suite 2026',
+            description: 'Hệ thống ERP tổng thể hợp nhất Bán hàng, Kho vận, Công nợ, Nhân sự, Văn bản QLVB và Trợ lý AI DLP.',
+            price: 45000000,
+            category_id: { name: 'ERP' },
+            stock_quantity: 12
         },
         {
             id: 2,
-            name: 'Website Thương Mại Điện Tử',
-            description: 'Website bán hàng trực tuyến với giỏ hàng, thanh toán online, quản lý đơn hàng. Tích hợp các cổng thanh toán phổ biến.',
-            price: 25000000,
-            category_id: { name: 'E-Commerce' },
-            stock_quantity: 5
+            name: 'ERP Quản Trị Kho Vận & Chuỗi Cung Ứng (WMS)',
+            description: 'Quản lý xuất nhập tồn theo lô/mã vạch, cảnh báo định mức tồn kho và dự báo hết hàng AI 90 ngày.',
+            price: 22000000,
+            category_id: { name: 'ERP' },
+            stock_quantity: 2
         },
         {
             id: 3,
-            name: 'Ứng Dụng Mobile iOS/Android',
-            description: 'Ứng dụng di động đa nền tảng iOS/Android với UI/UX hiện đại. Sử dụng React Native hoặc Flutter.',
-            price: 35000000,
-            category_id: { name: 'Mobile App' },
-            stock_quantity: 3
-        },
-        {
-            id: 4,
-            name: 'Hệ Thống ERP Doanh Nghiệp',
-            description: 'Giải pháp quản lý tổng thể doanh nghiệp: nhân sự, kế toán, kho, sản xuất. Tùy chỉnh theo quy mô doanh nghiệp.',
-            price: 50000000,
+            name: 'Phần Mềm Kế Toán & Hóa Đơn Điện Tử (TT200)',
+            description: 'Kế toán doanh nghiệp chuẩn Thông tư 200/133, đối chiếu công nợ tự động và kết nối hóa đơn điện tử.',
+            price: 28000000,
             category_id: { name: 'ERP' },
-            stock_quantity: 2
-        },
-        {
-            id: 5,
-            name: 'CRM Quản Lý Khách Hàng',
-            description: 'Phần mềm quản lý quan hệ khách hàng, tự động hóa bán hàng và marketing. Tích hợp email, SMS marketing.',
-            price: 20000000,
-            category_id: { name: 'CRM' },
             stock_quantity: 8
         },
         {
-            id: 6,
-            name: 'Hệ Thống Đặt Lịch Hẹn Online',
-            description: 'Giải pháp đặt lịch online cho spa, salon, phòng khám, dịch vụ. Tự động nhắc nhở và quản lý lịch.',
-            price: 12000000,
-            category_id: { name: 'Website' },
-            stock_quantity: 15
-        },
-        {
-            id: 7,
-            name: 'Website Giới Thiệu Doanh Nghiệp',
-            description: 'Website corporate chuyên nghiệp với thiết kế hiện đại, responsive, SEO friendly.',
-            price: 8000000,
-            category_id: { name: 'Website' },
-            stock_quantity: 20
-        },
-        {
-            id: 8,
-            name: 'Hệ Thống Quản Lý Nhà Hàng',
-            description: 'Phần mềm quản lý nhà hàng, quán cafe với order, bếp, thu ngân, báo cáo. Hỗ trợ QR menu.',
+            id: 4,
+            name: 'DaiNam CRM 360° & Dự Báo Rời Bỏ AI',
+            description: 'Quản lý phễu khách hàng B2B, chấm điểm Lead tự động, dự báo rủi ro rời bỏ (Churn Risk) và bán chéo AI.',
             price: 18000000,
-            category_id: { name: 'ERP' },
-            stock_quantity: 7
+            category_id: { name: 'CRM' },
+            stock_quantity: 10
         },
         {
-            id: 9,
-            name: 'App Giao Hàng & Logistics',
-            description: 'Ứng dụng quản lý giao hàng với tracking realtime, tối ưu lộ trình, báo cáo hiệu suất.',
-            price: 40000000,
-            category_id: { name: 'Mobile App' },
-            stock_quantity: 4
+            id: 5,
+            name: 'Unified Marketing Hub & Facebook Ads Automation',
+            description: 'Quản lý Facebook Ads 3 tầng, Auto-Post Fanpage, 6 kênh chăm sóc tự động và đo lường ROAS/MER thời gian thực.',
+            price: 26000000,
+            category_id: { name: 'Marketing & AI' },
+            stock_quantity: 9
         },
         {
-            id: 10,
-            name: 'Platform Học Trực Tuyến LMS',
-            description: 'Hệ thống quản lý học tập với video, bài kiểm tra, chứng chỉ, thanh toán khóa học.',
-            price: 45000000,
-            category_id: { name: 'E-Commerce' },
-            stock_quantity: 3
-        },
-        {
-            id: 11,
-            name: 'Hệ Thống Quản Lý Kho WMS',
-            description: 'Phần mềm quản lý kho hàng với barcode, RFID, xuất nhập kho, kiểm kê tự động.',
-            price: 30000000,
-            category_id: { name: 'ERP' },
-            stock_quantity: 5
-        },
-        {
-            id: 12,
-            name: 'App Đặt Xe & Di Chuyển',
-            description: 'Ứng dụng đặt xe như Grab với matching driver, thanh toán, đánh giá, theo dõi trip.',
-            price: 55000000,
-            category_id: { name: 'Mobile App' },
-            stock_quantity: 2
+            id: 6,
+            name: 'Trợ Lý AI Doanh Nghiệp, Vision OCR & Bảo Mật DLP',
+            description: 'Chatbot AI nội bộ tra cứu ERP, quét giấy tờ OCR, chặn Prompt Injection và che dữ liệu nhạy cảm tự động.',
+            price: 32000000,
+            category_id: { name: 'Marketing & AI' },
+            stock_quantity: 6
         }
     ];
 }
@@ -210,9 +162,11 @@ function filterProducts(category, buttonElement) {
     if (category === 'all') {
         filteredProducts = allProducts;
     } else {
-        filteredProducts = allProducts.filter(p =>
-            p.category_id?.name?.toLowerCase().includes(category.toLowerCase())
-        );
+        const key = category.toLowerCase();
+        filteredProducts = allProducts.filter(p => {
+            const name = (p.category_id?.name || '').toLowerCase();
+            return name === key || name.includes(key);
+        });
     }
 
     renderProductsGrid(filteredProducts);

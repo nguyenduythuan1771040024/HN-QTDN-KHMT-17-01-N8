@@ -47,6 +47,14 @@ class NhanVien(models.Model):
         ('dang_lam', 'Đang làm việc'),
         ('nghi_viec', 'Đã nghỉ việc'),
     ], string='Trạng thái làm việc', default='dang_lam')
+    don_vi_hien_tai_id = fields.Many2one(
+        'don_vi', string='Phòng ban hiện tại',
+        compute='_compute_cong_tac_hien_tai', store=True, index=True,
+    )
+    chuc_vu_hien_tai_id = fields.Many2one(
+        'chuc_vu', string='Chức vụ hiện tại',
+        compute='_compute_cong_tac_hien_tai', store=True, index=True,
+    )
 
     _ma_dinh_danh_unique = models.Constraint(
         'UNIQUE(ma_dinh_danh)', 'Mã định danh phải là duy nhất'
@@ -71,6 +79,15 @@ class NhanVien(models.Model):
     def _compute_ho_va_ten(self):
         for record in self:
             record.ho_va_ten = ' '.join(filter(None, (record.ho_ten_dem, record.ten)))
+
+    @api.depends("lich_su_cong_tac_ids", "lich_su_cong_tac_ids.don_vi_id", "lich_su_cong_tac_ids.chuc_vu_id", "lich_su_cong_tac_ids.loai_chuc_vu")
+    def _compute_cong_tac_hien_tai(self):
+        for record in self:
+            recs = record.lich_su_cong_tac_ids
+            main = recs.filtered(lambda r: r.loai_chuc_vu == 'Chính')
+            chosen = (main[-1] if main else (recs[-1] if recs else False))
+            record.don_vi_hien_tai_id = chosen.don_vi_id if chosen else False
+            record.chuc_vu_hien_tai_id = chosen.chuc_vu_id if chosen else False
 
     @api.depends("ngay_sinh")
     def _compute_tuoi(self):

@@ -108,5 +108,17 @@
             <field name="active">True</field>
             <field name="priority">20</field>
         </record>
+
+        <!-- 10. Đánh giá Quy tắc Tự động Facebook Ads (Auto-Boost / Ad Fatigue / CPA / Hết kho) mỗi 15 phút -->
+        <record id="ir_cron_mkt_fb_automated_rules" model="ir.cron">
+            <field name="name">[Facebook Ads] Đánh giá Quy tắc Tự động &amp; Bảo vệ Ngân sách</field>
+            <field name="model_id" ref="unified_marketing_hub.model_mkt_fb_automated_rule"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_evaluate_fb_rules()</field>
+            <field name="interval_number">15</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">True</field>
+            <field name="priority">12</field>
+        </record>
     </data>
 </odoo>

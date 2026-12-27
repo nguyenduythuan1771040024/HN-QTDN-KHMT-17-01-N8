@@ -83,6 +83,22 @@
 
                 <!-- Main Content -->
                 <main class="account-main">
+                    <!-- 3-Tile Account Overview Strip -->
+                    <div class="acc-summary-strip">
+                        <div class="acc-sum-card" onclick="const t = document.querySelector(`[onclick*=&quot;switchTab('orders'&quot;]`); if (t) switchTab('orders', t);">
+                            <span class="acc-sum-lbl">Đơn hàng của bạn</span>
+                            <strong class="acc-sum-val" id="accSumOrders">—</strong>
+                        </div>
+                        <div class="acc-sum-card" onclick="const t = document.querySelector(`[onclick*=&quot;switchTab('privacy'&quot;]`); if (t) switchTab('privacy', t);">
+                            <span class="acc-sum-lbl">Kênh thông báo đang bật</span>
+                            <strong class="acc-sum-val" id="accSumChannels">—</strong>
+                        </div>
+                        <div class="acc-sum-card" onclick="const t = document.querySelector(`[onclick*=&quot;switchTab('privacy'&quot;]`); if (t) switchTab('privacy', t);">
+                            <span class="acc-sum-lbl">Khung giờ yên lặng</span>
+                            <strong class="acc-sum-val" id="accSumQuiet">22:00 – 07:00</strong>
+                        </div>
+                    </div>
+
                     <!-- Profile Tab -->
                     <div id="profileTab" class="account-tab active">
                         <div class="account-card">
@@ -318,10 +334,10 @@
                 <div class="footer-col">
                     <h4>Danh mục</h4>
                     <ul>
-                        <li><a href="products.html?category=Website">Website Doanh nghiệp</a></li>
-                        <li><a href="products.html?category=Mobile%20App">Ứng dụng Mobile</a></li>
                         <li><a href="products.html?category=ERP">Hệ thống ERP</a></li>
                         <li><a href="products.html?category=CRM">Quản trị CRM</a></li>
+                        <li><a href="products.html?category=Marketing%20%26%20AI">Marketing &amp; AI</a></li>
+                        <li><a href="products.html?category=HRM%20%26%20V%C4%83n%20b%E1%BA%A3n%20s%E1%BB%91">HRM &amp; Văn bản số</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">

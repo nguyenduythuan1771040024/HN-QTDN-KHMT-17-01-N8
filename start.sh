@@ -104,10 +104,23 @@ if [[ $installed != 11 ]]; then
         --without-demo --stop-after-init
     printf '%s\n' "$addons_hash" > "$addons_stamp"
 elif [[ ! -f $addons_stamp || $(cat "$addons_stamp") != "$addons_hash" ]]; then
+    # Tránh lỗi NOT NULL trên ir_ui_view.visibility khi module không phụ thuộc website nâng cấp trước website
+    psql -d "$database" -Atqc "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='ir_ui_view' AND column_name='visibility' AND column_default IS NULL) THEN EXECUTE 'ALTER TABLE ir_ui_view ALTER COLUMN visibility SET DEFAULT ''public'''; END IF; END \$\$;" >/dev/null 2>&1 || true
     venv/bin/python odoo-bin.py -c "$config" -d "$database" \
         -u "$upgrade_modules" \
         --without-demo --stop-after-init
     printf '%s\n' "$addons_hash" > "$addons_stamp"
 fi
+
+# Tự động bật Web Portal Khách hàng (:3000) & Facebook Giả lập (:3002) nếu chưa chạy
+if ! ss -tln 2>/dev/null | grep -q ':3000 '; then
+    nohup python3 customer-management-web/py_proxy.py >/tmp/dainam_portal_3000.log 2>&1 &
+    printf 'Đã khởi động Web Khách hàng: http://localhost:3000\n'
+fi
+if ! ss -tln 2>/dev/null | grep -q ':3002 '; then
+    nohup python3 facebook-simulator-web/fb_sim_server.py >/tmp/dainam_fb_sim_3002.log 2>&1 &
+    printf 'Đã khởi động Facebook Giả lập: http://localhost:3002\n'
+fi
+printf 'Đang khởi động Odoo 20 ERP: http://127.0.0.1:%s\n' "$port"
 
 exec venv/bin/python odoo-bin.py -c "$config"

@@ -92,10 +92,26 @@ class CustomerManagementAPI(http.Controller):
             if not name or not message:
                 return json_response({'success': False, 'error': 'Vui lòng nhập họ tên và nội dung liên hệ'}, 400)
 
+            svc_low = service.lower()
+            if 'erp' in svc_low or 'kế toán' in svc_low or 'kho' in svc_low:
+                mapped_type = 'erp'
+            elif 'crm' in svc_low or 'bán hàng' in svc_low:
+                mapped_type = 'crm'
+            elif 'marketing' in svc_low or 'ads' in svc_low or 'ai' in svc_low or 'ocr' in svc_low:
+                mapped_type = 'marketing_ai'
+            elif 'hrm' in svc_low or 'nhân sự' in svc_low or 'văn bản' in svc_low or 'qlvb' in svc_low or 'công việc' in svc_low:
+                mapped_type = 'hrm_office'
+            elif 'commerce' in svc_low or 'pos' in svc_low or 'thương mại' in svc_low:
+                mapped_type = 'ecommerce'
+            elif 'mobile' in svc_low or 'app' in svc_low or 'cloud' in svc_low or 'website' in svc_low:
+                mapped_type = 'mobile_cloud'
+            else:
+                mapped_type = 'software'
+
             contact_info = email or phone
             lead_vals = {
                 'name': name[:120],
-                'product_type': 'software',
+                'product_type': mapped_type,
                 'contact_info': contact_info[:120],
                 'source': 'advertising' if data.get('utm_campaign') else 'self_search',
                 'interest_level': 'medium',

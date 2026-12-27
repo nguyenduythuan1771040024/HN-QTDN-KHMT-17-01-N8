@@ -8,11 +8,14 @@ class PotentialCustomer(models.Model):
 
     name = fields.Char(string='Tên', required=True)
     product_type = fields.Selection([
-        ('electronics', 'Điện Tử'),
-        ('clothing', 'Quần Áo'),
-        ('food', 'Thực Phẩm'),
-        ('software', 'Phần Mềm / Chuyển Đổi Số'),
-    ], string='Loại Mặt Hàng', default='software')
+        ('erp', 'ERP & Kế toán Kho vận'),
+        ('crm', 'CRM & Bán hàng B2B'),
+        ('marketing_ai', 'Marketing & AI Doanh nghiệp'),
+        ('hrm_office', 'HRM, Công việc & Văn bản số'),
+        ('ecommerce', 'Thương mại điện tử B2B & POS'),
+        ('mobile_cloud', 'Ứng dụng Mobile & Cloud'),
+        ('software', 'Giải pháp Phần mềm Tùy chỉnh'),
+    ], string='Nhóm Giải Pháp Quan Tâm', default='erp')
     contact_info = fields.Char(string='Thông Tin Liên Hệ')
     source = fields.Selection([
         ('advertising', 'Quảng Cáo'),

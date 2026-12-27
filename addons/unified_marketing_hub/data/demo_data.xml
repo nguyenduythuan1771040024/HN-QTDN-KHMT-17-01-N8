@@ -189,10 +189,10 @@
             <field name="utm_source">sms_brandname</field>
             <field name="utm_medium">sms</field>
             <field name="state">pending_approval</field>
-            <field name="budget">500</field>
+            <field name="budget">35000000</field>
             <field name="attribution_model">last_touch</field>
             <field name="segment_ids" eval="[(6, 0, [ref('mkt_segment_all_customers')])]"/>
-            <field name="description">Chiến dịch minh họa cơ chế Budget Guardrail — tự động khóa chờ Quản lý phê duyệt 2 lớp trước khi xả tin nhắn.</field>
+            <field name="description">Chiến dịch minh họa cơ chế Budget Guardrail — tự động khóa chờ Quản lý phê duyệt 2 lớp trước khi phát hành.</field>
         </record>
     </data>
 </odoo>

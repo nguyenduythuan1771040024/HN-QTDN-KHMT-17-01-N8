@@ -81,7 +81,7 @@ class ChatbotKnowledgeBase(models.Model):
     _order = 'priority desc, create_date desc, id desc'
 
     name = fields.Char(string='Tiêu đề', required=True, tracking=True)
-    content = fields.Html(string='Nội dung', tracking=True, help='Nội dung sẽ được tự động điền khi import PDF')
+    content = fields.Html(string='Nội dung', help='Nội dung sẽ được tự động điền khi import PDF')
     content_plain = fields.Text(string='Nội dung (Plain Text)', compute='_compute_content_plain', store=True)
 
     category = fields.Selection([

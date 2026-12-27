@@ -81,19 +81,41 @@
                         <filter string="Loại văn bản" name="group_loai" context="{'group_by': 'loai_van_ban_id'}"/>
                         <filter string="Trạng thái" name="group_trang_thai" context="{'group_by': 'trang_thai'}"/>
                     </group>
+                    <searchpanel>
+                        <field name="trang_thai" string="Trạng thái" enable_counters="1"/>
+                        <field name="loai_van_ban_id" string="Loại văn bản" enable_counters="1"/>
+                    </searchpanel>
                 </search>
+            </field>
+        </record>
+
+        <record id="view_van_ban_den_graph" model="ir.ui.view">
+            <field name="name">van_ban_den.graph</field>
+            <field name="model">van_ban_den</field>
+            <field name="arch" type="xml">
+                <graph string="Thống kê Văn bản đến" type="bar">
+                    <field name="loai_van_ban_id" type="row"/>
+                    <field name="trang_thai" type="col"/>
+                </graph>
             </field>
         </record>
 
         <record id="action_van_ban_den" model="ir.actions.act_window">
             <field name="name">Văn bản đến</field>
             <field name="res_model">van_ban_den</field>
-            <field name="view_mode">list,form</field>
+            <field name="view_mode">list,form,graph</field>
             <field name="search_view_id" ref="van_ban_den_search"/>
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">Chưa có văn bản đến</p>
                 <p>Tạo bản ghi để lưu số hiệu, loại văn bản và người phụ trách xử lý.</p>
             </field>
+        </record>
+
+        <record id="action_van_ban_den_stats" model="ir.actions.act_window">
+            <field name="name">Thống kê Văn bản đến</field>
+            <field name="res_model">van_ban_den</field>
+            <field name="view_mode">graph,list</field>
+            <field name="search_view_id" ref="van_ban_den_search"/>
         </record>
     </data>
 </odoo>

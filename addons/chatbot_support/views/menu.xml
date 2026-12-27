@@ -6,33 +6,28 @@
               sequence="60"
               web_icon="chatbot_support,static/description/icon.png"/>
 
-    <!-- [F10] AI Dashboard Menu -->
-    <menuitem id="menu_ai_dashboard"
-              name="Báo cáo AI hàng ngày"
-              parent="menu_chatbot_root"
-              action="action_ai_summary"
-              sequence="5"/>
-
-    <!-- Knowledge Base Menu -->
-    <menuitem id="menu_knowledge_base"
-              name="Knowledge Base"
-              parent="menu_chatbot_root"
-              action="action_knowledge_base"
-              sequence="10"/>
-
-    <!-- Conversations Menu -->
     <menuitem id="menu_conversations"
-              name="Lịch sử Chat"
+              name="1. Hội thoại Khách hàng"
               parent="menu_chatbot_root"
               action="action_conversation"
+              sequence="10"/>
+
+    <menuitem id="menu_knowledge_base"
+              name="2. Kho Tri thức CSKH"
+              parent="menu_chatbot_root"
+              action="action_knowledge_base"
               sequence="20"/>
 
-    <!-- Configuration Menu -->
+    <menuitem id="menu_ai_dashboard"
+              name="3. Báo cáo Chất lượng AI hằng ngày"
+              parent="menu_chatbot_root"
+              action="action_ai_summary"
+              sequence="30"/>
+
     <menuitem id="menu_chatbot_config"
-              name="Cấu hình"
+              name="Cấu hình Chatbot"
               parent="menu_chatbot_root"
               action="action_chatbot_config"
-              sequence="100"
+              sequence="90"
               groups="base.group_system"/>
 </odoo>
-

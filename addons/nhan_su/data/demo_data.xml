@@ -26,6 +26,10 @@
             <field name="ma_don_vi">PTC</field>
             <field name="ten_don_vi">Phòng Tài chính - Kế toán</field>
         </record>
+        <record id="dv_pmkt" model="don_vi">
+            <field name="ma_don_vi">PMKT</field>
+            <field name="ten_don_vi">Phòng Marketing &amp; Tăng trưởng Số</field>
+        </record>
 
         <!-- 2. Danh mục Chức vụ -->
         <record id="cv_gd" model="chuc_vu">

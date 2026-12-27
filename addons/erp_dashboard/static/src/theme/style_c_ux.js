@@ -14,7 +14,7 @@ import { registry } from "@web/core/registry";
  *   6. Global ESC closer for ALL slide-over drawers (.mkt-drawer-backdrop, etc.)
  */
 
-const PREF_KEY = "dn_style_c_ux_prefs_v1";
+const PREF_KEY = "dn_style_c_ux_prefs_v2";
 const RECENT_KEY = "dn_style_c_recent_v1";
 const HOVER_GRACE_MS = 250;
 const HOVER_TOTAL_MS = 3000;
@@ -359,12 +359,12 @@ const QUICK_ROUTES = [
 function loadPrefs() {
     try {
         const raw = localStorage.getItem(PREF_KEY);
-        const base = { hover3s: true, countUp: true, copyToast: true, horizontalNav: true };
+        const base = { hover3s: false, countUp: true, copyToast: true, horizontalNav: true };
         const loaded = raw ? { ...base, ...JSON.parse(raw) } : base;
         loaded.hero3d = typeof window.dnGetHero3D === "function" ? window.dnGetHero3D() : true;
         return loaded;
     } catch { /* ignore */ }
-    return { hover3s: true, countUp: true, copyToast: true, horizontalNav: true, hero3d: true };
+    return { hover3s: false, countUp: true, copyToast: true, horizontalNav: true, hero3d: true };
 }
 
 function applyNavMode() {
@@ -390,20 +390,9 @@ function getRecentLabels() {
 }
 
 function injectNavbarControls(actionService) {
-    // 1. Add sleek "Tìm nhanh ⌘K" + Help `?` + Teal primary CTA to top navbar right side (zero bottom-left overlap!)
+    // 1. Add sleek "Tìm nhanh ⌘K" + Help `?` to top navbar right side (removed duplicate Marketing AI button)
     const systray = document.querySelector(".o_main_navbar .o_menu_systray");
     if (systray && !document.getElementById("dn-nav-cmd-btn")) {
-        const cta = document.createElement("button");
-        cta.id = "dn-nav-cta-btn";
-        cta.type = "button";
-        cta.className = "dn-nav-cta-btn";
-        cta.setAttribute("aria-label", "Mở Marketing Hub và AI Lập Chiến dịch");
-        cta.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg><span>Marketing AI</span>`;
-        cta.addEventListener("click", () => {
-            navigateToRoute(QUICK_ROUTES[0], actionService);
-        });
-        systray.prepend(cta);
-
         const helpBtn = document.createElement("button");
         helpBtn.id = "dn-nav-help-btn";
         helpBtn.type = "button";
@@ -639,21 +628,25 @@ function showChargeBar(entry, x, y) {
 }
 
 function onPointerOver(ev) {
-    if (!prefs.hover3s) return;
     if (ev.target && ev.target.closest?.(".dn-hover-tip")) return;
     const entry = findGlossaryEntry(ev.target);
     if (!entry) return;
     const trigger = ev.target;
-    if (activeHoverTarget === trigger) return;
-    closeTooltip();
-    activeHoverTarget = trigger;
     const { clientX, clientY } = ev;
 
-    // Instant reveal if user holds Shift
+    // Instant reveal if user holds Shift (works even when auto hover3s is OFF)
     if (ev.shiftKey) {
+        if (activeHoverTarget === trigger && tipEl) return;
+        closeTooltip();
+        activeHoverTarget = trigger;
         renderTooltipCard(entry, clientX, clientY);
         return;
     }
+
+    if (!prefs.hover3s) return;
+    if (activeHoverTarget === trigger) return;
+    closeTooltip();
+    activeHoverTarget = trigger;
 
     // Smart Warm-Tooltip Chaining (Linear/OpenDesigner UX):
     // First tooltip charges full 3.0s; once warmed, adjacent terms reveal in 260ms!

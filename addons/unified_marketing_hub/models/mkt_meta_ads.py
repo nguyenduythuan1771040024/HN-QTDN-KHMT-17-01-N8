@@ -201,3 +201,258 @@ class MktAdsInsightDaily(models.Model):
                 sync_segment_to_meta_audience(self.env, acc, seg_ex, audience_type='exclusion')
         _logger.info('[MKT Meta Ads Cron] Pulled %s daily insight rows.', total)
         return total
+
+
+FB_DELIVERY_STATES = [
+    ('draft', 'Nháp'),
+    ('in_review', 'Đang xét duyệt'),
+    ('learning', 'Đang máy học (Learning)'),
+    ('active', 'Đang phân phối'),
+    ('ad_fatigue', 'Mỏi quảng cáo (Frequency cao)'),
+    ('learning_limited', 'Hạn chế máy học'),
+    ('rejected_policy', 'Từ chối vi phạm chính sách'),
+    ('budget_exhausted', 'Đã cạn ngân sách'),
+    ('paused', 'Tạm dừng'),
+    ('completed', 'Hoàn tất'),
+]
+
+
+class MktFbAdSet(models.Model):
+    _name = 'mkt.fb.adset'
+    _description = 'Nhóm Quảng cáo Facebook Ads (Tầng 2 — Ad Set)'
+    _inherit = ['mail.thread']
+    _order = 'id desc'
+
+    name = fields.Char(string='Tên Nhóm Quảng cáo (Ad Set)', required=True, tracking=True)
+    code = fields.Char(string='Mã Ad Set', copy=False, default=lambda self: f'ADSET-{fields.Date.context_today(self).strftime("%y%m")}-01')
+    campaign_id = fields.Many2one('mkt.campaign', string='Chiến dịch (Tier 1)', required=True, ondelete='cascade', index=True)
+    ad_account_id = fields.Many2one('mkt.meta.ad.account', string='Tài khoản Meta Ads', ondelete='set null')
+    product_id = fields.Many2one('khach_hang.product', string='Giải pháp B2B quảng bá', ondelete='set null')
+    company_id = fields.Many2one('res.company', string='Công ty', default=lambda self: self.env.company, index=True)
+
+    # Ngân sách & Giá thầu
+    daily_budget = fields.Float(string='Ngân sách ngày (VNĐ)', default=1_500_000.0)
+    lifetime_budget = fields.Float(string='Ngân sách trọn đời (VNĐ)', default=15_000_000.0)
+    bid_cap_amount = fields.Float(string='Giá thầu CPC/CPA trần (VNĐ)', default=12_000.0)
+    max_cpa_threshold = fields.Float(string='Ngưỡng tự tắt CPA/CPL (VNĐ)', default=1_500_000.0)
+    start_date = fields.Datetime(string='Ngày bắt đầu', default=fields.Datetime.now)
+    end_date = fields.Datetime(string='Ngày kết thúc')
+
+    # Targeting B2B
+    target_locations = fields.Char(string='Khu vực địa lý', default='Hà Nội, TP. Hồ Chí Minh, Đà Nẵng')
+    target_age_range = fields.Char(string='Độ tuổi mục tiêu', default='25-55')
+    target_job_titles = fields.Char(string='Chức danh B2B', default='CEO, CTO, Giám đốc CNTT, Trưởng phòng Kinh doanh, Kế toán trưởng')
+    custom_audience_segment_id = fields.Many2one('mkt.segment', string='Tệp Custom / Lookalike (SHA-256)')
+    exclusion_segment_id = fields.Many2one('mkt.segment', string='Tệp Loại trừ (Chống cháy tiền)')
+    placements = fields.Selection([
+        ('feed_all', 'Tất cả Vị trí (Feed + Messenger + Reels)'),
+        ('feed_only', 'Chỉ Facebook News Feed'),
+        ('feed_messenger', 'Facebook Feed & Messenger'),
+        ('omnichannel_reels', 'Facebook Reels & Video ngắn'),
+    ], string='Vị trí hiển thị', default='feed_all')
+
+    state = fields.Selection(FB_DELIVERY_STATES, string='Trạng thái phân phối', default='active', tracking=True, index=True)
+    policy_reject_reason = fields.Text(string='Lý do vi phạm chính sách')
+    ai_fix_suggestion = fields.Text(string='Gợi ý sửa bài (AI)')
+
+    publication_ids = fields.One2many('mkt.social.publication', 'adset_id', string='Bài đăng / Mẫu QC (Tier 3)')
+    ad_count = fields.Integer(string='Số mẫu QC', compute='_compute_adset_metrics', store=True)
+
+    # Rolled-up Metrics
+    spend = fields.Float(string='Đã chi (VNĐ)', compute='_compute_adset_metrics', store=True)
+    budget_utilization_pct = fields.Float(string='% Tiêu ngân sách', compute='_compute_adset_metrics', store=True)
+    impressions = fields.Integer(string='Hiển thị (Impressions)', compute='_compute_adset_metrics', store=True)
+    reach = fields.Integer(string='Tiếp cận (Reach)', compute='_compute_adset_metrics', store=True)
+    frequency = fields.Float(string='Tần suất lặp (Freq)', compute='_compute_adset_metrics', store=True)
+    cpm = fields.Float(string='CPM (VNĐ)', compute='_compute_adset_metrics', store=True)
+    all_clicks = fields.Integer(string='Tổng Click', compute='_compute_adset_metrics', store=True)
+    link_clicks = fields.Integer(string='Link Clicks', compute='_compute_adset_metrics', store=True)
+    ctr = fields.Float(string='CTR (%)', compute='_compute_adset_metrics', store=True)
+    cpc = fields.Float(string='CPC (VNĐ)', compute='_compute_adset_metrics', store=True)
+    reactions_count = fields.Integer(string='Cảm xúc', compute='_compute_adset_metrics', store=True)
+    comments_count = fields.Integer(string='Bình luận', compute='_compute_adset_metrics', store=True)
+    shares_count = fields.Integer(string='Chia sẻ', compute='_compute_adset_metrics', store=True)
+    leads_count = fields.Integer(string='Lead FB', compute='_compute_adset_metrics', store=True)
+    cpl = fields.Float(string='CPL (VNĐ/Lead)', compute='_compute_adset_metrics', store=True)
+    orders_count = fields.Integer(string='Đơn hàng chốt', compute='_compute_adset_metrics', store=True)
+    cpa = fields.Float(string='CPA (VNĐ/Đơn)', compute='_compute_adset_metrics', store=True)
+    attributed_revenue = fields.Float(string='Doanh thu quy kết (VNĐ)', compute='_compute_adset_metrics', store=True)
+    roas = fields.Float(string='ROAS (x)', compute='_compute_adset_metrics', store=True)
+
+    @api.depends(
+        'lifetime_budget', 'daily_budget',
+        'publication_ids.ad_spend', 'publication_ids.impressions', 'publication_ids.reach',
+        'publication_ids.all_clicks', 'publication_ids.clicks_count',
+        'publication_ids.likes', 'publication_ids.comments_count', 'publication_ids.shares_count',
+        'publication_ids.leads_count', 'publication_ids.orders_count', 'publication_ids.attributed_revenue',
+    )
+    def _compute_adset_metrics(self):
+        for rec in self:
+            pubs = rec.publication_ids
+            rec.ad_count = len(pubs)
+            sp = sum(pubs.mapped('ad_spend'))
+            imps = sum(pubs.mapped('impressions'))
+            rch = sum(pubs.mapped('reach'))
+            ac = sum(pubs.mapped('all_clicks'))
+            lc = sum(pubs.mapped('clicks_count'))
+            react = sum(pubs.mapped('likes'))
+            cmts = sum(pubs.mapped('comments_count'))
+            shrs = sum(pubs.mapped('shares_count'))
+            lds = sum(pubs.mapped('leads_count'))
+            ords = sum(pubs.mapped('orders_count'))
+            rev = sum(pubs.mapped('attributed_revenue'))
+
+            budget_ref = rec.lifetime_budget if rec.lifetime_budget > 0 else (rec.daily_budget * 7.0)
+            rec.spend = round(sp, 0)
+            rec.budget_utilization_pct = round(min(100.0, (sp / budget_ref) * 100.0), 1) if budget_ref > 0 else 0.0
+            rec.impressions = imps
+            rec.reach = rch
+            rec.frequency = round(imps / rch, 2) if rch > 0 else 0.0
+            rec.cpm = round((sp / imps) * 1000.0, 0) if imps > 0 else 0.0
+            rec.all_clicks = ac
+            rec.link_clicks = lc
+            rec.ctr = round((lc / imps) * 100.0, 2) if imps > 0 else 0.0
+            rec.cpc = round(sp / lc, 0) if lc > 0 else 0.0
+            rec.reactions_count = react
+            rec.comments_count = cmts
+            rec.shares_count = shrs
+            rec.leads_count = lds
+            rec.cpl = round(sp / lds, 0) if lds > 0 else 0.0
+            rec.orders_count = ords
+            rec.cpa = round(sp / ords, 0) if ords > 0 else 0.0
+            rec.attributed_revenue = round(rev, 0)
+            rec.roas = round(rev / sp, 2) if sp > 0 else 0.0
+
+    def action_activate_adset(self):
+        self.write({'state': 'active', 'policy_reject_reason': False})
+        for rec in self:
+            rec.publication_ids.filtered(lambda p: p.is_sponsored and p.state == 'published').write({'ad_delivery_state': 'active'})
+        return True
+
+    def action_pause_adset(self):
+        self.write({'state': 'paused'})
+        for rec in self:
+            rec.publication_ids.filtered(lambda p: p.is_sponsored).write({'ad_delivery_state': 'paused'})
+        return True
+
+
+class MktFbAutomatedRule(models.Model):
+    _name = 'mkt.fb.automated.rule'
+    _description = 'Quy tắc Tự động Facebook Ads (Auto-Boost & Bảo vệ Ngân sách)'
+    _order = 'id asc'
+
+    name = fields.Char(string='Tên quy tắc tự động', required=True)
+    active = fields.Boolean(string='Đang bật', default=True)
+    rule_type = fields.Selection([
+        ('pause_high_cpa', 'Tạm dừng Ads khi CPA/CPL vượt trần'),
+        ('alert_ad_fatigue', 'Cảnh báo / Tạm dừng khi Mỏi QC (Frequency cao)'),
+        ('pause_low_ctr', 'Tạm dừng Ads khi CTR quá thấp'),
+        ('auto_boost_organic', 'Auto-Boost bài tự nhiên tương tác tốt thành Ads'),
+        ('pause_out_of_stock', 'Tạm dừng Ads ngay khi Giải pháp hết tồn kho (= 0)'),
+    ], string='Loại quy tắc', required=True, default='pause_high_cpa')
+    min_spend = fields.Float(string='Chi tiêu tối thiểu để kích hoạt (VNĐ)', default=1_000_000.0)
+    threshold_value = fields.Float(string='Ngưỡng kích hoạt', default=1_500_000.0,
+                                   help='VD: CPA trần (VNĐ), Frequency (3.5), CTR (0.6%), Điểm tương tác Auto-Boost (15)')
+    action_mode = fields.Selection([
+        ('pause', 'Tự động Tạm dừng / Flag ngay'),
+        ('boost', 'Tự động Boost thành Quảng cáo'),
+        ('alert_only', 'Chỉ gắn cảnh báo & Ghi nhật ký'),
+    ], string='Hành động thực thi', default='pause')
+    auto_boost_daily_budget = fields.Float(string='Ngân sách ngày khi Auto-Boost (VNĐ)', default=1_200_000.0)
+    last_triggered_at = fields.Datetime(string='Kích hoạt gần nhất', readonly=True)
+    trigger_count = fields.Integer(string='Số lần đã kích hoạt', default=0, readonly=True)
+    execution_log = fields.Text(string='Nhật ký thực thi gần nhất', readonly=True)
+    company_id = fields.Many2one('res.company', string='Công ty', default=lambda self: self.env.company, index=True)
+
+    @api.model
+    def evaluate_all_rules(self, target_pub=None):
+        """Chạy toàn bộ quy tắc tự động bảo vệ ngân sách & Auto-Boost trên bài đăng / nhóm QC Facebook."""
+        rules = self.sudo().search([('active', '=', True)])
+        if not rules:
+            return {'triggered': 0, 'logs': []}
+
+        Pub = self.env['mkt.social.publication'].sudo()
+        pub_dom = [('channel_type', '=', 'facebook'), ('state', '=', 'published')]
+        if target_pub:
+            pub_dom.append(('id', '=', target_pub.id))
+        pubs = Pub.search(pub_dom)
+        now = fields.Datetime.now()
+        total_triggered = 0
+        all_logs = []
+
+        for rule in rules:
+            fired = []
+            for pub in pubs:
+                if rule.rule_type == 'pause_out_of_stock':
+                    if pub.is_sponsored and pub.ad_delivery_state in ('active', 'learning', 'ad_fatigue'):
+                        prod = pub.product_id or (pub.adset_id.product_id if pub.adset_id else False)
+                        if prod and prod.stock_quantity <= 0:
+                            pub.write({
+                                'ad_delivery_state': 'paused',
+                                'policy_reject_reason': f'[Rule] Tự động tạm dừng do giải pháp "{prod.name}" đã hết tồn kho (= 0).',
+                            })
+                            if pub.adset_id and pub.adset_id.state in ('active', 'learning', 'ad_fatigue'):
+                                pub.adset_id.write({'state': 'paused'})
+                            fired.append(f'Đã dừng bài #{pub.id} ({prod.name} hết kho)')
+
+                elif rule.rule_type == 'alert_ad_fatigue':
+                    if pub.is_sponsored and pub.ad_delivery_state in ('active', 'learning'):
+                        if pub.reach >= 100 and pub.frequency >= (rule.threshold_value or 3.5):
+                            pub.write({
+                                'ad_delivery_state': 'ad_fatigue',
+                                'ai_fix_suggestion': 'Tệp đối tượng đang lặp quảng cáo quá nhiều lần. Đề xuất: làm mới ảnh/thẻ 1200×630 hoặc mở rộng đối tượng Lookalike.',
+                            })
+                            if pub.adset_id and pub.adset_id.state in ('active', 'learning'):
+                                pub.adset_id.write({'state': 'ad_fatigue'})
+                            fired.append(f'Cảnh báo Ad Fatigue bài #{pub.id} (Freq={pub.frequency:.2f})')
+
+                elif rule.rule_type == 'pause_high_cpa':
+                    if pub.is_sponsored and pub.ad_delivery_state in ('active', 'learning', 'ad_fatigue'):
+                        cap = rule.threshold_value or (pub.adset_id.max_cpa_threshold if pub.adset_id else 1_500_000.0)
+                        if pub.ad_spend >= rule.min_spend:
+                            conv_cnt = pub.leads_count + pub.orders_count
+                            eff_cpa = pub.cpa if pub.orders_count > 0 else (pub.cpl if pub.leads_count > 0 else pub.ad_spend)
+                            if (conv_cnt == 0 and pub.ad_spend >= cap) or (conv_cnt > 0 and eff_cpa > cap):
+                                if rule.action_mode == 'pause':
+                                    pub.write({
+                                        'ad_delivery_state': 'paused',
+                                        'policy_reject_reason': f'[Rule Bảo vệ Ngân sách] Tự dừng vì CPA/CPL ({eff_cpa:,.0f} ₫) vượt trần ({cap:,.0f} ₫).',
+                                    })
+                                    if pub.adset_id and pub.adset_id.state in ('active', 'learning', 'ad_fatigue'):
+                                        pub.adset_id.write({'state': 'paused'})
+                                fired.append(f'Dừng bài #{pub.id} (Spend={pub.ad_spend:,.0f}₫, CPA/CPL={eff_cpa:,.0f}₫ > {cap:,.0f}₫)')
+
+                elif rule.rule_type == 'pause_low_ctr':
+                    if pub.is_sponsored and pub.ad_delivery_state in ('active', 'learning'):
+                        if pub.impressions >= 2000 and pub.ctr < (rule.threshold_value or 0.6):
+                            if rule.action_mode == 'pause':
+                                pub.write({
+                                    'ad_delivery_state': 'paused',
+                                    'policy_reject_reason': f'[Rule CTR thấp] Tự dừng vì CTR ({pub.ctr:.2f}%) < ngưỡng ({rule.threshold_value:.2f}%).',
+                                })
+                                if pub.adset_id:
+                                    pub.adset_id.write({'state': 'paused'})
+                            fired.append(f'Dừng bài #{pub.id} do CTR thấp ({pub.ctr:.2f}%)')
+
+                elif rule.rule_type == 'auto_boost_organic':
+                    if (not pub.is_sponsored) and pub.auto_boost_enabled:
+                        eng_score = (pub.likes or 0) + (pub.comments_count or 0) * 2 + (pub.shares_count or 0) * 3
+                        thresh = rule.threshold_value or pub.auto_boost_threshold or 15
+                        if eng_score >= thresh:
+                            pub.action_boost_post_to_ad(daily_budget=rule.auto_boost_daily_budget or 1_200_000.0)
+                            fired.append(f'Auto-Boost bài #{pub.id} (điểm tương tác {eng_score} >= {int(thresh)})')
+
+            if fired:
+                total_triggered += len(fired)
+                summary = ' | '.join(fired)
+                all_logs.extend(fired)
+                rule.write({
+                    'last_triggered_at': now,
+                    'trigger_count': (rule.trigger_count or 0) + len(fired),
+                    'execution_log': summary[:1000],
+                })
+        return {'triggered': total_triggered, 'logs': all_logs}
+
+    @api.model
+    def _cron_evaluate_fb_rules(self):
+        return self.evaluate_all_rules()

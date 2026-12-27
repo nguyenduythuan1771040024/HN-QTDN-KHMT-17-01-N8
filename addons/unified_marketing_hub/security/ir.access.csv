@@ -84,3 +84,11 @@ rule_mkt_meta_capi_multi_company,mkt.meta.capi.log.company,mkt.meta.capi.log,,cr
 access_mkt_ads_insight_mkt_user,mkt.ads.insight.daily.mkt_user,mkt.ads.insight.daily,unified_marketing_hub.group_marketing_user,r,
 access_mkt_ads_insight_manager,mkt.ads.insight.daily.manager,mkt.ads.insight.daily,unified_marketing_hub.group_marketing_manager,crud,
 rule_mkt_ads_insight_multi_company,mkt.ads.insight.daily.company,mkt.ads.insight.daily,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_fb_adset_user,mkt.fb.adset.user,mkt.fb.adset,base.group_user,r,
+access_mkt_fb_adset_mkt_user,mkt.fb.adset.mkt_user,mkt.fb.adset,unified_marketing_hub.group_marketing_user,cru,
+access_mkt_fb_adset_manager,mkt.fb.adset.manager,mkt.fb.adset,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_fb_adset_multi_company,mkt.fb.adset.company,mkt.fb.adset,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_mkt_fb_rule_user,mkt.fb.automated.rule.user,mkt.fb.automated.rule,base.group_user,r,
+access_mkt_fb_rule_mkt_user,mkt.fb.automated.rule.mkt_user,mkt.fb.automated.rule,unified_marketing_hub.group_marketing_user,cru,
+access_mkt_fb_rule_manager,mkt.fb.automated.rule.manager,mkt.fb.automated.rule,unified_marketing_hub.group_marketing_manager,crud,
+rule_mkt_fb_rule_multi_company,mkt.fb.automated.rule.company,mkt.fb.automated.rule,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

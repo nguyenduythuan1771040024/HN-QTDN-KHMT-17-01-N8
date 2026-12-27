@@ -299,10 +299,12 @@
         .mk_apps_sidebar {
             flex-direction: row !important;
             align-items: center !important;
-            justify-content: flex-start !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
             height: 44px !important;
             padding: 0 14px !important;
-            width: 100%;
+            width: max-content !important;
+            min-width: 100% !important;
         }
 
         .mk_apps_sidebar_menu {
@@ -492,6 +494,8 @@
     height: 30px;
     padding: 0 9px;
     margin: auto 4px auto auto;
+    flex-shrink: 0;
+    white-space: nowrap;
     border-radius: 7px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     background: rgba(255, 255, 255, 0.08);

@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="unified_marketing_hub.Studio">
         <div class="mkt-shell">
-            <header class="mkt-hero" style="padding:18px 24px;">
+            <header class="mkt-hero" style="padding:14px 24px 18px;">
                 <div class="mkt-hero-top">
                     <div>
                         <div class="mkt-pill-live">
@@ -114,9 +114,27 @@
                                 </span>
                             </p>
                         </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button class="mkt-btn-outline" t-on-click="() => this.runAiGenerate()">AI Soạn nháp</button>
-                            <button class="mkt-btn-outline" t-on-click="() => this.generateVariantB()">AI Tạo Biến thể B</button>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <button type="button" class="mkt-btn-outline" t-on-click="() => (this.state.showTestBar = !this.state.showTestBar)">
+                                <span t-if="this.state.showTestBar">Ẩn gửi thử ▴</span>
+                                <span t-else="">Gửi thử ▾</span>
+                            </button>
+                            <div class="mkt-pop-wrap">
+                                <button type="button" class="mkt-btn-outline" t-on-click="() => (this.state.aiMenuOpen = !this.state.aiMenuOpen)">
+                                    <span>Trợ lý AI ▾</span>
+                                </button>
+                                <div t-if="this.state.aiMenuOpen" class="mkt-pop-catcher" t-on-click="() => (this.state.aiMenuOpen = false)"/>
+                                <div t-if="this.state.aiMenuOpen" class="mkt-pop-menu">
+                                    <button type="button" class="mkt-pop-item" t-on-click="() => this.runAiMenu(() => this.runAiGenerate())">
+                                        <span>AI Soạn nháp nội dung</span>
+                                        <small>Tự viết bản nháp Email theo chiến dịch</small>
+                                    </button>
+                                    <button type="button" class="mkt-pop-item" t-on-click="() => this.runAiMenu(() => this.generateVariantB())">
+                                        <span>AI Tạo Biến thể B (A/B)</span>
+                                        <small>Soạn thêm phiên bản đối chiếu Z-Test</small>
+                                    </button>
+                                </div>
+                            </div>
                             <button class="mkt-btn-primary" t-on-click="() => this.saveContent()">Lưu nội dung</button>
                             <button t-if="this.state.selectedContent.state !== 'approved'" class="mkt-btn-teal" t-on-click="() => this.approveContent()">Phê duyệt phát hành</button>
                         </div>
@@ -126,7 +144,7 @@
                         <strong>Lưu ý kiểm định:</strong> <t t-esc="this.state.selectedContent.warnings"/>
                     </div>
 
-                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:9px 12px;background:#f4f9fd;border:1px solid #d5e4f2;border-radius:10px;flex-wrap:wrap;">
+                    <div t-if="this.state.showTestBar" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:9px 12px;background:#f4f9fd;border:1px solid #d5e4f2;border-radius:10px;flex-wrap:wrap;">
                         <span style="font-size:12.5px;font-weight:600;color:#214e78;">Gửi bản xem thử:</span>
                         <input class="mkt-input" style="flex:1;min-width:210px;padding:6px 10px;font-size:12.5px;"
                                placeholder="Nhập Email hoặc Telegram Chat ID nhận bản [BẢN XEM THỬ]..."

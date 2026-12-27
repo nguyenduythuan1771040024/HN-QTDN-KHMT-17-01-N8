@@ -181,14 +181,14 @@ function getProductIcon(category) {
 
 // Get Product Image based on category
 function getProductImage(category) {
-    const images = {
-        'Website': 'images/products/website.png',
-        'E-Commerce': 'images/products/ecommerce.png',
-        'Mobile App': 'images/products/mobile-app.png',
-        'ERP': 'images/products/erp.png',
-        'CRM': 'images/products/crm.png'
-    };
-    return images[category] || 'images/products/website.png';
+    const low = String(category || '').toLowerCase();
+    if (low.includes('erp')) return 'images/products/erp.png';
+    if (low.includes('crm')) return 'images/products/crm.png';
+    if (low.includes('marketing') || low.includes('ai')) return 'images/products/crm.png';
+    if (low.includes('hrm') || low.includes('văn bản')) return 'images/products/erp.png';
+    if (low.includes('commerce') || low.includes('pos')) return 'images/products/ecommerce.png';
+    if (low.includes('mobile') || low.includes('cloud')) return 'images/products/mobile-app.png';
+    return 'images/products/website.png';
 }
 
 // Add to Cart
@@ -231,10 +231,12 @@ function renderCategories(container, categories) {
 // Demo Categories
 function renderDemoCategories(container) {
     const demoCategories = [
-        { name: 'Website', description: 'Giải pháp web doanh nghiệp' },
-        { name: 'Mobile App', description: 'Ứng dụng iOS & Android' },
-        { name: 'E-Commerce', description: 'Thương mại điện tử' },
-        { name: 'ERP', description: 'Quản trị tổng thể ERP/CRM' }
+        { name: 'ERP', description: 'Hệ thống ERP, Kho vận & Kế toán' },
+        { name: 'CRM', description: 'Quản trị Khách hàng 360° & Bán hàng' },
+        { name: 'Marketing & AI', description: 'Facebook Ads, Hub 6 Kênh & Trợ lý AI' },
+        { name: 'HRM & Văn bản số', description: 'Nhân sự 1.000+ NV, KPI & Văn bản QLVB' },
+        { name: 'E-Commerce & POS', description: 'Cổng B2B & Chuỗi POS liên thông ERP' },
+        { name: 'Mobile & Cloud', description: 'Ứng dụng Điều hành & Hạ tầng Cloud' }
     ];
     renderCategories(container, demoCategories);
 }

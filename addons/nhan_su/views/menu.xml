@@ -4,51 +4,52 @@
         <menuitem
             id="menu_root"
             name="Quản lý Nhân sự"
-            sequence="30"
+            sequence="40"
             web_icon="nhan_su,static/description/icon.png"/>
-          
-        <menuitem name="Quản lý nhân viên" 
-            id="menu_nhan_vien" 
-            parent="menu_root" 
-            sequence="1"
-            action="action_nhan_vien"
-        />
 
-        <menuitem name="Danh mục chung" 
-            id="menu_danh_muc_chung" 
-            parent="menu_root" 
-            sequence="1"
-        />
+        <menuitem name="1. Hồ sơ Nhân viên"
+            id="menu_nhan_vien"
+            parent="menu_root"
+            sequence="10"
+            action="action_nhan_vien"/>
 
-        <menuitem name="Danh mục đơn vị" 
-            id="menu_don_vi" 
-            parent="menu_danh_muc_chung" 
-            sequence="1"
-            action="action_don_vi"
-        />
-        <menuitem name="Danh mục chức vụ" 
-            id="menu_chuc_vu" 
-            parent="menu_danh_muc_chung" 
-            sequence="2"
-            action="action_chuc_vu"
-        />
-        <menuitem name="Danh mục chứng chỉ, bằng cấp" 
-            id="menu_chung_chi_bang_cap" 
-            parent="menu_danh_muc_chung" 
-            sequence="3"
-            action="action_chung_chi_bang_cap"
-        />
-        <menuitem name="Lịch sử công tác" 
-            id="menu_lich_su_cong_tac" 
-            parent="menu_root" 
-            sequence="4"
-            action="action_lich_su_cong_tac"
-        />
-        <menuitem name="Danh sách chứng chỉ, bằng cấp" 
-            id="menu_danh_sach_chung_chi_bang_cap" 
-            parent="menu_root" 
-            sequence="4"
-            action="action_danh_sach_chung_chi_bang_cap"
-        />
+        <menuitem name="2. Quá trình Công tác"
+            id="menu_lich_su_cong_tac"
+            parent="menu_root"
+            sequence="20"
+            action="action_lich_su_cong_tac"/>
+
+        <menuitem name="3. Chứng chỉ &amp; Bằng cấp"
+            id="menu_danh_sach_chung_chi_bang_cap"
+            parent="menu_root"
+            sequence="30"
+            action="action_danh_sach_chung_chi_bang_cap"/>
+
+        <menuitem name="4. Thống kê Nhân sự"
+            id="menu_nhan_vien_stats"
+            parent="menu_root"
+            sequence="40"
+            action="action_nhan_vien_stats"/>
+
+        <menuitem name="Danh mục Tổ chức"
+            id="menu_danh_muc_chung"
+            parent="menu_root"
+            sequence="90"/>
+
+        <menuitem name="Đơn vị / Phòng ban"
+            id="menu_don_vi"
+            parent="menu_danh_muc_chung"
+            sequence="10"
+            action="action_don_vi"/>
+        <menuitem name="Chức vụ"
+            id="menu_chuc_vu"
+            parent="menu_danh_muc_chung"
+            sequence="20"
+            action="action_chuc_vu"/>
+        <menuitem name="Loại chứng chỉ, bằng cấp"
+            id="menu_chung_chi_bang_cap"
+            parent="menu_danh_muc_chung"
+            sequence="30"
+            action="action_chung_chi_bang_cap"/>
     </data>
 </odoo>

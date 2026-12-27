@@ -54,6 +54,8 @@
                 <list decoration-muted="trang_thai_lam_viec == 'nghi_viec'">
                     <field name="ho_va_ten"/>
                     <field name="ma_dinh_danh"/>
+                    <field name="don_vi_hien_tai_id" optional="show"/>
+                    <field name="chuc_vu_hien_tai_id" optional="show"/>
                     <field name="gioi_tinh" optional="show"/>
                     <field name="ngay_sinh" optional="show"/>
                     <field name="que_quan" optional="show"/>
@@ -75,6 +77,8 @@
                 <search>
                     <field name="ho_va_ten"/>
                     <field name="ma_dinh_danh"/>
+                    <field name="don_vi_hien_tai_id"/>
+                    <field name="chuc_vu_hien_tai_id"/>
                     <field name="que_quan"/>
                     <field name="so_dien_thoai"/>
                     <field name="email"/>
@@ -83,23 +87,59 @@
                     <filter string="Đang làm việc" name="dang_lam" domain="[('trang_thai_lam_viec', '=', 'dang_lam')]"/>
                     <filter string="Đã nghỉ việc" name="nghi_viec" domain="[('trang_thai_lam_viec', '=', 'nghi_viec')]"/>
                     <group>
+                        <filter string="Phòng ban" name="group_don_vi" context="{'group_by': 'don_vi_hien_tai_id'}"/>
+                        <filter string="Chức vụ" name="group_chuc_vu" context="{'group_by': 'chuc_vu_hien_tai_id'}"/>
                         <filter string="Quê quán" name="group_que_quan" context="{'group_by': 'que_quan'}"/>
                         <filter string="Giới tính" name="group_gioi_tinh" context="{'group_by': 'gioi_tinh'}"/>
                         <filter string="Trạng thái" name="group_trang_thai" context="{'group_by': 'trang_thai_lam_viec'}"/>
                     </group>
+                    <searchpanel>
+                        <field name="don_vi_hien_tai_id" string="Phòng ban" enable_counters="1"/>
+                        <field name="chuc_vu_hien_tai_id" string="Chức vụ" enable_counters="1"/>
+                        <field name="trang_thai_lam_viec" string="Trạng thái" enable_counters="1"/>
+                    </searchpanel>
                 </search>
             </field>
         </record>
 
+        <record id="view_nhan_vien_graph" model="ir.ui.view">
+            <field name="name">nhan_vien.graph</field>
+            <field name="model">nhan_vien</field>
+            <field name="arch" type="xml">
+                <graph string="Cơ cấu Nhân sự theo Phòng ban" type="bar">
+                    <field name="don_vi_hien_tai_id" type="row"/>
+                    <field name="chuc_vu_hien_tai_id" type="col"/>
+                </graph>
+            </field>
+        </record>
+
+        <record id="view_nhan_vien_pivot" model="ir.ui.view">
+            <field name="name">nhan_vien.pivot</field>
+            <field name="model">nhan_vien</field>
+            <field name="arch" type="xml">
+                <pivot string="Phân tích Nhân sự">
+                    <field name="don_vi_hien_tai_id" type="row"/>
+                    <field name="chuc_vu_hien_tai_id" type="col"/>
+                </pivot>
+            </field>
+        </record>
+
         <record id="action_nhan_vien" model="ir.actions.act_window">
-            <field name="name">Nhân viên</field>
+            <field name="name">Hồ sơ Nhân viên</field>
             <field name="res_model">nhan_vien</field>
-            <field name="view_mode">list,form</field>
+            <field name="view_mode">list,form,graph,pivot</field>
             <field name="search_view_id" ref="nhan_vien_search"/>
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">Chưa có hồ sơ nhân viên</p>
                 <p>Tạo hồ sơ để lưu thông tin cá nhân, số CCCD 12 số và theo dõi quá trình công tác.</p>
             </field>
+        </record>
+
+        <record id="action_nhan_vien_stats" model="ir.actions.act_window">
+            <field name="name">Thống kê Cơ cấu Nhân sự</field>
+            <field name="res_model">nhan_vien</field>
+            <field name="view_mode">graph,pivot,list</field>
+            <field name="search_view_id" ref="nhan_vien_search"/>
         </record>
     </data>
 </odoo>

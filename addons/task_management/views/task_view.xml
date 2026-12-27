@@ -18,6 +18,11 @@
                     <filter string="Khách hàng" name="group_by_partner" context="{'group_by': 'partner_id'}"/>
                     <filter string="Người thực hiện" name="group_by_nhan_vien" context="{'group_by': 'nhan_vien_id'}"/>
                 </group>
+                <searchpanel>
+                    <field name="state" string="Trạng thái" enable_counters="1"/>
+                    <field name="priority" string="Độ ưu tiên" enable_counters="1"/>
+                    <field name="delay_risk_label" string="Nguy cơ trễ (AI)" enable_counters="1"/>
+                </searchpanel>
             </search>
         </field>
     </record>

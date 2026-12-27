@@ -7,6 +7,7 @@
     'depends': ['base', 'web', 'nhan_su', 'quan_ly_van_ban', 'customer_management', 'task_management', 'ai_governance', 'ai_assistant'],
     'data': [
         'views/erp_dashboard_views.xml',
+        'views/menu_cleanup_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

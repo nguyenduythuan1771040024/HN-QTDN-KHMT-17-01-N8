@@ -28,6 +28,7 @@ async function initAccountPage() {
     setupProfileForm();
     setupPasswordForm();
     loadMarketingPreferences();
+    loadAccountOrderCount();
 
     // Check URL hash for tab
     const hash = window.location.hash.replace('#', '');
@@ -307,6 +308,33 @@ function getStatusText(state) {
 }
 
 // Unified Marketing Hub — Quản lý 5 Kênh Thông Báo, Giờ Yên Lặng & Quyền Riêng Tư (Luật 91/2025)
+function updateAccountSummaryTiles() {
+    const chEl = document.getElementById('accSumChannels');
+    const qEl = document.getElementById('accSumQuiet');
+    const ids = ['prefEmailConsent', 'prefSmsConsent', 'prefTelegramEnabled', 'prefWebPushEnabled', 'prefInAppEnabled'];
+    if (chEl) {
+        const dnc = document.getElementById('prefDnc');
+        const active = ids.filter((id) => Boolean(document.getElementById(id)?.checked)).length;
+        chEl.textContent = dnc && dnc.checked ? 'Đang bật DNC' : `${active} / 5 kênh`;
+    }
+    if (qEl) {
+        const qs = document.getElementById('prefQuietStart')?.value || '22:00';
+        const qe = document.getElementById('prefQuietEnd')?.value || '07:00';
+        qEl.textContent = `${qs} – ${qe}`;
+    }
+}
+
+async function loadAccountOrderCount() {
+    const el = document.getElementById('accSumOrders');
+    if (!el) return;
+    try {
+        const result = await Auth.getMyOrders();
+        if (result && result.success && Array.isArray(result.data)) {
+            el.textContent = `${result.data.length} đơn`;
+        }
+    } catch (e) {}
+}
+
 async function loadMarketingPreferences() {
     const em = document.getElementById('prefEmailConsent');
     const sm = document.getElementById('prefSmsConsent');
@@ -336,6 +364,7 @@ async function loadMarketingPreferences() {
             if (qs) qs.value = d.quiet_hours_start || '22:00';
             if (qe) qe.value = d.quiet_hours_end || '07:00';
             if (dnc) dnc.checked = Boolean(d.dnc);
+            updateAccountSummaryTiles();
             if (warnBox) {
                 const ws = res.warnings || d.warnings || [];
                 if (ws.length) {
@@ -396,6 +425,7 @@ async function saveMarketingPreferences() {
                 }
             }
             showToast('Đã đồng bộ tùy chọn 5 kênh & quyền riêng tư lên hệ thống ERP!', 'success');
+            updateAccountSummaryTiles();
         } else {
             showToast(res?.error || 'Không thể lưu tùy chọn', 'error');
         }
@@ -453,6 +483,7 @@ async function enableWebPushNotifications() {
         if (saveData && saveData.success) {
             const wp = document.getElementById('prefWebPushEnabled');
             if (wp) wp.checked = true;
+            updateAccountSummaryTiles();
             showToast('Đã đăng ký nhận thông báo Web Push cho thiết bị này!', 'success');
         } else {
             showToast(saveData?.error || 'Không thể lưu đăng ký Web Push.', 'error');

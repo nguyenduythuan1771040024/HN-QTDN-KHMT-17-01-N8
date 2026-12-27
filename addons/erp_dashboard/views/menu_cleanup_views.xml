@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Clean root app switcher ordering & hide unused English Odoo apps into Debug/Technical group -->
+    <data>
+        <record id="erp_dashboard.menu_erp_dashboard_root" model="ir.ui.menu">
+            <field name="sequence">1</field>
+        </record>
+        <record id="task_management.menu_task_root" model="ir.ui.menu">
+            <field name="sequence">30</field>
+        </record>
+        <record id="nhan_su.menu_root" model="ir.ui.menu">
+            <field name="sequence">40</field>
+        </record>
+        <record id="quan_ly_van_ban.menu_root" model="ir.ui.menu">
+            <field name="sequence">50</field>
+        </record>
+        <record id="ai_assistant.menu_ai_assistant_root" model="ir.ui.menu">
+            <field name="sequence">70</field>
+        </record>
+        <record id="ai_governance.menu_ai_governance_root" model="ir.ui.menu">
+            <field name="sequence">80</field>
+        </record>
+
+        <!-- Move unused base Odoo root menus to Technical/No-One mode (safe for upgrades) -->
+        <record id="base.menu_tests" model="ir.ui.menu">
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_no_one')])]"/>
+        </record>
+    </data>
+</odoo>

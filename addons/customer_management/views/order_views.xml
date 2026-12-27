@@ -1,4 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_order_search" model="ir.ui.view">
+        <field name="name">khach_hang.order.search</field>
+        <field name="model">khach_hang.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="customer_id"/>
+                <field name="salesperson_id"/>
+                <filter string="Chờ xác nhận" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Đã xác nhận" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Đang triển khai" name="shipping" domain="[('state', '=', 'shipping')]"/>
+                <filter string="Hoàn thành" name="done" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter string="Trạng thái" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Khách hàng" name="group_customer" context="{'group_by': 'customer_id'}"/>
+                    <filter string="Nhân viên phụ trách" name="group_sales" context="{'group_by': 'salesperson_id'}"/>
+                    <filter string="Tháng đặt hàng" name="group_month" context="{'group_by': 'date_order:month'}"/>
+                </group>
+                <searchpanel>
+                    <field name="state" string="Trạng thái" enable_counters="1"/>
+                    <field name="salesperson_id" string="Phụ trách" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
     <record id="view_order_tree" model="ir.ui.view">
         <field name="name">khach_hang.order.list</field>
         <field name="model">khach_hang.order</field>
@@ -9,9 +36,9 @@
                 <field name="salesperson_id"/>
                 <field name="date_order"/>
                 <field name="total_amount" sum="Tổng Doanh Thu"/>
-                <field name="stock_deducted"/>
-                <field name="invoice_id"/>
-                <field name="van_ban_di_id"/>
+                <field name="stock_deducted" optional="show"/>
+                <field name="invoice_id" optional="show"/>
+                <field name="van_ban_di_id" optional="hide"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'done'"
                        decoration-info="state == 'confirmed'"
@@ -73,11 +100,36 @@
         </field>
     </record>
 
+    <record id="view_order_graph" model="ir.ui.view">
+        <field name="name">khach_hang.order.graph</field>
+        <field name="model">khach_hang.order</field>
+        <field name="arch" type="xml">
+            <graph string="Doanh thu Đơn hàng theo Trạng thái &amp; Khách hàng" type="bar">
+                <field name="customer_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="total_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_order_pivot" model="ir.ui.view">
+        <field name="name">khach_hang.order.pivot</field>
+        <field name="model">khach_hang.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích Doanh thu Đơn hàng">
+                <field name="customer_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="total_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
     <record id="action_order_list" model="ir.actions.act_window">
         <field name="name">Đơn Hàng</field>
         <field name="res_model">khach_hang.order</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="search_view_id" ref="view_order_search"/>
     </record>
 
-    <menuitem id="menu_order_list" name="Đơn Hàng" parent="menu_customer_root" action="action_order_list" sequence="40"/>
+    <menuitem id="menu_order_list" name="Đơn hàng" parent="menu_customer_group_orders" action="action_order_list" sequence="10"/>
 </odoo>

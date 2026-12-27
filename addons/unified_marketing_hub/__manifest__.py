@@ -1,14 +1,14 @@
 {
-    'name': 'Unified Marketing Hub (Trung Tâm Marketing Hợp Nhất)',
-    'version': '20.0.1.0.0',
+    'name': 'Marketing & Facebook Ads Hub',
+    'version': '20.0.2.0.0',
     'author': 'HN-QTDN-KHMT-17-01-N8',
     'category': 'Marketing',
-    'summary': 'Phân hệ Marketing hợp nhất 5 trong 1: Email, SMS/Zalo ZNS, Dynamic Marketing Card, Social & Visual Workflow Automation — liên thông toàn bộ ERP',
+    'summary': 'Facebook Ads 3 tầng & Auto-Post (ưu tiên số 1) + 6 kênh chăm sóc tự động, Vòng lặp tối ưu AI & Cổng Facebook Giả lập :3002',
     'description': """
-Unified Marketing Hub — Phân hệ chủ lực của hệ thống DaiNam Tech ERP (Odoo 20.0 Community & OWL 3):
-- Hợp nhất 5 trụ cột Marketing: Email Marketing, SMS/Zalo ZNS, Dynamic Marketing Card (Pillow tiếng Việt + OpenGraph), Social Marketing & Omnichannel Inbox, Visual Workflow Automation.
-- Đảm bảo Single Source of Truth với Bán hàng & CRM, Công việc KPI, Nhân sự, Văn bản đi, Trợ lý AI & OCR, Kiểm soát AI DLP, Chatbot CSKH, Tổng quan ERP và Cổng Web Khách hàng.
-- Xử lý triệt để ngoại lệ kỹ thuật & pháp lý Việt Nam: Outbox SKIP LOCKED + DLQ, Idempotency UNIQUE, Flow Versioning, Bot Filter, State Priority, GSM-7/UCS-2, Luật 91/2025/QH15 & Nghị định 91/2020/NĐ-CP.
+Unified Marketing & Facebook Ads Hub — DaiNam Tech ERP (Odoo 20.0 Community & OWL 3):
+- Ưu tiên số 1: Facebook Ads Manager 3 tầng (Campaign -> Ad Set -> Sponsored Post), Tự động đăng bài hẹn giờ, AI soạn chuỗi bài, Auto-Boost & Quy tắc bảo vệ ngân sách, kết nối 2 chiều Cổng Facebook Giả lập (:3002).
+- 6+2 kênh chăm sóc khách hàng: Email SMTP, SMS Brandname, Zalo ZNS, Telegram Bot, Web Push VAPID, In-App Inbox, Discord/Slack Webhook, Dynamic Card 1200x630 & QR UTM.
+- Tuân thủ Luật 91/2025/QH15 & Nghị định 91/2020/NĐ-CP.
 """,
     'depends': [
         'base',
@@ -33,6 +33,7 @@ Unified Marketing Hub — Phân hệ chủ lực của hệ thống DaiNam Tech 
         'views/mkt_dispatch_compliance_views.xml',
         'views/mkt_social_views.xml',
         'views/mkt_growth_loop_views.xml',
+        'views/mkt_fb_ads_views.xml',
         'views/erp_inherit_views.xml',
         'views/mkt_menus.xml',
         'data/demo_data.xml',
@@ -42,6 +43,8 @@ Unified Marketing Hub — Phân hệ chủ lực của hệ thống DaiNam Tech 
             'unified_marketing_hub/static/src/styles/marketing_hub.scss',
             'unified_marketing_hub/static/src/command_center/command_center.xml',
             'unified_marketing_hub/static/src/command_center/command_center.js',
+            'unified_marketing_hub/static/src/fb_ads_manager/fb_ads_manager.xml',
+            'unified_marketing_hub/static/src/fb_ads_manager/fb_ads_manager.js',
             'unified_marketing_hub/static/src/workflow_builder/workflow_builder.xml',
             'unified_marketing_hub/static/src/workflow_builder/workflow_builder.js',
             'unified_marketing_hub/static/src/studio/studio.xml',

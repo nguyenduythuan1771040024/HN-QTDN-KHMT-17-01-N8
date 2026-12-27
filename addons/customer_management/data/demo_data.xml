@@ -1,147 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <!-- 1. Danh mục Sản phẩm -->
-        <record id="category_website" model="khach_hang.product.category">
-            <field name="name">Website</field>
-            <field name="description">Các hệ thống website doanh nghiệp, cổng thông tin và đặt lịch trực tuyến</field>
-        </record>
-        <record id="category_mobile_app" model="khach_hang.product.category">
-            <field name="name">Mobile App</field>
-            <field name="description">Ứng dụng di động đa nền tảng iOS và Android</field>
-        </record>
-        <record id="category_ecommerce" model="khach_hang.product.category">
-            <field name="name">E-Commerce</field>
-            <field name="description">Giải pháp thương mại điện tử đa kênh tích hợp thanh toán và vận chuyển</field>
-        </record>
+        <!-- 1. Danh mục Giải pháp Phần mềm B2B (Đồng bộ 100% Web :3000 & CRM) -->
         <record id="category_erp" model="khach_hang.product.category">
             <field name="name">ERP</field>
-            <field name="description">Hệ thống hoạch định nguồn lực doanh nghiệp: kho vận, kế toán, bán hàng, nhân sự</field>
+            <field name="description">Hệ thống hoạch định nguồn lực doanh nghiệp: ERP tổng thể, kho vận WMS và kế toán TT200</field>
         </record>
         <record id="category_crm" model="khach_hang.product.category">
             <field name="name">CRM</field>
-            <field name="description">Giải pháp quản trị quan hệ khách hàng và tự động hóa bán hàng</field>
+            <field name="description">Giải pháp quản trị khách hàng 360°, bán hàng B2B và dự báo rời bỏ AI</field>
+        </record>
+        <record id="category_marketing_ai" model="khach_hang.product.category">
+            <field name="name">Marketing &amp; AI</field>
+            <field name="description">Tự động hóa Facebook Ads, Marketing Hub 6 kênh, Chatbot CSKH và Trợ lý AI bảo mật DLP</field>
+        </record>
+        <record id="category_website" model="khach_hang.product.category">
+            <field name="name">HRM &amp; Văn bản số</field>
+            <field name="description">Quản trị nhân sự 1.000+ hồ sơ, điều phối công việc KPI và quản lý văn bản hợp đồng số QLVB</field>
+        </record>
+        <record id="category_ecommerce" model="khach_hang.product.category">
+            <field name="name">E-Commerce &amp; POS</field>
+            <field name="description">Cổng thương mại điện tử B2B, đặt hàng đại lý và hệ thống POS chuỗi liên thông kho ERP</field>
+        </record>
+        <record id="category_mobile_app" model="khach_hang.product.category">
+            <field name="name">Mobile &amp; Cloud</field>
+            <field name="description">Ứng dụng điều hành ERP di động, Field-Sales và hạ tầng Private Cloud bảo mật</field>
         </record>
 
-        <!-- 2. Sản phẩm (15 gói giải pháp, bao gồm một số SP dưới ngưỡng cảnh báo tồn kho) -->
+        <!-- 2. 15 Gói Giải pháp Phần mềm Doanh nghiệp B2B (Khớp 100% Trang chủ Hero 7 Tab & Web :3000) -->
         <record id="product_ecommerce_fashion" model="khach_hang.product">
-            <field name="name">Website Thương Mại Điện Tử - Thời Trang</field>
-            <field name="price">15000000</field>
-            <field name="description">Website bán hàng thời trang hoàn chỉnh với giỏ hàng, thanh toán VNPay/MoMo, đồng bộ vận chuyển GHN.</field>
+            <field name="name">Cổng Thương Mại Điện Tử B2B Omnichannel</field>
+            <field name="price">24000000</field>
+            <field name="description">Cổng bán hàng doanh nghiệp và đại lý B2B tích hợp bảng giá sỉ, thanh toán VNPay/MoMo và đồng bộ tồn kho ERP thời gian thực.</field>
             <field name="category_id" ref="category_ecommerce"/>
-            <field name="stock_quantity">5</field>
+            <field name="stock_quantity">6</field>
             <field name="stock_alert_threshold">2</field>
         </record>
         <record id="product_restaurant_website" model="khach_hang.product">
-            <field name="name">Website Nhà Hàng - Đặt Bàn Online</field>
-            <field name="price">8000000</field>
-            <field name="description">Website nhà hàng hỗ trợ đặt bàn theo chi nhánh, thực đơn điện tử và đánh giá thực khách.</field>
-            <field name="category_id" ref="category_website"/>
-            <field name="stock_quantity">8</field>
+            <field name="name">Cổng Khách Hàng &amp; Đại Lý B2B Self-Service</field>
+            <field name="price">16000000</field>
+            <field name="description">Cổng tra cứu đơn hàng, công nợ, hóa đơn điện tử và hộp thư thông báo đa kênh bảo mật JWT kết nối thẳng Odoo 20.</field>
+            <field name="category_id" ref="category_ecommerce"/>
+            <field name="stock_quantity">9</field>
             <field name="stock_alert_threshold">3</field>
         </record>
         <record id="product_real_estate_portal" model="khach_hang.product">
-            <field name="name">Portal Bất Động Sản</field>
-            <field name="price">20000000</field>
-            <field name="description">Cổng thông tin mua bán, cho thuê bất động sản kèm tìm kiếm nâng cao và bản đồ dự án.</field>
-            <field name="category_id" ref="category_website"/>
+            <field name="name">DaiNam Enterprise ERP Suite 2026</field>
+            <field name="price">45000000</field>
+            <field name="description">Gói ERP tổng thể hợp nhất Marketing &amp; Ads, CRM 360°, Kho vận, Công nợ, Nhân sự, Văn bản QLVB và Trợ lý AI DLP.</field>
+            <field name="category_id" ref="category_erp"/>
             <field name="stock_quantity">1</field>
             <field name="stock_alert_threshold">2</field>
         </record>
         <record id="product_food_delivery_app" model="khach_hang.product">
-            <field name="name">App Giao Đồ Ăn (iOS + Android)</field>
+            <field name="name">Ứng Dụng Mobile Điều Hành ERP (iOS &amp; Android)</field>
             <field name="price">35000000</field>
-            <field name="description">Hệ sinh thái ứng dụng đặt món dành cho khách hàng, đối tác nhà hàng và tài xế giao nhận.</field>
+            <field name="description">Ứng dụng di động dành cho Ban lãnh đạo phê duyệt đơn hàng, văn bản, xem KPI doanh thu và cảnh báo công nợ mọi lúc.</field>
             <field name="category_id" ref="category_mobile_app"/>
             <field name="stock_quantity">2</field>
             <field name="stock_alert_threshold">3</field>
         </record>
         <record id="product_fitness_app" model="khach_hang.product">
-            <field name="name">App Tập Luyện Thể Hình</field>
-            <field name="price">12000000</field>
-            <field name="description">Ứng dụng quản lý hội viên phòng gym, lộ trình tập luyện và điểm danh QR Code.</field>
+            <field name="name">Ứng Dụng Mobile Đội Ngũ Kinh Doanh Field-Sales</field>
+            <field name="price">19000000</field>
+            <field name="description">App di động cho đội sales check-in khách hàng, tạo báo giá nhanh, tra cứu tồn kho và đồng bộ trực tiếp về CRM.</field>
             <field name="category_id" ref="category_mobile_app"/>
-            <field name="stock_quantity">6</field>
+            <field name="stock_quantity">7</field>
             <field name="stock_alert_threshold">2</field>
         </record>
         <record id="product_learning_platform" model="khach_hang.product">
-            <field name="name">Nền Tảng Học Online (LMS)</field>
-            <field name="price">25000000</field>
-            <field name="description">Hệ thống đào tạo trực tuyến với bài giảng video, ngân hàng đề thi và chứng chỉ điện tử.</field>
-            <field name="category_id" ref="category_website"/>
-            <field name="stock_quantity">4</field>
+            <field name="name">Unified Marketing Hub &amp; Facebook Ads Automation</field>
+            <field name="price">26000000</field>
+            <field name="description">Quản lý Facebook Ads 3 tầng, Auto-Post Fanpage, 6 kênh chăm sóc (Email/SMS/ZNS/Telegram/Push/In-App), CAPI và tối ưu ROAS/MER.</field>
+            <field name="category_id" ref="category_marketing_ai"/>
+            <field name="stock_quantity">8</field>
             <field name="stock_alert_threshold">2</field>
         </record>
         <record id="product_crm_system" model="khach_hang.product">
-            <field name="name">Hệ Thống CRM Quản Lý Khách Hàng</field>
+            <field name="name">DaiNam CRM 360° &amp; Dự Báo Rời Bỏ AI</field>
             <field name="price">18000000</field>
-            <field name="description">Phần mềm CRM quản lý phễu bán hàng, chăm sóc khách hàng, phân tích rủi ro rời bỏ và báo cáo KPI.</field>
+            <field name="description">Quản lý phễu khách hàng tiềm năng B2B, chấm điểm Lead tự động, dự báo Churn Risk AI và gợi ý bán chéo Next-Best-Product.</field>
             <field name="category_id" ref="category_crm"/>
-            <field name="stock_quantity">7</field>
+            <field name="stock_quantity">10</field>
             <field name="stock_alert_threshold">3</field>
         </record>
         <record id="product_inventory_erp" model="khach_hang.product">
-            <field name="name">ERP Quản Lý Kho Hàng</field>
+            <field name="name">ERP Quản Trị Kho Vận &amp; Chuỗi Cung Ứng (WMS)</field>
             <field name="price">22000000</field>
-            <field name="description">Hệ thống ERP quản lý xuất nhập tồn theo lô/mã vạch, cảnh báo định mức tồn kho tự động.</field>
+            <field name="description">Quản lý xuất nhập tồn theo lô/mã vạch, định mức an toàn và AI dự báo số ngày hết hàng &amp; đề xuất nhập kho 90 ngày.</field>
             <field name="category_id" ref="category_erp"/>
             <field name="stock_quantity">2</field>
             <field name="stock_alert_threshold">3</field>
         </record>
         <record id="product_hotel_booking" model="khach_hang.product">
-            <field name="name">Website Đặt Phòng Khách Sạn</field>
-            <field name="price">16000000</field>
-            <field name="description">Hệ thống quản lý đặt phòng trực tuyến đồng bộ lịch phòng trống, giá theo mùa và thanh toán thẻ.</field>
-            <field name="category_id" ref="category_website"/>
-            <field name="stock_quantity">6</field>
+            <field name="name">Chatbot CSKH AI &amp; Tự Động Học Tri Thức (KB)</field>
+            <field name="price">15000000</field>
+            <field name="description">Trợ lý CSKH 24/7 trên cổng Web và Facebook Inbox, tự nhận diện khiếu nại và đề xuất bổ sung Kho Tri thức tự động.</field>
+            <field name="category_id" ref="category_marketing_ai"/>
+            <field name="stock_quantity">9</field>
             <field name="stock_alert_threshold">2</field>
         </record>
         <record id="product_social_network" model="khach_hang.product">
-            <field name="name">Mạng Xã Hội Doanh Nghiệp Nội Bộ</field>
-            <field name="price">30000000</field>
-            <field name="description">Cổng truyền thông nội bộ hỗ trợ bảng tin, nhóm phòng ban, trao đổi thời gian thực và sự kiện.</field>
-            <field name="category_id" ref="category_website"/>
-            <field name="stock_quantity">2</field>
+            <field name="name">Trợ Lý AI Doanh Nghiệp, Vision OCR &amp; Bảo Mật DLP</field>
+            <field name="price">32000000</field>
+            <field name="description">Trợ lý AI tra cứu ERP đa phân hệ, trích xuất PDF/OCR giấy tờ, chặn Prompt Injection, che PII/CCCD và Audit Log bất biến.</field>
+            <field name="category_id" ref="category_marketing_ai"/>
+            <field name="stock_quantity">5</field>
             <field name="stock_alert_threshold">2</field>
         </record>
         <record id="product_pos_system" model="khach_hang.product">
-            <field name="name">Hệ Thống POS Bán Hàng</field>
+            <field name="name">Giải Pháp POS Chuỗi Cửa Hàng Liên Thông Kho ERP</field>
             <field name="price">14000000</field>
-            <field name="description">Phần mềm bán hàng tại quầy hỗ trợ in hóa đơn nhiệt, quét mã vạch và đồng bộ tồn kho.</field>
-            <field name="category_id" ref="category_erp"/>
+            <field name="description">Phần mềm bán hàng đa chi nhánh hỗ trợ hóa đơn điện tử, mã vạch và đồng bộ trừ kho tức thời về hệ thống ERP trung tâm.</field>
+            <field name="category_id" ref="category_ecommerce"/>
             <field name="stock_quantity">10</field>
             <field name="stock_alert_threshold">4</field>
         </record>
         <record id="product_task_management" model="khach_hang.product">
-            <field name="name">App Quản Lý Công Việc (Task Manager)</field>
-            <field name="price">9000000</field>
-            <field name="description">Ứng dụng điều phối công việc Kanban, theo dõi tiến độ dự án và cảnh báo hạn chót tự động.</field>
-            <field name="category_id" ref="category_mobile_app"/>
-            <field name="stock_quantity">8</field>
+            <field name="name">Nền Tảng Điều Phối Dự Án &amp; Giao Việc KPI</field>
+            <field name="price">12000000</field>
+            <field name="description">Kanban kéo-thả, tự sinh đầu việc từ đơn hàng &amp; chiến dịch, AI gợi ý người phụ trách tối ưu và cảnh báo sớm trễ hạn.</field>
+            <field name="category_id" ref="category_website"/>
+            <field name="stock_quantity">11</field>
             <field name="stock_alert_threshold">3</field>
         </record>
         <record id="product_blog_cms" model="khach_hang.product">
-            <field name="name">CMS Quản Lý Cổng Tin Tức</field>
-            <field name="price">7000000</field>
-            <field name="description">Hệ thống quản trị nội dung tối ưu SEO, quy trình kiểm duyệt bài viết nhiều cấp.</field>
+            <field name="name">Hệ Thống Quản Trị Văn Bản &amp; Hợp Đồng Số (QLVB)</field>
+            <field name="price">14000000</field>
+            <field name="description">Số hóa văn bản đến/đi, AI trích xuất PDF tạo công việc 1 chạm và tự động lưu vết quyết định phê duyệt ngân sách Marketing.</field>
             <field name="category_id" ref="category_website"/>
             <field name="stock_quantity">12</field>
-            <field name="stock_alert_threshold">5</field>
+            <field name="stock_alert_threshold">4</field>
         </record>
         <record id="product_appointment_booking" model="khach_hang.product">
-            <field name="name">Hệ Thống Đặt Lịch Hẹn Spa &amp; Phòng Khám</field>
-            <field name="price">10000000</field>
-            <field name="description">Phần mềm quản lý lịch hẹn khách hàng, điều phối kỹ thuật viên và nhắc lịch tự động.</field>
+            <field name="name">Hệ Thống Quản Trị Nhân Sự HRM (1.000+ Hồ Sơ)</field>
+            <field name="price">20000000</field>
+            <field name="description">Chuẩn hóa hồ sơ nhân sự CCCD 12 số, lịch sử công tác, chứng chỉ, phân quyền RBAC và liên kết trực tiếp bảng đánh giá KPI.</field>
             <field name="category_id" ref="category_website"/>
             <field name="stock_quantity">9</field>
             <field name="stock_alert_threshold">3</field>
         </record>
         <record id="product_accounting_software" model="khach_hang.product">
-            <field name="name">Phần Mềm Kế Toán Doanh Nghiệp</field>
+            <field name="name">Phần Mềm Kế Toán &amp; Hóa Đơn Điện Tử (TT200)</field>
             <field name="price">28000000</field>
-            <field name="description">Phần mềm kế toán chuẩn Thông tư 200/133, báo cáo tài chính và kết nối hóa đơn điện tử.</field>
+            <field name="description">Kế toán doanh nghiệp chuẩn Thông tư 200/133, quản lý công nợ phải thu, báo cáo tài chính và tích hợp hóa đơn điện tử VAT.</field>
             <field name="category_id" ref="category_erp"/>
-            <field name="stock_quantity">3</field>
+            <field name="stock_quantity">6</field>
             <field name="stock_alert_threshold">2</field>
         </record>
 
@@ -521,7 +525,7 @@
             <field name="customer_id" ref="customer_ecommerce_fashion"/>
             <field name="question">Website thời trang chạy rất mượt, tốc độ tải trang nhanh và đội kỹ thuật hỗ trợ nhiệt tình.</field>
             <field name="supporter" ref="nhan_su.user_nv0002"/>
-            <field name="answer">Cảm ơn quý công ty FashionHub đã tin tưởng đồng hành cùng DaiNam Digital Solutions!</field>
+            <field name="answer">Cảm ơn quý công ty FashionHub đã tin tưởng đồng hành cùng DaiNam Tech!</field>
             <field name="sentiment">positive</field>
             <field name="sentiment_score">0.92</field>
             <field name="sentiment_reason">Khách hàng đánh giá cao tốc độ hệ thống và thái độ hỗ trợ.</field>
@@ -584,66 +588,66 @@
             <field name="sentiment_reason">Nhu cầu hỏi thêm thông tin mở rộng tính năng.</field>
         </record>
 
-        <!-- 7. 6 Khách hàng tiềm năng chân thực -->
+        <!-- 7. 6 Khách hàng tiềm năng B2B chân thực (100% đúng nhóm giải pháp phần mềm DaiNam Tech) -->
         <record id="lead_01" model="khach_hang.potential_customer">
             <field name="name">Công ty Cổ phần Logistics Hải Âu</field>
-            <field name="product_type">software</field>
+            <field name="product_type">erp</field>
             <field name="contact_info">minh.tran@haiaulogistics.vn</field>
             <field name="source">referral</field>
             <field name="interest_level">high</field>
             <field name="contact_date" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d')"/>
             <field name="potential_value">65000000</field>
-            <field name="notes">Quan tâm giải pháp ERP quản lý kho bãi và điều phối đội xe vận tải Bắc - Nam.</field>
+            <field name="notes">Quan tâm gói ERP Quản trị Kho vận (WMS) và Kế toán công nợ cho 3 tổng kho Bắc - Nam.</field>
         </record>
         <record id="lead_02" model="khach_hang.potential_customer">
             <field name="name">Hệ thống Nha khoa Quốc tế Việt Đức</field>
-            <field name="product_type">software</field>
+            <field name="product_type">crm</field>
             <field name="contact_info">0912485930</field>
             <field name="source">advertising</field>
             <field name="interest_level">high</field>
             <field name="contact_date" eval="(DateTime.now() - timedelta(days=4)).strftime('%Y-%m-%d')"/>
             <field name="potential_value">38000000</field>
-            <field name="notes">Cần hệ thống đặt lịch khám, quản lý hồ sơ bệnh án điện tử và CRM nhắc lịch tái khám.</field>
+            <field name="notes">Cần triển khai DaiNam CRM 360° quản lý lịch hẹn và tự động nhắc tái khám qua Zalo ZNS.</field>
         </record>
         <record id="lead_03" model="khach_hang.potential_customer">
             <field name="name">Công ty TNHH Nội thất Hòa Phát Home</field>
-            <field name="product_type">software</field>
+            <field name="product_type">ecommerce</field>
             <field name="contact_info">kinhdoanh@hoaphathome.vn</field>
             <field name="source">self_search</field>
             <field name="interest_level">medium</field>
             <field name="contact_date" eval="(DateTime.now() - timedelta(days=6)).strftime('%Y-%m-%d')"/>
             <field name="potential_value">42000000</field>
-            <field name="notes">Tìm hiểu website thương mại điện tử có tính năng xem sản phẩm 3D và đặt hàng theo kích thước.</field>
+            <field name="notes">Tìm hiểu Cổng Thương mại điện tử B2B Omnichannel đồng bộ bảng giá đại lý và tồn kho ERP.</field>
         </record>
         <record id="lead_04" model="khach_hang.potential_customer">
             <field name="name">Công ty Cổ phần Nông sản Sạch Tây Nguyên</field>
-            <field name="product_type">food</field>
+            <field name="product_type">hrm_office</field>
             <field name="contact_info">0984619205</field>
             <field name="source">referral</field>
             <field name="interest_level">medium</field>
             <field name="contact_date" eval="(DateTime.now() - timedelta(days=9)).strftime('%Y-%m-%d')"/>
             <field name="potential_value">28000000</field>
-            <field name="notes">Nhu cầu quản lý truy xuất nguồn gốc nông sản và phân phối đại lý toàn quốc.</field>
+            <field name="notes">Nhu cầu triển khai Quản trị Nhân sự HRM và số hóa Văn bản hợp đồng đại lý QLVB toàn quốc.</field>
         </record>
         <record id="lead_05" model="khach_hang.potential_customer">
             <field name="name">Chuỗi Cửa hàng Thời trang Nam Aristino Studio</field>
-            <field name="product_type">clothing</field>
+            <field name="product_type">ecommerce</field>
             <field name="contact_info">vanhanh@aristinostudio.vn</field>
             <field name="source">advertising</field>
             <field name="interest_level">high</field>
             <field name="contact_date" eval="(DateTime.now() - timedelta(days=1)).strftime('%Y-%m-%d')"/>
             <field name="potential_value">52000000</field>
-            <field name="notes">Đề xuất tích hợp POS 12 showroom với kho trung tâm và chương trình tích điểm thành viên.</field>
+            <field name="notes">Đề xuất triển khai Giải pháp POS chuỗi 12 showroom liên thông Kho ERP trung tâm.</field>
         </record>
         <record id="lead_06" model="khach_hang.potential_customer">
             <field name="name">Công ty TNHH Thiết bị Điện tử Ánh Dương</field>
-            <field name="product_type">electronics</field>
+            <field name="product_type">marketing_ai</field>
             <field name="contact_info">0903751846</field>
             <field name="source">self_search</field>
             <field name="interest_level">low</field>
             <field name="contact_date" eval="(DateTime.now() - timedelta(days=14)).strftime('%Y-%m-%d')"/>
-            <field name="potential_value">18000000</field>
-            <field name="notes">Tham khảo phần mềm quản lý bảo hành điện tử bằng mã QR.</field>
+            <field name="potential_value">32000000</field>
+            <field name="notes">Tham khảo gói Unified Marketing Hub chạy Facebook Ads tự động kết hợp Chatbot CSKH AI 24/7.</field>
         </record>
 
         <!-- 8. 8 Hoạt động chăm sóc khách hàng -->

@@ -18,6 +18,9 @@ export class MktCommandCenter extends Component {
             notice: "",
             attributionModel: "last_touch",
             dateRange: "all",
+            activeViewTab: "overview", // overview | growth | ops
+            toolsMenuOpen: false,
+            syncMenuOpen: false,
             // Trace Waterfall Drawer
             traceDrawerOpen: false,
             traceLoading: false,
@@ -97,6 +100,18 @@ export class MktCommandCenter extends Component {
     async changeDateRange(rangeKey) {
         this.state.dateRange = rangeKey;
         await this.loadData();
+    }
+
+    setViewTab(tab) {
+        this.state.activeViewTab = tab;
+        this.state.toolsMenuOpen = false;
+        this.state.syncMenuOpen = false;
+    }
+
+    runToolAction(fn) {
+        this.state.toolsMenuOpen = false;
+        this.state.syncMenuOpen = false;
+        if (typeof fn === "function") fn();
     }
 
     async resetCircuit(accountId) {

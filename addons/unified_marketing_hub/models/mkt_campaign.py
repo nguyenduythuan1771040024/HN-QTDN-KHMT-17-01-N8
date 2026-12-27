@@ -179,6 +179,20 @@ class MktCampaign(models.Model):
     )
     ai_generated = fields.Boolean(string='Khởi tạo bởi AI Copilot', default=False, readonly=True)
     ai_brief_summary = fields.Text(string='Tóm tắt đề xuất AI & Lý do phân bổ', readonly=True)
+    is_fb_ads = fields.Boolean(string='Chiến dịch Facebook Ads chủ lực', default=False, index=True)
+    fb_objective = fields.Selection([
+        ('lead_generation', 'Thu thập Khách tiềm năng (Lead Ads)'),
+        ('conversions', 'Chuyển đổi Đơn hàng Website'),
+        ('traffic', 'Kéo truy cập Website (:3000)'),
+        ('engagement', 'Tương tác Bài viết Fanpage'),
+        ('messages', 'Tin nhắn Tư vấn B2B'),
+    ], string='Mục tiêu Facebook Ads', default='lead_generation')
+    fb_bid_strategy = fields.Selection([
+        ('lowest_cost', 'Chi phí thấp nhất (Tự động)'),
+        ('cost_cap', 'Giới hạn CPA/CPL trần'),
+        ('roas_goal', 'Mục tiêu ROAS tối thiểu'),
+    ], string='Chiến lược giá thầu', default='lowest_cost')
+    fb_adset_ids = fields.One2many('mkt.fb.adset', 'campaign_id', string='Nhóm Quảng cáo Facebook (Ad Sets)')
     media_spend = fields.Float(string='Chi phí truyền thông / Ads / Sự kiện (VNĐ)', default=0.0, tracking=True)
     estimated_cost = fields.Float(string='Chi phí ước tính tối đa (VNĐ)', compute='_compute_budget_and_audience', store=True)
     actual_cost = fields.Float(string='Chi phí thực tế đã chi (VNĐ)', compute='_compute_kpis')
