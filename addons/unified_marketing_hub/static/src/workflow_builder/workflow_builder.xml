@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="unified_marketing_hub.WorkflowBuilder">
         <div class="mkt-shell">
-            <header class="mkt-hero" style="padding:14px 24px 18px;">
+            <header class="mkt-hero mkt-hero-compact">
                 <div class="mkt-hero-top">
                     <div>
                         <div class="mkt-pill-live">
@@ -40,7 +40,7 @@
                 <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => (this.state.notice = '')">Đóng</button>
             </div>
 
-            <div t-if="!this.state.detail" class="mkt-card" style="text-align:center;padding:42px;color:#5c7084;">
+            <div t-if="!this.state.detail" class="mkt-card mkt-loading-card">
                 <span t-if="this.state.loading">Đang tải sơ đồ kịch bản...</span>
                 <span t-else="">Chưa có kịch bản tự động nào. Hãy tạo kịch bản mới trong mục Danh sách kịch bản.</span>
             </div>
@@ -62,13 +62,13 @@
                         <svg class="mkt-wf-svg">
                             <defs>
                                 <marker id="mktArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
-                                    <polygon points="0 0, 10 4, 0 8" fill="#2e5d88"/>
+                                    <polygon points="0 0, 10 4, 0 8" fill="#1e40af"/>
                                 </marker>
                             </defs>
                             <t t-foreach="this.getEdges()" t-as="edge" t-key="edge.key">
-                                <path t-att-d="edge.path" fill="none" stroke="#2e5d88" stroke-width="2.1" marker-end="url(#mktArrow)"/>
-                                <rect t-att-x="edge.lx - 68" t-att-y="edge.ly - 12" width="136" height="22" rx="11" fill="#ffffff" stroke="#cbd9e6"/>
-                                <text t-att-x="edge.lx" t-att-y="edge.ly + 3" text-anchor="middle" font-size="11" font-weight="600" fill="#214e78">
+                                <path class="mkt-wf-edge" t-att-d="edge.path" fill="none" stroke="#1e40af" stroke-width="2.2" marker-end="url(#mktArrow)"/>
+                                <rect t-att-x="edge.lx - 52" t-att-y="edge.ly - 11" width="104" height="22" rx="11" fill="#ffffff" stroke="#cbd5e1"/>
+                                <text t-att-x="edge.lx" t-att-y="edge.ly + 4" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">
                                     <t t-esc="edge.label"/>
                                 </text>
                             </t>
@@ -88,7 +88,7 @@
                                 </div>
                                 <div class="mkt-wf-node-meta">
                                     <span style="color:#166547;">Xong: <b><t t-esc="node.done_count"/></b></span>
-                                    <span style="color:#2e5d88;">Chờ: <b><t t-esc="node.scheduled_count"/></b></span>
+                                    <span style="color:#1e40af;">Chờ: <b><t t-esc="node.scheduled_count"/></b></span>
                                     <span style="color:#9c5b11;">Dừng: <b><t t-esc="node.cancelled_count"/></b></span>
                                 </div>
                             </div>

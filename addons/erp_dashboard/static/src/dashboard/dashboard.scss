@@ -466,7 +466,10 @@
     width: 26px; height: 26px; border-radius: 50%; background: #eff6ff; color: #1d4ed8;
     font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.tabular { font-variant-numeric: tabular-nums; }
+.tabular {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
 
 /* List Stacks */
 .erp-list-stack { display: flex; flex-direction: column; gap: 9px; }
@@ -487,8 +490,8 @@
 .erp-empty-cell { text-align: center; padding: 24px; color: #64748b; font-size: 13px; }
 .erp-ai-brief {
     font-size: 12.8px; line-height: 1.6; color: #334155; background: #f8fafc;
-    border: 1px solid rgba(15, 23, 42, 0.08); border-left: 3px solid #1e3a8a;
-    border-radius: 10px; padding: 12px 14px; white-space: pre-line; max-height: 92px; overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.08); box-shadow: inset 3px 0 0 #1e3a8a;
+    border-radius: 10px; padding: 13px 15px; white-space: pre-line; max-height: 126px; overflow: hidden;
     transition: max-height 0.22s ease;
     &.is-expanded { max-height: 520px; overflow-y: auto; }
 }
@@ -539,7 +542,7 @@
     border: 1px solid rgba(15, 23, 42, 0.08);
     border-radius: 10px;
     margin-bottom: 16px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
 .erp-view-tab {
     display: inline-flex;
@@ -584,16 +587,17 @@
     transition: border-color 0.15s ease, background-color 0.15s ease;
     &:hover { background: #eff6ff; border-color: #2563eb; }
 }
-.erp-main {
-    position: relative;
-    z-index: 3;
-    padding: 0 28px;
-    margin-top: -40px;
-}
-
 /* WCAG AA Text Utilities */
 .text-indigo  { color: #1d4ed8; }
 .text-emerald { color: #047857; }
 .text-rose    { color: #be123c; }
 .text-amber   { color: #c2410c; }
 .text-violet  { color: #7e22ce; }
+
+.erp-legend-row.is-hovered {
+    background-color: #eff6ff;
+}
+
+body.dn-dark-mode .erp-legend-row.is-hovered {
+    background-color: #1e293b;
+}

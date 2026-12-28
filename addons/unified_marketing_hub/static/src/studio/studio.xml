@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="unified_marketing_hub.Studio">
         <div class="mkt-shell">
-            <header class="mkt-hero" style="padding:14px 24px 18px;">
+            <header class="mkt-hero mkt-hero-compact">
                 <div class="mkt-hero-top">
                     <div>
                         <div class="mkt-pill-live">
@@ -22,7 +22,7 @@
                 </div>
             </header>
 
-            <div class="mkt-studio-tabs">
+            <div class="mkt-studio-tabs dn-seg-tabs">
                 <button t-attf-class="mkt-tab-btn {{ this.state.activeTab === 'email' ? 'active' : '' }}" t-on-click="() => this.setTab('email')">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                     <span>Email &amp; Nội dung</span>
@@ -53,14 +53,14 @@
             <!-- ==================== TAB 1: EMAIL & CONTENT STUDIO ==================== -->
             <div t-if="this.state.activeTab === 'email'" class="mkt-studio-split">
                 <div class="mkt-card">
-                    <div class="mkt-card-head" style="margin-bottom:10px;">
+                    <div class="mkt-card-head mkt-mb-10">
                         <h3 class="mkt-card-title">Mẫu Email</h3>
                         <button class="mkt-btn-primary mkt-btn-xs" t-on-click="() => (this.state.showCreateContent = !this.state.showCreateContent)">
                             + Tạo mẫu mới
                         </button>
                     </div>
 
-                    <div t-if="this.state.showCreateContent" style="padding:11px;background:#f8fbfe;border:1px solid #d5e1ec;border-radius:11px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;">
+                    <div t-if="this.state.showCreateContent" class="mkt-studio-create-box">
                         <input class="mkt-input" placeholder="Tên mẫu nội dung..." t-att-value="this.state.newContent.name" t-on-input="(ev) => (this.state.newContent.name = ev.target.value)"/>
                         <select class="mkt-select" t-on-change="(ev) => (this.state.newContent.campaign_id = ev.target.value)">
                             <t t-foreach="this.state.campaigns" t-as="cp" t-key="cp.id">
@@ -249,7 +249,7 @@
                             <div style="font-size:12px;color:#5c7084;">Tổng ký tự &amp; Số tin tính cước</div>
                         </div>
                         <div class="mkt-guard-box">
-                            <div class="mkt-guard-num" style="color:#2e5d88;"><t t-esc="this.formatMoney(this.state.smsResult.total_estimated_cost)"/></div>
+                            <div class="mkt-guard-num" style="color:#1e40af;"><t t-esc="this.formatMoney(this.state.smsResult.total_estimated_cost)"/></div>
                             <div style="font-size:12px;color:#5c7084;">Chi phí dự kiến toàn tệp</div>
                         </div>
                     </div>

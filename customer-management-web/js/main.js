@@ -44,11 +44,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Initialize Application
 function initApp() {
+    initPortalThemeToggle();
     loadFeaturedProducts();
     loadCategories();
     initAnimations();
     initMobileMenu();
     initAuthForm();
+}
+
+// Web Portal Light / Royal Dark Mode Toggle (synced across all 5 portal pages)
+function initPortalThemeToggle() {
+    const THEME_KEY = 'dn_portal_dark_mode';
+    const apply = (dark) => {
+        document.body.classList.toggle('dn-dark-mode', !!dark);
+        const btn = document.getElementById('portalThemeBtn');
+        if (btn) {
+            btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+            btn.title = dark ? 'Chuyển sang Giao diện Sáng (Fintech Sáng)' : 'Chuyển sang Giao diện Tối (Royal Dark)';
+            btn.innerHTML = dark
+                ? '<svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>'
+                : '<svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+        }
+    };
+    const isDark = (() => {
+        try { return localStorage.getItem(THEME_KEY) === '1'; } catch (_) { return false; }
+    })();
+    apply(isDark);
+    const actions = document.querySelector('.header-actions, .nav-actions');
+    if (actions && !document.getElementById('portalThemeBtn')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'portalThemeBtn';
+        btn.className = 'user-btn portal-theme-btn';
+        btn.setAttribute('aria-label', 'Chuyển đổi giao diện sáng / tối');
+        btn.addEventListener('click', () => {
+            const next = !document.body.classList.contains('dn-dark-mode');
+            try { localStorage.setItem(THEME_KEY, next ? '1' : '0'); } catch (_) {}
+            apply(next);
+        });
+        actions.insertBefore(btn, actions.firstChild);
+        apply(isDark);
+    }
 }
 
 // Load Featured Products
@@ -275,7 +311,7 @@ function showToast(message, type = 'info') {
     }, 3200);
 }
 
-// Animations
+// Animations (Phase 5 Style C Scroll Reveal + KPI Count-Up)
 function initAnimations() {
     // Animate stats on scroll
     const stats = document.querySelectorAll('.stat-number');
@@ -291,21 +327,55 @@ function initAnimations() {
 
         stats.forEach(stat => observer.observe(stat));
     }
+
+    // Subtle scroll-reveal across all portal pages
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targets = document.querySelectorAll(
+        '.feature-card, .product-card, .category-card, .cta-box, ' +
+        '.value-card, .team-card, .faq-item, .contact-card, .contact-form-card, .account-card'
+    );
+    if (!targets.length) return;
+
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+        targets.forEach(el => el.classList.add('is-visible'));
+        return;
+    }
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                revealObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.01, rootMargin: '0px 0px 60px 0px' });
+
+    targets.forEach((el, idx) => {
+        el.classList.add('dn-reveal');
+        el.style.transitionDelay = `${Math.min((idx % 4) * 45, 135)}ms`;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 60 && rect.bottom > 0) {
+            el.classList.add('is-visible');
+        } else {
+            revealObserver.observe(el);
+        }
+    });
 }
 
 function animateNumber(element) {
     const target = parseInt(element.dataset.count);
-    const duration = 2000;
+    const suffix = element.closest('.stat-item')?.querySelector('.stat-label')?.textContent.includes('%') ? '%' : '+';
+    const duration = 650;
     const step = target / (duration / 16);
     let current = 0;
 
     const timer = setInterval(() => {
         current += step;
         if (current >= target) {
-            element.textContent = target + (element.closest('.stat-item')?.querySelector('.stat-label')?.textContent.includes('%') ? '%' : '+');
+            element.textContent = target + suffix;
             clearInterval(timer);
         } else {
-            element.textContent = Math.floor(current);
+            element.textContent = Math.floor(current) + suffix;
         }
     }, 16);
 }

@@ -22,9 +22,11 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                             <span>Cập nhật <t t-esc="this.state.lastUpdated"/></span>
                         </div>
-                        <button class="erp-btn-glass" t-on-click="() => this.loadData()" t-att-disabled="this.state.loading">
-                            <svg t-attf-class="{{ this.state.loading ? 'erp-spin' : '' }}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                        <button t-attf-class="dn-btn-pill-glow {{ this.state.loading ? 'is-loading' : (this.state.syncDone ? 'is-done' : '') }}" t-on-click="() => this.loadData()" t-att-disabled="this.state.loading">
+                            <svg t-if="this.state.syncDone &amp;&amp; !this.state.loading" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            <svg t-else="" t-attf-class="{{ this.state.loading ? 'erp-spin' : '' }}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                             <span t-if="this.state.loading">Đang đồng bộ...</span>
+                            <span t-elif="this.state.syncDone">Đã đồng bộ</span>
                             <span t-else="">Làm mới</span>
                         </button>
                     </div>
@@ -52,6 +54,10 @@
                             <span class="erp-chip chip-indigo"><t t-esc="this.state.data.order_count"/> đơn hàng</span>
                             <span class="erp-muted-sm">Đã loại đơn hủy</span>
                         </div>
+                        <div class="cui-kpi-viz">
+                            <div class="dn-bento-bar" style="margin-top:0;flex:1;"><span t-attf-style="width: {{ Math.min(100, Math.max(12, this.state.data.order_count * 4)) }}%;"/></div>
+                            <svg class="cui-sparkline" viewBox="0 0 68 20" aria-hidden="true"><polyline stroke="#1e40af" points="2,16 14,13 24,15 36,8 48,10 58,4 66,2"/></svg>
+                        </div>
                     </div>
 
                     <div class="erp-kpi-card" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">
@@ -65,6 +71,10 @@
                         <div class="erp-kpi-foot">
                             <span class="erp-chip chip-warn">Chờ thu: <t t-esc="this.formatCompactMoney(this.state.data.unpaid_revenue)"/></span>
                             <span class="erp-muted-sm"><t t-esc="this.getCollectionPct()"/>% thu hồi</span>
+                        </div>
+                        <div class="cui-kpi-viz">
+                            <div class="dn-bento-bar is-emerald" style="margin-top:0;flex:1;"><span t-attf-style="width: {{ Math.min(100, Math.max(8, this.getCollectionPct())) }}%;"/></div>
+                            <span class="cui-equalizer" aria-hidden="true"><i style="height:8px"/><i style="height:12px" class="is-em"/><i style="height:10px"/><i style="height:16px" class="is-em"/><i style="height:14px" class="is-em"/><i style="height:18px" class="is-em"/></span>
                         </div>
                     </div>
 
@@ -82,6 +92,10 @@
                                 <t t-esc="this.state.data.churn_high"/> rủi ro rời bỏ
                             </span>
                         </div>
+                        <div class="cui-kpi-viz">
+                            <div class="dn-bento-bar is-teal" style="margin-top:0;flex:1;"><span t-attf-style="width: {{ Math.min(100, Math.max(16, Math.round((this.state.data.cust_count - this.state.data.churn_high) / Math.max(1, this.state.data.cust_count) * 100))) }}%;"/></div>
+                            <svg class="cui-sparkline" viewBox="0 0 68 20" aria-hidden="true"><polyline stroke="#0d9488" points="2,17 13,14 25,11 36,13 48,7 58,6 66,3"/></svg>
+                        </div>
                     </div>
 
                     <div class="erp-kpi-card" t-on-click="() => this.openList('task.management.task', 'Quản Lý Công Việc', [[false, 'kanban'], [false, 'list'], [false, 'form']])">
@@ -97,6 +111,10 @@
                             <span t-attf-class="erp-chip {{ this.state.data.low_stock_count > 0 ? 'chip-danger' : 'chip-success' }}">
                                 <t t-esc="this.state.data.low_stock_count"/> SP sắp hết
                             </span>
+                        </div>
+                        <div class="cui-kpi-viz">
+                            <div class="dn-bento-bar is-plum" style="margin-top:0;flex:1;"><span t-attf-style="width: {{ Math.min(100, Math.max(10, Math.round(this.state.data.task_done / Math.max(1, this.state.data.task_total) * 100))) }}%;"/></div>
+                            <span class="cui-equalizer" aria-hidden="true"><i style="height:7px"/><i style="height:11px" class="is-pl"/><i style="height:15px" class="is-pl"/><i style="height:9px"/><i style="height:14px" class="is-pl"/><i style="height:17px" class="is-pl"/></span>
                         </div>
                     </div>
                 </section>
@@ -121,8 +139,8 @@
                     </button>
                 </div>
 
-                <!-- 3 Progressive-Disclosure View Tabs -->
-                <div class="erp-view-tabs" role="tablist" aria-label="Các góc nhìn điều hành ERP">
+                <!-- 3 Progressive-Disclosure View Tabs (CollectUI Sliding Segmented Pill Tabs) -->
+                <div class="erp-view-tabs dn-seg-tabs" role="tablist" aria-label="Các góc nhìn điều hành ERP">
                     <button type="button" role="tab" t-att-aria-selected="this.state.activeTab === 'sales'"
                             t-attf-class="erp-view-tab {{ this.state.activeTab === 'sales' ? 'active' : '' }}"
                             t-on-click="() => this.setTab('sales')">
@@ -206,16 +224,17 @@
                         </div>
                     </div>
 
-                    <!-- Right: Order Donut + Compact AI Executive Brief -->
+                    <!-- Right: Order Donut (CollectUI Interactive Nested Card-in-Card) -->
                     <div class="erp-side-stack">
-                        <div class="erp-card">
-                            <div class="erp-card-head">
+                        <div class="cui-nested-card">
+                            <div class="cui-nested-head">
                                 <div>
                                     <h3 class="erp-card-title">Phân Bổ Trạng Thái Đơn Hàng</h3>
-                                    <p class="erp-card-sub">Tỷ trọng xử lý &amp; tiến độ thu hồi công nợ</p>
+                                    <p class="erp-card-sub">Di chuột lên vòng tròn hoặc chú thích để lọc nhanh</p>
                                 </div>
                                 <button class="erp-link-btn" t-on-click="() => this.openList('khach_hang.invoice', 'Hóa Đơn &amp; Công Nợ')">Hóa đơn</button>
                             </div>
+                            <div class="cui-nested-inner">
                             <div class="erp-donut-wrap">
                                 <div class="erp-donut-box">
                                     <svg viewBox="0 0 140 140" class="erp-donut-svg">
@@ -225,20 +244,37 @@
                                                     cx="70" cy="70" r="52"
                                                     fill="none"
                                                     t-att-stroke="seg.color"
-                                                    stroke-width="15"
+                                                    t-att-stroke-width="this.state.hoveredSeg &amp;&amp; this.state.hoveredSeg.key === seg.key ? 19 : 15"
+                                                    t-att-opacity="this.state.hoveredSeg &amp;&amp; this.state.hoveredSeg.key !== seg.key ? 0.35 : 1"
+                                                    style="cursor:pointer;transition:stroke-width 0.2s ease,opacity 0.2s ease;"
                                                     t-att-stroke-dasharray="seg.dasharray"
                                                     t-att-stroke-dashoffset="seg.dashoffset"
+                                                    t-on-mouseenter="() => this.setHoveredSeg(seg)"
+                                                    t-on-mouseleave="() => this.setHoveredSeg(null)"
                                                     transform="rotate(-90 70 70)"/>
                                         </t>
                                     </svg>
                                     <div class="erp-donut-center">
-                                        <div class="erp-donut-num"><t t-esc="this.state.data.order_count"/></div>
-                                        <div class="erp-donut-lbl">Đơn hàng</div>
+                                        <div class="erp-donut-num"><t t-esc="this.getDonutCenterValue()"/></div>
+                                        <div class="erp-donut-lbl"><t t-esc="this.getDonutCenterLabel()"/></div>
                                     </div>
                                 </div>
                                 <div class="erp-donut-legend">
+                                    <!-- CollectUI Statistics Segmented Horizontal Breakdown Bar -->
+                                    <div class="cui-seg-bar" role="img" aria-label="Biểu đồ tỷ trọng trạng thái đơn hàng">
+                                        <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="'bar-' + seg.key">
+                                            <span t-if="seg.pct > 0"
+                                                  t-attf-style="width: {{ seg.pct }}%; background: {{ seg.color }}; opacity: {{ this.state.hoveredSeg &amp;&amp; this.state.hoveredSeg.key !== seg.key ? 0.32 : 1 }}; cursor: pointer;"
+                                                  t-att-title="seg.label + ': ' + seg.count + ' (' + seg.pct + '%)'"
+                                                  t-on-mouseenter="() => this.setHoveredSeg(seg)"
+                                                  t-on-mouseleave="() => this.setHoveredSeg(null)"/>
+                                        </t>
+                                    </div>
                                     <t t-foreach="this.getDonutSegments()" t-as="seg" t-key="seg.key">
-                                        <div class="erp-legend-row">
+                                        <div t-attf-class="erp-legend-row {{ this.state.hoveredSeg &amp;&amp; this.state.hoveredSeg.key === seg.key ? 'is-hovered' : '' }}"
+                                             style="cursor:pointer;border-radius:7px;padding:3px 6px;transition:background-color 0.14s ease;"
+                                             t-on-mouseenter="() => this.setHoveredSeg(seg)"
+                                             t-on-mouseleave="() => this.setHoveredSeg(null)">
                                             <span class="erp-legend-dot" t-attf-style="background: {{ seg.color }};"/>
                                             <span class="erp-legend-name"><t t-esc="seg.label"/></span>
                                             <span class="erp-legend-val"><t t-esc="seg.count"/></span>
@@ -255,6 +291,7 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
                             </div>
                         </div>
 

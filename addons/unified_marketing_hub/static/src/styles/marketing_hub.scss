@@ -19,6 +19,11 @@
     to { opacity: 1; }
 }
 
+@keyframes cuiPopSpring {
+    0% { opacity: 0; transform: translateY(-6px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @keyframes mktPulseLive {
     0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
     50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
@@ -53,10 +58,11 @@
 }
 
 /* ==================== ROYAL FINTECH OVERLAP HERO ==================== */
+/* NOTE: z-index: auto prevents trapping .mkt-pop-menu below .mkt-kpi-grid */
 .mkt-hero {
     position: relative;
     overflow: visible;
-    z-index: 20;
+    z-index: auto;
     background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #115e59 100%);
     padding: 18px 28px 58px;
     color: #ffffff;
@@ -69,6 +75,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 0;
     overflow: hidden;
     pointer-events: none;
     background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
@@ -76,9 +83,13 @@
     opacity: 0.45;
 }
 
-.mkt-hero > * {
+.mkt-hero .dn-hero-three-canvas {
+    z-index: 0 !important;
+}
+
+.mkt-hero > *:not(.dn-hero-three-canvas) {
     position: relative;
-    z-index: 1;
+    z-index: auto;
 }
 
 .mkt-hero-top {
@@ -87,6 +98,11 @@
     align-items: flex-start;
     gap: 16px;
     flex-wrap: wrap;
+}
+
+.mkt-hero-top > div:first-child {
+    position: relative;
+    z-index: 2;
 }
 
 .mkt-pill-live {
@@ -130,6 +146,8 @@
 }
 
 .mkt-hero-controls {
+    position: relative;
+    z-index: auto;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -139,17 +157,29 @@
 .mkt-hero .mkt-select-clean {
     width: auto;
     min-width: 178px;
-    max-width: 240px;
+    max-width: 520px;
+    min-height: 36px;
+    padding: 6px 10px;
     flex: 0 0 auto;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-.mkt-select-clean,
 .mkt-btn-soft {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+}
+
+.mkt-select-clean,
+.mkt-btn-soft {
     min-height: 36px;
-    background: rgba(255, 255, 255, 0.12);
+    background-color: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.24);
     color: #ffffff;
     padding: 7px 13px;
@@ -179,7 +209,7 @@
 
 .mkt-hero .mkt-btn-soft:hover,
 .mkt-hero .mkt-select-clean:hover {
-    background: rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.22);
     border-color: rgba(255, 255, 255, 0.45);
     color: #ffffff;
     transform: translateY(-1px);
@@ -220,51 +250,278 @@
 
 /* ==================== BUTTONS & INPUTS (WCAG AA 700-SHADES) ==================== */
 .mkt-btn-primary {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
     min-height: 36px;
-    background: #2563eb;
+    background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
     color: #ffffff;
-    border: 1px solid #1d4ed8;
-    padding: 7px 15px;
-    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 7px 18px;
+    border-radius: 9999px;
     font-weight: 700;
     font-size: 12.5px;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 6px 18px -5px rgba(30, 64, 175, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.18s ease;
 }
 
 .mkt-btn-primary:hover {
-    background: #1d4ed8;
+    filter: brightness(1.06);
     transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(29, 78, 216, 0.36);
+    box-shadow: 0 10px 24px -5px rgba(30, 64, 175, 0.68), 0 0 0 3px rgba(30, 64, 175, 0.2);
 }
 
+.mkt-btn-primary:active {
+    transform: scale(0.975);
+}
+
+/* Wave B/C utility classes replacing inline styles */
+.mkt-loading-card {
+    text-align: center;
+    padding: 44px;
+    color: #475569;
+}
+.mkt-kpi-icon-ok { background: #ecfdf5 !important; color: #047857 !important; }
+.mkt-kpi-icon-danger { background: #fff1f2 !important; color: #be123c !important; }
+.mkt-kpi-icon-cobalt { background: #eff6ff !important; color: #1e40af !important; }
+.mkt-kpi-icon-plum { background: #faf5ff !important; color: #7e22ce !important; }
+.mkt-kpi-val-ok { color: #047857 !important; }
+.mkt-unit-sm { font-size: 13px; font-weight: 500; color: #475569; }
+.mkt-stack-16 { display: flex; flex-direction: column; gap: 16px; }
+.mkt-split-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 1080px) { .mkt-split-grid { grid-template-columns: 1fr; } }
+
 .mkt-btn-teal {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 36px;
-    background: #0f766e;
+    min-height: 38px;
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
     color: #ffffff;
-    border: 1px solid #115e59;
-    padding: 7px 15px;
-    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    padding: 7px 18px;
+    border-radius: 9999px;
     font-weight: 700;
     font-size: 12.5px;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
-    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 6px 20px -5px rgba(15, 118, 110, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.18s ease;
+}
+
+.mkt-btn-teal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.28) 50%, transparent 78%);
+    transform: translateX(-115%);
+    transition: transform 0.52s ease;
+    pointer-events: none;
 }
 
 .mkt-btn-teal:hover {
-    background: #115e59;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(17, 94, 89, 0.36);
+    filter: brightness(1.06);
+    transform: translateY(-1px) scaleX(1.022) scaleY(0.99);
+    box-shadow: 0 10px 24px -5px rgba(15, 118, 110, 0.72), 0 0 0 3px rgba(15, 118, 110, 0.22);
+}
+
+.mkt-btn-teal:hover::after {
+    transform: translateX(115%);
+}
+
+.mkt-btn-teal:active {
+    transform: scale(0.97);
+}
+
+/* ==========================================================================
+   CollectUI Patterns (Verified directly from collectui.com):
+   1. @next_gendev "Top sources" Nested Card-in-Card + Proportional Row Bars
+   2. Capsule Split Action Dock (inspired by "VISA XXXX 5634 v | Pay")
+   ========================================================================== */
+/* NOTE: Frost placed on ::before so .mkt-pop-menu inside is NOT trapped in a stacking context */
+.cui-action-dock {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 9999px;
+    background: transparent;
+    border: none;
+    gap: 4px;
+    flex-wrap: nowrap;
+    z-index: auto;
+}
+
+.cui-action-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.36);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.cui-action-dock > * {
+    position: relative;
+}
+
+.cui-dock-left {
+    position: relative;
+    z-index: 2;
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: 9999px !important;
+    padding: 7px 14px !important;
+    min-height: 36px !important;
+    color: #eff6ff !important;
+    white-space: nowrap;
+}
+
+.cui-dock-left:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+.cui-dock-cta {
+    position: relative;
+    z-index: 2;
+    min-height: 36px !important;
+    padding: 7px 18px !important;
+    white-space: nowrap;
+}
+
+.cui-nested-card {
+    background: #f1f5f9;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cui-nested-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 2px 6px;
+    flex-wrap: wrap;
+}
+
+.cui-nested-inner {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cui-source-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    overflow: hidden;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.cui-source-row:hover {
+    transform: translateX(3px);
+    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+}
+
+.cui-source-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    opacity: 0.1;
+    border-radius: 10px;
+    pointer-events: none;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.cui-source-row:hover .cui-source-fill {
+    opacity: 0.15;
+}
+
+.cui-source-dot {
+    position: relative;
+    z-index: 1;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+}
+
+.cui-source-label {
+    position: relative;
+    z-index: 1;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cui-source-pct {
+    position: relative;
+    z-index: 1;
+    font-size: 12px;
+    font-weight: 700;
+    color: #065f46;
+    font-variant-numeric: tabular-nums;
+}
+
+.cui-source-val {
+    position: relative;
+    z-index: 1;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    min-width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+    .cui-action-dock {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .cui-dock-left {
+        padding: 7px 10px !important;
+        font-size: 11.5px !important;
+    }
+    .cui-dock-cta {
+        padding: 7px 12px !important;
+        font-size: 11.5px !important;
+    }
 }
 
 .mkt-btn-outline {
@@ -316,6 +573,8 @@
     min-height: 30px;
     font-size: 11.5px;
     border-radius: 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .mkt-input,
@@ -326,10 +585,35 @@
     border: 1px solid rgba(15, 23, 42, 0.15);
     border-radius: 8px;
     font-size: 13px;
+    line-height: 1.35;
     color: #0f172a;
-    background: #ffffff;
+    background-color: #ffffff;
     box-sizing: border-box;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mkt-input {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+select.mkt-select,
+.mkt-select {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 11px;
+    background-color: #ffffff;
+}
+
+.mkt-shell select.mkt-select,
+.mkt-shell select.mkt-select-clean {
+    display: revert !important;
+    appearance: revert !important;
+    background-image: none !important;
+    line-height: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mkt-input:focus,
@@ -380,7 +664,7 @@
 /* ==================== OVERLAPPING HERO KPI GRID (4x1 / 5x1 Calm Row) ==================== */
 .mkt-kpi-grid {
     position: relative;
-    z-index: 3;
+    z-index: 25;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
@@ -452,28 +736,33 @@
 .mkt-pop-wrap {
     position: relative;
     display: inline-flex;
+    z-index: auto;
 }
 .mkt-pop-catcher {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: 260;
+    background: rgba(15, 23, 42, 0.14);
+    backdrop-filter: blur(2px);
 }
 .mkt-pop-menu {
     position: absolute;
     right: 0;
-    top: calc(100% + 6px);
-    z-index: 60;
-    min-width: 256px;
-    background: #ffffff;
+    top: calc(100% + 8px);
+    z-index: 280;
+    min-width: 268px;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(18px);
     color: #0f172a;
     border: 1px solid rgba(15, 23, 42, 0.12);
-    border-radius: 11px;
-    box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.28);
-    padding: 6px;
+    border-radius: 14px;
+    box-shadow: 0 24px 54px -12px rgba(15, 23, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    padding: 7px;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    animation: mktFadeUp 0.14s ease;
+    transform-origin: top right;
+    animation: cuiPopSpring 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mkt-pop-item {
     display: flex;
@@ -484,17 +773,18 @@
     border: none;
     background: transparent;
     color: #0f172a;
-    padding: 8px 11px;
-    border-radius: 8px;
+    padding: 9px 12px;
+    border-radius: 9px;
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
-    transition: background-color 0.12s ease, color 0.12s ease;
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
 }
 .mkt-pop-item:hover {
     background: #eff6ff;
-    color: #1d4ed8;
+    color: #1e40af;
+    transform: translateX(2px);
 }
 .mkt-pop-item small {
     font-size: 11px;
@@ -539,6 +829,12 @@
     color: #1e3a8a;
     font-weight: 700;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.mkt-view-tabs.dn-seg-tabs > .mkt-view-tab,
+.mkt-view-tabs.dn-seg-tabs > .mkt-view-tab.active {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
 }
 .mkt-tab-badge {
     font-size: 11px;
@@ -615,7 +911,13 @@
     border-radius: 12px;
     padding: 18px 20px;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 10px 24px -8px rgba(15, 23, 42, 0.07);
-    animation: mktFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: mktFadeUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mkt-sub-meta {
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: 2px;
 }
 
 .mkt-card-head {
@@ -1066,7 +1368,7 @@
 }
 
 .mkt-var-pill:hover {
-    background: #2563eb;
+    background: #1e40af;
     color: #ffffff;
 }
 
@@ -1119,12 +1421,124 @@
     }
 }
 
+.mkt-hero-compact {
+    padding: 16px 26px 20px !important;
+}
+
+.mkt-mb-10 {
+    margin-bottom: 10px;
+}
+
+.mkt-studio-create-box {
+    padding: 11px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mkt-wf-edge {
+    stroke-dasharray: 6 5;
+    animation: mktFlowDash 1.4s linear infinite;
+}
+
+@keyframes mktFlowDash {
+    from { stroke-dashoffset: 22; }
+    to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mkt-wf-edge {
+        stroke-dasharray: none;
+        animation: none;
+    }
+}
+
+.mkt-btn-primary.mkt-btn-xs {
+    border-radius: 9999px;
+}
+
+.mkt-studio-tabs.dn-seg-tabs {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding: 4px;
+    background: #e2e8f0;
+    border-radius: 9999px;
+    margin-bottom: 16px;
+    max-width: 100%;
+    overflow-x: auto;
+
+    > .mkt-tab-btn {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 9999px !important;
+        color: #475569 !important;
+        min-height: 34px;
+        padding: 6px 14px;
+        white-space: nowrap;
+
+        &:hover {
+            background: transparent !important;
+            color: #0f172a !important;
+        }
+
+        &.active {
+            background: transparent !important;
+            color: #0f172a !important;
+            font-weight: 700;
+        }
+    }
+}
+
 @media (max-width: 720px) {
-    .mkt-hero { padding: 18px 16px 64px; }
+    .mkt-shell {
+        overflow-x: hidden !important;
+        max-width: 100vw !important;
+        box-sizing: border-box !important;
+    }
+    .mkt-hero {
+        padding: 16px 14px 56px !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .mkt-hero-top {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+    .mkt-hero-top > div {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .mkt-hero-top h1 {
+        font-size: 19px !important;
+        line-height: 1.25 !important;
+    }
+    .mkt-hero-controls {
+        flex-wrap: wrap !important;
+        width: 100% !important;
+        gap: 8px !important;
+    }
+    .mkt-select-clean {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    .mkt-kpi-grid,
+    .mkt-kpi-card {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
     .mkt-shell > *:not(.mkt-hero):not(.mkt-drawer-backdrop) {
         margin-left: 12px;
         margin-right: 12px;
+        max-width: calc(100% - 24px);
     }
-    .mkt-funnel-row { grid-template-columns: 140px 1fr 48px; }
+    .mkt-funnel-row { grid-template-columns: 120px 1fr 44px; }
     .mkt-sim-ch-grid { grid-template-columns: 1fr; }
 }

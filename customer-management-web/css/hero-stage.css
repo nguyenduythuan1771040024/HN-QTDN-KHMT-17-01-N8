@@ -127,7 +127,7 @@
     flex-wrap: wrap;
 }
 
-/* Strict DESIGN.md 8px button radius (not 9999px pill) */
+/* Hybrid Pill+Glow CTA (aligned with approved /grill-me DESIGN.md) */
 .dn-cta-primary,
 .dn-cta-secondary {
     display: inline-flex;
@@ -135,12 +135,12 @@
     justify-content: center;
     gap: 8px;
     height: 44px;
-    padding: 0 22px;
-    border-radius: 8px;
+    padding: 0 24px;
+    border-radius: 9999px;
     font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
-    transition: transform 0.42s var(--sc-spring), background-color 0.2s ease, box-shadow 0.24s ease, border-color 0.2s ease;
+    transition: transform 0.22s var(--sc-spring), background-color 0.2s ease, box-shadow 0.24s ease, border-color 0.2s ease, filter 0.18s ease;
 }
 
 .dn-cta-primary:focus-visible,
@@ -150,16 +150,22 @@
 }
 
 .dn-cta-primary {
-    background: #0f766e;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
     color: #ffffff;
-    border: 1px solid #115e59;
-    box-shadow: 0 6px 18px -4px rgba(15, 118, 110, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 24px -6px rgba(15, 118, 110, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .dn-cta-primary:hover {
-    background: #115e59;
+    filter: brightness(1.05);
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px -4px rgba(17, 94, 89, 0.5);
+    box-shadow: 0 12px 28px -6px rgba(15, 118, 110, 0.74), 0 0 0 3px rgba(13, 148, 136, 0.2);
+}
+
+.dn-cta-primary:active {
+    transform: scale(0.975);
 }
 
 .dn-cta-secondary {

@@ -15,9 +15,9 @@
     width: 54px;
     height: 54px;
     border-radius: 15px;
-    background: #3b6790;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 10px 26px -8px rgba(33, 53, 71, 0.42);
+    background: #0f766e;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.48);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -28,9 +28,9 @@
 }
 
 .chatbot-button:hover {
-    background: #2e5478;
+    background: #115e59;
     transform: translateY(-2px);
-    box-shadow: 0 14px 30px -8px rgba(33, 53, 71, 0.5);
+    box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.56);
 }
 
 .chatbot-button .close-icon { display: none; }
@@ -80,7 +80,7 @@
     border-radius: 10px;
     background: #ebf2fa;
     border: 1px solid #d4e3f2;
-    color: #345f87;
+    color: #1e40af;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -107,7 +107,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #2e7d63;
+    background: #059669;
     display: inline-block;
 }
 
@@ -142,7 +142,7 @@
     border-radius: 8px;
     background: #ebf2fa;
     border: 1px solid #d4e3f2;
-    color: #345f87;
+    color: #1e40af;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -169,8 +169,8 @@
 }
 
 .chatbot-message.user .message-content {
-    background: #3b6790;
-    border-color: #3b6790;
+    background: #1e40af;
+    border-color: #1e40af;
     color: #ffffff;
     border-bottom-right-radius: 4px;
 }
@@ -180,8 +180,8 @@
 }
 
 .message-time {
-    font-size: 10.5px;
-    color: #94a3b8;
+    font-size: 11px;
+    color: #64748b;
     margin-top: 4px;
 }
 
@@ -209,7 +209,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #94a3b8;
+    background: #64748b;
     animation: typingBounce 1.3s infinite;
 }
 
@@ -235,7 +235,7 @@
     flex: 1;
     padding: 9px 13px;
     border: 1px solid #d3dde8;
-    border-radius: 10px;
+    border-radius: 8px;
     background: #f8fafc;
     font-size: 13.5px;
     color: #1e293b;
@@ -245,15 +245,15 @@
 
 .chatbot-input input:focus {
     background: #ffffff;
-    border-color: #3b6790;
-    box-shadow: 0 0 0 3px rgba(59, 103, 144, 0.13);
+    border-color: #1e40af;
+    box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.14);
 }
 
 .chatbot-send-btn {
     width: 38px;
     height: 38px;
-    border-radius: 10px;
-    background: #3b6790;
+    border-radius: 8px;
+    background: #1e40af;
     border: none;
     color: #ffffff;
     cursor: pointer;
@@ -265,7 +265,7 @@
 }
 
 .chatbot-send-btn:hover:not(:disabled) {
-    background: #2e5478;
+    background: #1e3a8a;
 }
 
 .chatbot-send-btn:disabled {
@@ -310,14 +310,14 @@
 
 .msg-rate-btn:hover,
 .msg-rate-btn.active {
-    background: #edf5fc;
-    border-color: #2e5d88;
-    color: #2e5d88;
+    background: #eff6ff;
+    border-color: #1e40af;
+    color: #1e40af;
 }
 
 .msg-rate-thanks {
-    font-size: 10.5px;
-    color: #1f7a6c;
+    font-size: 11px;
+    color: #0f766e;
     font-weight: 500;
 }
 

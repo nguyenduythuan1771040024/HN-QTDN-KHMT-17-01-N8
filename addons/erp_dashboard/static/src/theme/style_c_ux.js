@@ -359,12 +359,24 @@ const QUICK_ROUTES = [
 function loadPrefs() {
     try {
         const raw = localStorage.getItem(PREF_KEY);
-        const base = { hover3s: false, countUp: true, copyToast: true, horizontalNav: true };
+        const base = { hover3s: false, countUp: true, copyToast: true, horizontalNav: true, darkMode: false };
         const loaded = raw ? { ...base, ...JSON.parse(raw) } : base;
         loaded.hero3d = typeof window.dnGetHero3D === "function" ? window.dnGetHero3D() : true;
         return loaded;
     } catch { /* ignore */ }
-    return { hover3s: false, countUp: true, copyToast: true, horizontalNav: true, hero3d: true };
+    return { hover3s: false, countUp: true, copyToast: true, horizontalNav: true, darkMode: false, hero3d: true };
+}
+
+function applyThemeMode() {
+    document.body.classList.toggle("dn-dark-mode", !!prefs.darkMode);
+    const tb = document.getElementById("dn-nav-theme-btn");
+    if (tb) {
+        tb.setAttribute("aria-pressed", String(!!prefs.darkMode));
+        tb.setAttribute("title", prefs.darkMode ? "Chuyển sang giao diện Sáng" : "Chuyển sang Royal Dark Mode");
+        tb.innerHTML = prefs.darkMode
+            ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+            : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+    }
 }
 
 function applyNavMode() {
@@ -393,6 +405,20 @@ function injectNavbarControls(actionService) {
     // 1. Add sleek "Tìm nhanh ⌘K" + Help `?` to top navbar right side (removed duplicate Marketing AI button)
     const systray = document.querySelector(".o_main_navbar .o_menu_systray");
     if (systray && !document.getElementById("dn-nav-cmd-btn")) {
+        const themeBtn = document.createElement("button");
+        themeBtn.id = "dn-nav-theme-btn";
+        themeBtn.type = "button";
+        themeBtn.className = "dn-nav-theme-btn";
+        themeBtn.setAttribute("aria-label", "Chuyển giao diện Sáng hoặc Royal Dark");
+        themeBtn.addEventListener("click", () => {
+            prefs.darkMode = !prefs.darkMode;
+            savePrefs(prefs);
+            applyThemeMode();
+            showStyleCToast(prefs.darkMode ? "Đã bật Royal Dark Mode." : "Đã bật Fintech Sáng.");
+        });
+        systray.prepend(themeBtn);
+        applyThemeMode();
+
         const helpBtn = document.createElement("button");
         helpBtn.id = "dn-nav-help-btn";
         helpBtn.type = "button";
@@ -860,6 +886,16 @@ function openDictionaryDrawer(highlightTerm = "") {
                 <button type="button" data-dict-close style="width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer;" aria-label="Đóng ngăn trợ giúp">×</button>
             </div>
             <div class="dn-slide-body">
+                <div class="dn-theme-cards" role="group" aria-label="Chọn giao diện Sáng hoặc Royal Dark">
+                    <button type="button" class="dn-theme-card is-light ${!prefs.darkMode ? "is-selected" : ""}" data-set-theme="light">
+                        <div class="dn-tc-preview"><span class="dn-tc-bar"></span><span class="dn-tc-kpis"><i></i><i></i><i></i></span><span class="dn-tc-rows"></span></div>
+                        <div class="dn-tc-label"><strong>Fintech Sáng</strong><span class="dn-tc-check">✓</span></div>
+                    </button>
+                    <button type="button" class="dn-theme-card is-dark ${prefs.darkMode ? "is-selected" : ""}" data-set-theme="dark">
+                        <div class="dn-tc-preview"><span class="dn-tc-bar"></span><span class="dn-tc-kpis"><i></i><i></i><i></i></span><span class="dn-tc-rows"></span></div>
+                        <div class="dn-tc-label"><strong>Royal Dark</strong><span class="dn-tc-check">✓</span></div>
+                    </button>
+                </div>
                 <div class="dn-pref-row">
                     <div>
                         <div style="font-size:13px;font-weight:700;color:#0f172a;">Hiệu ứng nền 3D (Three.js)</div>
@@ -945,6 +981,17 @@ function openDictionaryDrawer(highlightTerm = "") {
             renderDict();
         });
     });
+    dictEl.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            prefs.darkMode = btn.dataset.setTheme === "dark";
+            savePrefs(prefs);
+            applyThemeMode();
+            dictEl.querySelectorAll("[data-set-theme]").forEach((x) => {
+                x.classList.toggle("is-selected", x.dataset.setTheme === (prefs.darkMode ? "dark" : "light"));
+            });
+            showStyleCToast(prefs.darkMode ? "Đã chuyển sang Royal Dark Mode." : "Đã chuyển sang Fintech Sáng.");
+        });
+    });
     dictEl.querySelectorAll("[data-pref]").forEach((sw) => {
         sw.addEventListener("click", () => {
             const key = sw.dataset.pref;
@@ -1021,10 +1068,23 @@ function initGlobalStyleCUx(actionService = null) {
     bootStarted = true;
 
     const start = () => {
+        applyThemeMode();
         applyNavMode();
         mountGlobalUxPill(actionService);
         injectNavbarControls(actionService);
         animateKpiCountUp(document);
+
+        // Pointer Spotlight Tracking (CollectUI UI Interaction, disabled under reduced-motion)
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!reducedMotion) {
+            document.addEventListener("pointermove", (ev) => {
+                const card = ev.target?.closest?.(".mkt-kpi-card, .erp-kpi-card, .cui-nested-card, .dn-summary-kpi");
+                if (!card) return;
+                const r = card.getBoundingClientRect();
+                card.style.setProperty("--mx", `${Math.round(ev.clientX - r.left)}px`);
+                card.style.setProperty("--my", `${Math.round(ev.clientY - r.top)}px`);
+            }, { passive: true });
+        }
 
         // Scroll Progress Hairline Bar (Stripe / Linear style)
         if (!document.getElementById("dn-scroll-progress")) {
@@ -1041,15 +1101,6 @@ function initGlobalStyleCUx(actionService = null) {
                 }
             }, true);
         }
-
-        // Cursor-Tracking Spotlight Glow on KPI cards (Stripe / Vercel / Linear)
-        document.addEventListener("pointermove", (ev) => {
-            const card = ev.target && ev.target.closest?.(".mkt-kpi-card, .erp-kpi-card, .dn-summary-kpi");
-            if (!card) return;
-            const r = card.getBoundingClientRect();
-            card.style.setProperty("--mx", `${ev.clientX - r.left}px`);
-            card.style.setProperty("--my", `${ev.clientY - r.top}px`);
-        }, { passive: true });
 
         document.addEventListener("pointerover", onPointerOver, true);
         document.addEventListener("pointerout", onPointerOut, true);
@@ -1089,7 +1140,30 @@ function initGlobalStyleCUx(actionService = null) {
             }
         }, true);
 
-        // Observe dynamically rendered OWL dashboards for KPI count-up & navbar controls
+        // Observe dynamically rendered OWL dashboards for KPI count-up, navbar controls & sliding segmented tabs
+        const syncSegmentedTabs = () => {
+            document.querySelectorAll(".dn-seg-tabs").forEach((bar) => {
+                let thumb = bar.querySelector(".dn-seg-thumb");
+                const active = bar.querySelector(".active, .is-active");
+                if (!active) {
+                    if (thumb) thumb.style.opacity = "0";
+                    return;
+                }
+                if (!thumb) {
+                    thumb = document.createElement("span");
+                    thumb.className = "dn-seg-thumb";
+                    bar.prepend(thumb);
+                }
+                const w = active.offsetWidth;
+                const x = active.offsetLeft;
+                if (w > 0) {
+                    thumb.style.opacity = "1";
+                    thumb.style.width = `${w}px`;
+                    thumb.style.transform = `translateX(${x}px)`;
+                }
+            });
+        };
+
         let rafQueued = false;
         const obs = new MutationObserver(() => {
             if (rafQueued) return;
@@ -1099,9 +1173,12 @@ function initGlobalStyleCUx(actionService = null) {
                 applyNavMode();
                 injectNavbarControls(actionService);
                 animateKpiCountUp(document);
+                syncSegmentedTabs();
             });
         });
-        obs.observe(document.body, { childList: true, subtree: true });
+        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+        window.addEventListener("resize", () => requestAnimationFrame(syncSegmentedTabs));
+        requestAnimationFrame(syncSegmentedTabs);
     };
 
     if (document.readyState === "loading") {

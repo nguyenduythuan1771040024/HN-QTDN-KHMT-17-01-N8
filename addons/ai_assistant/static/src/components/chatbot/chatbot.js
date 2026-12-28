@@ -85,7 +85,7 @@ export class ChartCanvas extends Component {
         if (!canvas || !window.Chart) return;
         const { type, title, labels, values } = this.props.chart;
         const colors = [
-            "#3b6790", "#2e7d63", "#c98a2e", "#5b6ba3", "#2e7d8b",
+            "#1e40af", "#0f766e", "#b45309", "#1e3a8a", "#0e7490",
             "#7a6aa6", "#b85c5c", "#4b8378", "#8d7b68", "#5f85a8",
             "#4e9a81", "#d4a24c", "#7482b5", "#5199a6", "#9a82b8",
         ];

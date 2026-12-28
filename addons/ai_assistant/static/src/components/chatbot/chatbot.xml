@@ -79,8 +79,8 @@
                         </svg>
                     </div>
                     <div>
-                        <div class="fw-bold" style="font-size:14px;color:#0f172a;" t-esc="this.props.title || 'Trợ lý AI &amp; OCR'"/>
-                        <div style="font-size:11px;color:#64748b;">11 Phân hệ ERP • Tra cứu đa chiều • Vision OCR</div>
+                        <div class="o_ai_brand_title" t-esc="this.props.title || 'Trợ lý AI &amp; OCR'"/>
+                        <div class="o_ai_brand_sub">11 Phân hệ ERP • Tra cứu đa chiều • Vision OCR</div>
                     </div>
                 </div>
                 <button t-if="this.props.onClose" class="o_ai_close_btn" t-on-click="this.props.onClose" title="Đóng">
@@ -92,7 +92,7 @@
 
             <div class="o_ai_messages" t-ref="this.messagesRef">
                 <div t-if="!this.state.messages.length" class="text-center text-muted my-auto py-4">
-                    <div class="fw-semibold mb-1" style="color:#334155;">Xin chào! Tôi là Trợ lý AI DaiNam Tech ERP</div>
+                    <div class="o_ai_greeting_title">Xin chào! Tôi là Trợ lý AI DaiNam Tech ERP</div>
                     <div class="small">Hỏi bất kỳ thông tin nào về <b>Nhân sự, Bán hàng CRM, Công việc KPI, Marketing Hub, Văn bản</b> hoặc tải ảnh để <b>OCR</b>.</div>
                 </div>
 
@@ -163,7 +163,7 @@
                         </svg>
                     </button>
                     <textarea rows="1" t-att-value="this.state.inputText" t-on-input="(ev) => (this.state.inputText = ev.target.value)" t-on-keydown="this.onKeyDown"
-                              placeholder="Nhập câu hỏi hoặc tải ảnh lên để OCR (Enter để gửi)..."/>
+                              placeholder="Hỏi AI hoặc tải ảnh OCR (Enter gửi)..."/>
                     <button class="o_ai_send_btn" t-on-click="this.send" t-att-disabled="this.state.loading" title="Gửi">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>

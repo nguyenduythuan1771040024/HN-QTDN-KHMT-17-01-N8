@@ -348,6 +348,10 @@ export class MktCommandCenter extends Component {
         return Math.max(count > 0 ? 6 : 0, Math.round(((count || 0) / maxVal) * 100));
     }
 
+    cleanStageLabel(stage) {
+        return String(stage || "").replace(/^\d+\.\s*/, "");
+    }
+
     getChannelBarWidth(ch) {
         if (!ch) return 0;
         return Math.min(100, Math.max(ch.rate || 0, (ch.volume || 0) > 0 ? 8 : 0));
