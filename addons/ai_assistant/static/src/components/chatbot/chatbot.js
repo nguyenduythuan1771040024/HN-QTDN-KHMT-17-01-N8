@@ -15,49 +15,149 @@ function escapeHtml(str) {
 
 function formatInline(s) {
     return s
-        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/\*([^*\n]+?)\*/g, "<em>$1</em>")
-        .replace(/`([^`]+)`/g, "<code>$1</code>");
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
 }
 
 function formatMarkdown(text) {
     if (!text) return markup("");
-    const lines = escapeHtml(text).split("\n");
+    const rawLines = escapeHtml(String(text).replace(/\r\n/g, "\n")).split("\n");
     const out = [];
     let inTable = false;
-    let inList = false;
+    let listType = null; // "ul" | "ol"
+    let inQuote = false;
+    let inCode = false;
+    let codeBuf = [];
 
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (line.startsWith("|") && line.endsWith("|")) {
-            if (inList) { out.push("</ul>"); inList = false; }
-            const cells = line.slice(1, -1).split("|").map((c) => formatInline(c.trim()));
-            if (cells.every((c) => /^[-:]+$/.test(c))) continue;
+    const closeList = () => {
+        if (listType) {
+            out.push(`</${listType}>`);
+            listType = null;
+        }
+    };
+    const closeTable = () => {
+        if (inTable) {
+            out.push("</tbody></table></div>");
+            inTable = false;
+        }
+    };
+    const closeQuote = () => {
+        if (inQuote) {
+            out.push("</blockquote>");
+            inQuote = false;
+        }
+    };
+
+    for (let i = 0; i < rawLines.length; i++) {
+        const trimmed = rawLines[i].trim();
+
+        // Fenced code blocks
+        if (/^```/.test(trimmed)) {
+            if (!inCode) {
+                closeList(); closeTable(); closeQuote();
+                inCode = true;
+                codeBuf = [];
+            } else {
+                out.push(`<pre class="o_ai_code_block"><code>${codeBuf.join("\n")}</code></pre>`);
+                inCode = false;
+                codeBuf = [];
+            }
+            continue;
+        }
+        if (inCode) {
+            codeBuf.push(rawLines[i]);
+            continue;
+        }
+
+        // Markdown tables
+        if (trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length > 2) {
+            closeList(); closeQuote();
+            const rawCells = trimmed.slice(1, -1).split("|").map((c) => c.trim());
+            if (rawCells.every((c) => /^[-:\s]+$/.test(c))) continue;
+            const cells = rawCells.map((c) => formatInline(c));
             if (!inTable) {
-                out.push("<table><thead><tr>" + cells.map((c) => `<th>${c}</th>`).join("") + "</tr></thead><tbody>");
+                out.push('<div class="o_ai_table_wrap"><table><thead><tr>' + cells.map((c) => `<th>${c}</th>`).join("") + "</tr></thead><tbody>");
                 inTable = true;
             } else {
                 out.push("<tr>" + cells.map((c) => `<td>${c}</td>`).join("") + "</tr>");
             }
-        } else {
-            if (inTable) { out.push("</tbody></table>"); inTable = false; }
-            if (/^#{1,3}\s+/.test(line)) {
-                if (inList) { out.push("</ul>"); inList = false; }
-                out.push(`<h4>${formatInline(line.replace(/^#{1,3}\s+/, ""))}</h4>`);
-            } else if (/^[-*]\s+/.test(line)) {
-                if (!inList) { out.push("<ul>"); inList = true; }
-                out.push(`<li>${formatInline(line.replace(/^[-*]\s+/, ""))}</li>`);
-            } else if (line === "") {
-                if (inList) { out.push("</ul>"); inList = false; }
-                out.push('<div style="height:6px"></div>');
-            } else {
-                if (inList) { out.push("</ul>"); inList = false; }
-                out.push(`<div>${formatInline(line)}</div>`);
-            }
+            continue;
         }
+        closeTable();
+
+        // Blockquotes (> ...), escaped as &gt;
+        if (/^&gt;\s?/.test(trimmed)) {
+            closeList();
+            const qText = formatInline(trimmed.replace(/^&gt;\s?/, ""));
+            if (!inQuote) {
+                out.push('<blockquote class="o_ai_callout">');
+                inQuote = true;
+            }
+            out.push(`<p>${qText}</p>`);
+            continue;
+        }
+        closeQuote();
+
+        // Horizontal rule
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+            closeList();
+            out.push('<hr class="o_ai_hr"/>');
+            continue;
+        }
+
+        // Headings
+        const hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (hMatch) {
+            closeList();
+            const tag = hMatch[1].length <= 2 ? "h3" : "h4";
+            out.push(`<${tag} class="o_ai_h">${formatInline(hMatch[2])}</${tag}>`);
+            continue;
+        }
+
+        // Unordered list
+        const ulMatch = trimmed.match(/^[-*•✓]\s+(.+)$/);
+        if (ulMatch) {
+            if (listType !== "ul") {
+                closeList();
+                out.push("<ul>");
+                listType = "ul";
+            }
+            out.push(`<li>${formatInline(ulMatch[1])}</li>`);
+            continue;
+        }
+
+        // Ordered list
+        const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+        if (olMatch) {
+            if (listType !== "ol") {
+                closeList();
+                out.push("<ol>");
+                listType = "ol";
+            }
+            out.push(`<li>${formatInline(olMatch[1])}</li>`);
+            continue;
+        }
+
+        // Blank line
+        if (trimmed === "") {
+            closeList();
+            if (out.length && !out[out.length - 1].includes("o_ai_sp")) {
+                out.push('<div class="o_ai_sp"></div>');
+            }
+            continue;
+        }
+
+        closeList();
+        out.push(`<p class="o_ai_p">${formatInline(trimmed)}</p>`);
     }
-    if (inTable) out.push("</tbody></table>");
-    if (inList) out.push("</ul>");
+
+    if (inCode && codeBuf.length) {
+        out.push(`<pre class="o_ai_code_block"><code>${codeBuf.join("\n")}</code></pre>`);
+    }
+    closeTable();
+    closeQuote();
+    closeList();
     return markup(out.join(""));
 }
 

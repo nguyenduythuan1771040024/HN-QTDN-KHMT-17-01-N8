@@ -15,6 +15,7 @@ export class MktStudio extends Component {
             aiMenuOpen: false,
             showTestBar: false,
             campaigns: [],
+            customers: [],
             contents: [],
             cards: [],
             publications: [],
@@ -24,8 +25,11 @@ export class MktStudio extends Component {
             previewMode: "desktop",
             showCreateContent: false,
             newContent: { name: "", campaign_id: "", channel_type: "email" },
-            // Test-send ("Gửi thử cho tôi")
+            // Test-send ("Gửi thử cho tôi") — thông minh theo từng kênh
             testAddress: "",
+            testCustomerId: "",
+            defaultTelegramChatId: "",
+            hasWebhookConfigured: false,
             sendingTest: false,
             // UTM Link & QR Code Studio
             qrForm: {
@@ -58,8 +62,9 @@ export class MktStudio extends Component {
                 post_suggestion: "",
             },
             cardPreviewUri: "",
-            // Social Inbox
+            // Social Inbox (phân chia theo từng bài đăng)
             inboxFilter: "all",
+            selectedPubKey: null, // "pub_<id>" | "unassigned" | "grouped"
             replyDrafts: {},
             notice: "",
             noticeType: "info",
@@ -87,11 +92,17 @@ export class MktStudio extends Component {
         try {
             const res = await rpc("/mkt_hub/studio/overview", {});
             this.state.campaigns = res.campaigns || [];
+            this.state.customers = res.customers || [];
+            this.state.defaultTelegramChatId = res.default_telegram_chat_id || "";
+            this.state.hasWebhookConfigured = !!res.has_webhook_configured;
             this.state.contents = res.contents || [];
             this.state.cards = res.cards || [];
             this.state.publications = res.publications || [];
             this.state.inbox = res.inbox || [];
             this.state.links = res.links || [];
+            if (this.state.customers.length && !this.state.testCustomerId) {
+                this.state.testCustomerId = String(this.state.customers[0].id);
+            }
             if (this.state.campaigns.length) {
                 if (!this.state.newContent.campaign_id) {
                     this.state.newContent.campaign_id = String(this.state.campaigns[0].id);
@@ -118,6 +129,17 @@ export class MktStudio extends Component {
             }
             if (this.state.cards.length && !this.state.selectedCardId) {
                 this.pickCard(this.state.cards[0], false);
+            }
+            const pubGroups = this.getSocialPostList();
+            if (!this.state.selectedPubKey) {
+                const firstActive = pubGroups.find((p) => p.inboxTotal > 0);
+                this.state.selectedPubKey = firstActive ? firstActive.key : (pubGroups[0] ? pubGroups[0].key : "grouped");
+            } else if (
+                this.state.selectedPubKey !== "grouped" &&
+                !pubGroups.some((p) => p.key === this.state.selectedPubKey)
+            ) {
+                const firstActive = pubGroups.find((p) => p.inboxTotal > 0);
+                this.state.selectedPubKey = firstActive ? firstActive.key : "grouped";
             }
         } catch (err) {
             this.setNotice((err && err.message) || "Không thể đồng bộ dữ liệu Studio.", "error");
@@ -374,41 +396,111 @@ export class MktStudio extends Component {
         return "mkt-badge mkt-badge-danger";
     }
 
+    getTestBarConfig(chType) {
+        const t = chType || "email";
+        if (t === "in_app") {
+            return {
+                needsCustomer: true,
+                needsAddress: false,
+                optionalAddress: true,
+                badge: "Đẩy thẳng vào Chuông Cổng :3000 — không cần nhập Email/SĐT",
+                placeholder: "",
+                buttonLabel: "Gửi thử lên Cổng :3000",
+            };
+        }
+        if (t === "web_push") {
+            return {
+                needsCustomer: true,
+                needsAddress: false,
+                optionalAddress: true,
+                badge: "Gửi đẩy trình duyệt khách hàng — không cần nhập Email/SĐT",
+                placeholder: "",
+                buttonLabel: "Gửi thử Web Push",
+            };
+        }
+        if (t === "webhook") {
+            const hasDef = !!this.state.hasWebhookConfigured;
+            return {
+                needsCustomer: false,
+                needsAddress: true,
+                optionalAddress: hasDef,
+                badge: hasDef ? "Đã có Webhook mặc định — có thể bấm gửi ngay" : "",
+                placeholder: hasDef
+                    ? "Để trống để gửi tới Discord / Slack Webhook mặc định (hoặc dán URL khác)..."
+                    : "Dán URL Discord / Slack Webhook nhận bản [BẢN XEM THỬ]...",
+                buttonLabel: "Gửi thử Webhook",
+            };
+        }
+        if (t === "telegram") {
+            const defChat = this.state.defaultTelegramChatId || "";
+            return {
+                needsCustomer: false,
+                needsAddress: true,
+                optionalAddress: !!defChat,
+                badge: defChat ? `Chat ID mặc định: ${defChat}` : "",
+                placeholder: defChat
+                    ? `Để trống để gửi tới Chat ID mặc định (${defChat}) hoặc nhập ID khác...`
+                    : "Nhập Telegram Chat ID nhận bản [BẢN XEM THỬ]...",
+                buttonLabel: "Gửi thử Telegram",
+            };
+        }
+        return {
+            needsCustomer: false,
+            needsAddress: true,
+            optionalAddress: false,
+            badge: "",
+            placeholder: "Nhập địa chỉ Email nhận bản [BẢN XEM THỬ] (VD: ten@congty.vn)...",
+            buttonLabel: "Gửi thử Email",
+        };
+    }
+
     async sendTestContent(mode = "email_tab") {
         const addr = (this.state.testAddress || "").trim();
-        if (!addr) {
-            this.setNotice("Vui lòng nhập Email, SĐT hoặc Telegram Chat ID nhận bản xem thử.", "error");
-            return;
+        let payload;
+        if (mode === "sms_tab") {
+            if (!addr) {
+                this.setNotice("Vui lòng nhập số điện thoại Việt Nam nhận bản xem thử (VD: 0912345678).", "error");
+                return;
+            }
+            const smsRec = this.getSelectedSmsRecord();
+            payload = {
+                content_id: this.state.selectedSmsId || null,
+                target_address: addr,
+                channel_type: (smsRec && smsRec.channel_type) || "sms",
+                subject: (smsRec && smsRec.subject) || "Bản xem thử SMS / Zalo ZNS",
+                body_text: this.state.smsText,
+            };
+        } else {
+            const c = this.state.selectedContent;
+            if (!c) return;
+            const cfg = this.getTestBarConfig(c.channel_type);
+            if (cfg.needsAddress && !cfg.optionalAddress && !addr) {
+                const errMap = {
+                    email: "Vui lòng nhập địa chỉ Email nhận bản xem thử.",
+                    telegram: "Vui lòng nhập Telegram Chat ID nhận bản xem thử.",
+                    webhook: "Vui lòng nhập URL Discord / Slack Webhook nhận bản xem thử.",
+                };
+                this.setNotice(errMap[c.channel_type] || "Vui lòng nhập địa chỉ nhận bản xem thử.", "error");
+                return;
+            }
+            payload = {
+                content_id: c.id,
+                target_address: cfg.needsCustomer ? "" : addr,
+                customer_id: cfg.needsCustomer ? (Number(this.state.testCustomerId) || null) : null,
+                channel_type: c.channel_type,
+                subject: c.subject,
+                body_html: c.body_html,
+                body_text: c.body_text,
+            };
         }
         this.state.sendingTest = true;
         try {
-            let payload;
-            if (mode === "sms_tab") {
-                payload = {
-                    content_id: this.state.selectedSmsId || null,
-                    target_address: addr,
-                    channel_type: "sms",
-                    subject: "Bản xem thử SMS / Zalo ZNS",
-                    body_text: this.state.smsText,
-                };
-            } else {
-                const c = this.state.selectedContent;
-                if (!c) return;
-                payload = {
-                    content_id: c.id,
-                    target_address: addr,
-                    channel_type: c.channel_type,
-                    subject: c.subject,
-                    body_html: c.body_html,
-                    body_text: c.body_text,
-                };
-            }
             const res = await rpc("/mkt_hub/studio/send_test", payload);
             if (res && res.ok) {
-                this.setNotice(
-                    `Đã gửi thành công "${res.subject}" tới ${res.address} (Chế độ: ${res.mode === "production" ? "Kết nối thật" : "Thử nghiệm"}) — Không làm ảnh hưởng KPI chiến dịch.`,
-                    "success"
-                );
+                const extraNote = res.delivery_note
+                    ? ` — ${res.delivery_note}`
+                    : ` (Chế độ: ${res.mode === "production" ? "Kết nối thật" : "Thử nghiệm"}) — Không làm ảnh hưởng KPI chiến dịch.`;
+                this.setNotice(`Đã gửi thành công "${res.subject}" tới ${res.address}${extraNote}`, "success");
             } else {
                 this.setNotice((res && res.error) || "Gửi bản xem thử không thành công.", "error");
             }
@@ -583,12 +675,113 @@ export class MktStudio extends Component {
         }
     }
 
-    // ==================== TAB 4: SOCIAL & OMNICHANNEL INBOX ====================
-    getFilteredInbox() {
-        const list = this.state.inbox || [];
-        if (this.state.inboxFilter === "new") return list.filter((i) => i.state === "new");
-        if (this.state.inboxFilter === "negative") return list.filter((i) => i.sentiment === "negative");
+    // ==================== TAB 4: SOCIAL & OMNICHANNEL INBOX (PHÂN CHIA THEO BÀI ĐĂNG) ====================
+    selectSocialPost(key) {
+        this.state.selectedPubKey = key;
+    }
+
+    _matchSocialFilter(i) {
+        if (this.state.inboxFilter === "new") return i.state === "new";
+        if (this.state.inboxFilter === "negative") return i.sentiment === "negative";
+        return true;
+    }
+
+    getSocialPostList() {
+        const pubs = this.state.publications || [];
+        const inbox = this.state.inbox || [];
+        const byPub = new Map();
+        const unassigned = [];
+
+        for (const item of inbox) {
+            if (item.publication_id) {
+                const key = `pub_${item.publication_id}`;
+                if (!byPub.has(key)) byPub.set(key, []);
+                byPub.get(key).push(item);
+            } else {
+                unassigned.push(item);
+            }
+        }
+
+        const list = pubs.map((p) => {
+            const key = `pub_${p.id}`;
+            const items = byPub.get(key) || [];
+            byPub.delete(key);
+            return {
+                ...p,
+                key,
+                title: p.headline || p.name || `Bài đăng #${p.id}`,
+                inboxTotal: items.length,
+                inboxPending: items.filter((i) => i.state === "new").length,
+                inboxNegative: items.filter((i) => i.sentiment === "negative").length,
+                items,
+            };
+        });
+
+        for (const [key, items] of byPub.entries()) {
+            const first = items[0];
+            list.push({
+                id: first.publication_id,
+                key,
+                name: first.post_title,
+                title: first.post_title || `Bài đăng #${first.publication_id}`,
+                channel_type: first.channel_type || "facebook",
+                account_name: first.channel || "",
+                is_sponsored: false,
+                state: "published",
+                reach: 0,
+                likes: 0,
+                comments: items.length,
+                shares: 0,
+                error: "",
+                inboxTotal: items.length,
+                inboxPending: items.filter((i) => i.state === "new").length,
+                inboxNegative: items.filter((i) => i.sentiment === "negative").length,
+                items,
+            });
+        }
+
+        if (unassigned.length) {
+            list.push({
+                id: null,
+                key: "unassigned",
+                name: "Tin nhắn trực tiếp / Chưa gắn bài đăng",
+                title: "Tin nhắn trực tiếp / Chưa gắn bài đăng",
+                channel_type: "facebook",
+                account_name: "Omnichannel Inbox",
+                is_sponsored: false,
+                state: "published",
+                reach: 0,
+                likes: 0,
+                comments: unassigned.length,
+                shares: 0,
+                error: "",
+                inboxTotal: unassigned.length,
+                inboxPending: unassigned.filter((i) => i.state === "new").length,
+                inboxNegative: unassigned.filter((i) => i.sentiment === "negative").length,
+                items: unassigned,
+            });
+        }
         return list;
+    }
+
+    getActiveSocialPost() {
+        if (this.state.selectedPubKey === "grouped") return null;
+        return this.getSocialPostList().find((p) => p.key === this.state.selectedPubKey) || null;
+    }
+
+    getFilteredInbox() {
+        const active = this.getActiveSocialPost();
+        if (!active) return [];
+        return active.items.filter((i) => this._matchSocialFilter(i));
+    }
+
+    getGroupedSocialInbox() {
+        return this.getSocialPostList()
+            .map((p) => ({
+                ...p,
+                filteredItems: p.items.filter((i) => this._matchSocialFilter(i)),
+            }))
+            .filter((g) => g.filteredItems.length > 0);
     }
 
     async publishSocial(pubId) {

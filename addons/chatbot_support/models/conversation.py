@@ -152,7 +152,17 @@ class ChatbotConversation(models.Model):
                             safe_q = guard.mask_free_text_pii(question_text[:300])
                             ref_ctx = '\n'.join(suggested_parts)[:800]
                             res = llm._call_api(cfg, [
-                                {'role': 'system', 'content': 'Bạn là chuyên viên quản trị tri thức CSKH DaiNam Tech ERP. Hãy soạn 1 câu trả lời chuẩn, ngắn gọn tiếng Việt cho tài liệu Knowledge Base.'},
+                                {
+                                    'role': 'system',
+                                    'content': (
+                                        'Bạn là chuyên viên quản trị tri thức CSKH của DaiNam Tech ERP. '
+                                        'Hãy biên soạn 1 bài trả lời chuẩn mực bằng tiếng Việt cho Knowledge Base gồm: '
+                                        '(1) Câu trả lời trực tiếp 1–2 dòng, '
+                                        '(2) 2–3 gạch đầu dòng thông tin chính xác dựa trên dữ liệu hệ thống, '
+                                        '(3) Câu hướng dẫn liên hệ Hotline 1900 636 828 khi cần hỗ trợ thêm. '
+                                        'KHÔNG bịa giá/chính sách, KHÔNG dùng emoji.'
+                                    ),
+                                },
                                 {'role': 'user', 'content': f'Câu hỏi khách: "{safe_q}"\nDữ liệu tham khảo hệ thống:\n{ref_ctx}'},
                             ])
                             draft_answer = (res['choices'][0]['message'].get('content') or '').strip()

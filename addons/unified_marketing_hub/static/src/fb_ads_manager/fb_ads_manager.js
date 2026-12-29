@@ -19,6 +19,8 @@ export class MktFbAdsManager extends Component {
             toolsMenuOpen: false,
             data: null,
             selectedPostId: null,
+            inboxPostKey: null, // "pub_<id>" | "unassigned" | "grouped"
+            inboxFilter: "all", // all | new | negative
             replyDrafts: {},
             busyAction: "",
             compose: {
@@ -58,6 +60,18 @@ export class MktFbAdsManager extends Component {
             } else if (this.state.selectedPostId && !res.posts.some((p) => p.id === this.state.selectedPostId)) {
                 this.state.selectedPostId = res.posts.length ? res.posts[0].id : null;
             }
+            // Mặc định chọn bài đăng có bình luận mới nhất trong Hộp thư (tránh trộn lẫn)
+            const navPosts = this.getInboxPostList();
+            if (!this.state.inboxPostKey) {
+                const withCmts = navPosts.find((x) => x.total > 0);
+                this.state.inboxPostKey = withCmts ? withCmts.key : (navPosts[0] ? navPosts[0].key : "grouped");
+            } else if (
+                this.state.inboxPostKey !== "grouped" &&
+                !navPosts.some((x) => x.key === this.state.inboxPostKey)
+            ) {
+                const withCmts = navPosts.find((x) => x.total > 0);
+                this.state.inboxPostKey = withCmts ? withCmts.key : "grouped";
+            }
         } catch (err) {
             this.showNotice("Không thể tải dữ liệu Facebook Ads: " + (err.message || err), "error");
         } finally {
@@ -87,6 +101,157 @@ export class MktFbAdsManager extends Component {
 
     pickPost(postId) {
         this.state.selectedPostId = postId;
+    }
+
+    openPostInbox(postId) {
+        this.state.selectedPostId = postId;
+        this.state.inboxPostKey = `pub_${postId}`;
+        this.state.activeTab = "inbox";
+        this.state.toolsMenuOpen = false;
+    }
+
+    selectInboxPost(key) {
+        this.state.inboxPostKey = key;
+    }
+
+    _matchInboxFilter(item) {
+        if (this.state.inboxFilter === "new") return item.state === "new";
+        if (this.state.inboxFilter === "negative") return item.sentiment === "negative";
+        return true;
+    }
+
+    getInboxPostList() {
+        const posts = (this.state.data && this.state.data.posts) || [];
+        const inbox = (this.state.data && this.state.data.inbox) || [];
+        const byPub = new Map();
+        const unassigned = [];
+
+        for (const item of inbox) {
+            if (item.publication_id) {
+                const key = `pub_${item.publication_id}`;
+                if (!byPub.has(key)) byPub.set(key, []);
+                byPub.get(key).push(item);
+            } else {
+                unassigned.push(item);
+            }
+        }
+
+        const list = posts.map((p) => {
+            const key = `pub_${p.id}`;
+            const items = byPub.get(key) || [];
+            const pending = items.filter((i) => i.state === "new").length;
+            const negative = items.filter((i) => i.sentiment === "negative").length;
+            byPub.delete(key);
+            return {
+                key,
+                pubId: p.id,
+                title: p.headline || p.name || `Bài viết #${p.id}`,
+                isSponsored: !!p.is_sponsored,
+                deliveryState: p.ad_delivery_state,
+                deliveryLabel: p.ad_delivery_label || "",
+                state: p.state,
+                productName: p.product_name || p.campaign_name || "",
+                reach: (p.metrics && p.metrics.reach) || 0,
+                likes: (p.metrics && p.metrics.likes) || 0,
+                leads: (p.metrics && p.metrics.leads_count) || 0,
+                total: items.length,
+                pending,
+                negative,
+                items,
+            };
+        });
+
+        // Bài có bình luận nhưng không nằm trong top 50 posts vẫn hiển thị gọn
+        for (const [key, items] of byPub.entries()) {
+            const first = items[0];
+            list.push({
+                key,
+                pubId: first.publication_id,
+                title: first.post_title || `Bài viết #${first.publication_id}`,
+                isSponsored: !!first.post_is_sponsored,
+                deliveryState: "organic",
+                deliveryLabel: first.post_delivery_label || "Facebook",
+                state: "published",
+                productName: "",
+                reach: 0,
+                likes: 0,
+                leads: 0,
+                total: items.length,
+                pending: items.filter((i) => i.state === "new").length,
+                negative: items.filter((i) => i.sentiment === "negative").length,
+                items,
+            });
+        }
+
+        list.sort((a, b) => {
+            if ((b.pending > 0) !== (a.pending > 0)) return b.pending > 0 ? 1 : -1;
+            if ((b.total > 0) !== (a.total > 0)) return b.total > 0 ? 1 : -1;
+            if (b.total !== a.total) return b.total - a.total;
+            return (b.pubId || 0) - (a.pubId || 0);
+        });
+
+        if (unassigned.length) {
+            list.push({
+                key: "unassigned",
+                pubId: null,
+                title: "Tin nhắn Fanpage / Chưa gắn bài viết",
+                isSponsored: false,
+                deliveryState: "organic",
+                deliveryLabel: "Hộp thư chung",
+                state: "published",
+                productName: "Tương tác trực tiếp qua Messenger / Fanpage",
+                reach: 0,
+                likes: 0,
+                leads: 0,
+                total: unassigned.length,
+                pending: unassigned.filter((i) => i.state === "new").length,
+                negative: unassigned.filter((i) => i.sentiment === "negative").length,
+                items: unassigned,
+            });
+        }
+        return list;
+    }
+
+    getActiveInboxPost() {
+        if (this.state.inboxPostKey === "grouped") return null;
+        return this.getInboxPostList().find((p) => p.key === this.state.inboxPostKey) || null;
+    }
+
+    getActiveInboxItems() {
+        const active = this.getActiveInboxPost();
+        if (!active) return [];
+        return active.items.filter((i) => this._matchInboxFilter(i));
+    }
+
+    getGroupedInboxSections() {
+        return this.getInboxPostList()
+            .map((post) => ({
+                ...post,
+                filteredItems: post.items.filter((i) => this._matchInboxFilter(i)),
+            }))
+            .filter((g) => g.filteredItems.length > 0);
+    }
+
+    getTotalPendingInbox() {
+        const inbox = (this.state.data && this.state.data.inbox) || [];
+        return inbox.filter((i) => i.state === "new").length;
+    }
+
+    async quickConvertToLead(inter) {
+        try {
+            const res = await rpc("/mkt_hub/studio/inbox_action", {
+                interaction_id: inter.id,
+                action: "lead",
+            });
+            if (res && res.ok) {
+                this.showNotice(`Đã chuyển bình luận của ${inter.author_name} thành Khách hàng tiềm năng CRM (#${res.lead_id}).`, "success");
+                await this.loadAll();
+            } else {
+                this.showNotice((res && res.error) || "Không thể chuyển thành Lead CRM.", "error");
+            }
+        } catch (err) {
+            this.showNotice("Lỗi chuyển Lead CRM: " + (err.message || err), "error");
+        }
     }
 
     formatMoney(val) {

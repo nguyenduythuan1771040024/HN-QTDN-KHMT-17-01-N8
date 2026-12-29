@@ -310,7 +310,7 @@
                                 </button>
                             </div>
                             <div t-if="this.state.data.ai_summary" t-attf-class="erp-ai-brief {{ this.state.briefExpanded ? 'is-expanded' : '' }}">
-                                <t t-esc="this.state.data.ai_summary.text"/>
+                                <t t-out="this.formatAiMarkdown(this.state.data.ai_summary.text)"/>
                             </div>
                             <div t-if="this.state.data.ai_summary" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
                                 <button type="button" class="erp-link-btn" t-on-click="() => this.toggleBrief()">

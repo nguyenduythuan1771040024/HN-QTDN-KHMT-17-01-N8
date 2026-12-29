@@ -407,7 +407,7 @@
                                 <strong class="mkt-text-strong" style="font-size:13px;">Tóm tắt Điều hành AI (<t t-esc="this.state.executiveDigest.mode === 'llm' ? 'LLM' : 'Local Hybrid'"/>)</strong>
                                 <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => (this.state.executiveDigest = null)">Đóng</button>
                             </div>
-                            <div class="mkt-digest-text"><t t-esc="this.state.executiveDigest.digest_text"/></div>
+                            <div class="mkt-digest-text"><t t-out="this.formatAiMarkdown(this.state.executiveDigest.digest_text)"/></div>
                         </div>
 
                         <div t-if="this.state.data.growth_loop.recommendations &amp;&amp; this.state.data.growth_loop.recommendations.length">

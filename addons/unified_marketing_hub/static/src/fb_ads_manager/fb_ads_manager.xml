@@ -234,10 +234,15 @@
                                                     <span t-else="" t-att-class="this.getDeliveryBadge(p.ad_delivery_state)"><t t-esc="p.ad_delivery_label"/></span>
                                                 </td>
                                                 <td style="white-space:nowrap;">
-                                                    <button t-if="p.state !== 'published'" class="mkt-btn-primary mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'publish')">Đăng ngay</button>
-                                                    <button t-elif="!p.is_sponsored" class="mkt-btn-teal mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'boost')">Boost Ads</button>
-                                                    <button t-elif="p.ad_delivery_state === 'paused' || p.ad_delivery_state === 'rejected_policy'" class="mkt-btn-outline mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'resume')">Bật lại</button>
-                                                    <button t-else="" class="mkt-btn-outline mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'pause')">Tạm dừng</button>
+                                                    <div style="display:flex;gap:5px;flex-wrap:nowrap;">
+                                                        <button t-if="p.state !== 'published'" class="mkt-btn-primary mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'publish')">Đăng ngay</button>
+                                                        <button t-elif="!p.is_sponsored" class="mkt-btn-teal mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'boost')">Boost Ads</button>
+                                                        <button t-elif="p.ad_delivery_state === 'paused' || p.ad_delivery_state === 'rejected_policy'" class="mkt-btn-outline mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'resume')">Bật lại</button>
+                                                        <button t-else="" class="mkt-btn-outline mkt-btn-xs" t-on-click.stop="() => this.postAction(p.id, 'pause')">Tạm dừng</button>
+                                                        <button class="mkt-btn-outline mkt-btn-xs" title="Xem riêng bình luận của bài này" t-on-click.stop="() => this.openPostInbox(p.id)">
+                                                            BL (<t t-esc="p.metrics.comments_count"/>)
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         </t>
@@ -376,36 +381,175 @@
                     </div>
                 </div>
 
-                <!-- ==================== TAB 3: FACEBOOK COMMENTS & INBOX ==================== -->
-                <div t-if="this.state.activeTab === 'inbox'" class="mkt-card dn-tab-panel">
-                    <div class="mkt-card-head">
-                        <div>
-                            <h3 class="mkt-card-title">Hộp thư Bình luận Đồng bộ 2 chiều với Facebook (:3002)</h3>
-                            <p class="mkt-card-sub">Phản hồi từ đây sẽ hiển thị ngay dưới bài viết trên Fanpage Facebook Giả lập</p>
+                <!-- ==================== TAB 3: FACEBOOK COMMENTS & INBOX (PHÂN CHIA THEO TỪNG BÀI ĐĂNG) ==================== -->
+                <div t-if="this.state.activeTab === 'inbox'" class="mkt-inbox-split dn-tab-panel">
+                    <!-- Cột trái: Danh sách Bài đăng để chọn lọc bình luận -->
+                    <div class="mkt-card mkt-inbox-sidebar">
+                        <div class="mkt-card-head" style="margin-bottom:10px;">
+                            <div>
+                                <h3 class="mkt-card-title">Chọn Bài đăng Facebook</h3>
+                                <p class="mkt-card-sub">Bình luận được tách riêng theo từng bài, không trộn lẫn</p>
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                t-attf-class="mkt-post-nav-item is-summary {{ this.state.inboxPostKey === 'grouped' ? 'active' : '' }}"
+                                t-on-click="() => this.selectInboxPost('grouped')">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
+                                <strong>Tất cả (Tách từng cụm bài)</strong>
+                                <span class="mkt-badge mkt-badge-info"><t t-esc="this.state.data.inbox.length"/> BL</span>
+                            </div>
+                            <div class="mkt-text-muted" style="font-size:11.5px;margin-top:3px;">
+                                Hiển thị phân nhóm rõ ràng theo từng bài viết • <t t-esc="this.getTotalPendingInbox()"/> chờ trả lời
+                            </div>
+                        </button>
+
+                        <div class="mkt-post-nav-list">
+                            <t t-foreach="this.getInboxPostList()" t-as="post" t-key="post.key">
+                                <button type="button"
+                                        t-attf-class="mkt-post-nav-item {{ this.state.inboxPostKey === post.key ? 'active' : '' }}"
+                                        t-on-click="() => this.selectInboxPost(post.key)">
+                                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;width:100%;">
+                                        <span class="mkt-post-nav-title"><t t-esc="post.title"/></span>
+                                        <span t-if="post.pending &gt; 0" class="mkt-unread-pill"><t t-esc="post.pending"/> mới</span>
+                                        <span t-else="" class="mkt-badge mkt-badge-muted"><t t-esc="post.total"/> BL</span>
+                                    </div>
+                                    <div class="mkt-post-nav-meta">
+                                        <span t-if="post.isSponsored" class="mkt-badge mkt-badge-info" style="font-size:10.5px;padding:1px 6px;">Quảng cáo</span>
+                                        <span t-else="" class="mkt-badge mkt-badge-muted" style="font-size:10.5px;padding:1px 6px;">Tự nhiên</span>
+                                        <span><t t-esc="post.total"/> bình luận</span>
+                                        <span t-if="post.negative &gt; 0" style="color:#dc2626;font-weight:700;">• <t t-esc="post.negative"/> khiếu nại</span>
+                                    </div>
+                                </button>
+                            </t>
                         </div>
                     </div>
-                    <div t-if="!this.state.data.inbox.length" class="mkt-text-muted" style="text-align:center;padding:30px;">Chưa có bình luận nào. Hãy mở Facebook Giả lập (:3002) để gửi bình luận thử!</div>
-                    <t t-foreach="this.state.data.inbox" t-as="i" t-key="i.id">
-                        <div class="mkt-list-item">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <strong><t t-esc="i.author_name"/> <span class="mkt-text-muted" style="font-weight:400;">• <t t-esc="i.post_title"/></span></strong>
-                                <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
+
+                    <!-- Cột phải: Luồng bình luận thuộc đúng bài đăng đang chọn -->
+                    <div class="mkt-card">
+                        <div class="mkt-card-head" style="margin-bottom:10px;flex-wrap:wrap;gap:10px;">
+                            <div>
+                                <h3 class="mkt-card-title">Hộp thư Bình luận Đồng bộ 2 chiều (:3002)</h3>
+                                <p class="mkt-card-sub">Phản hồi từ đây hiển thị ngay dưới đúng bài viết trên Facebook Giả lập</p>
                             </div>
-                            <div class="mkt-text-strong" style="font-size:13px;margin:7px 0;"><t t-esc="i.content"/></div>
-                            <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;gap:8px;">
-                                <span><strong>Gợi ý AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
-                                <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.useAiReply(i)">Dùng gợi ý</button>
-                            </div>
-                            <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
-                                <strong>Fanpage đã trả lời:</strong> <t t-esc="i.reply_text"/>
-                            </div>
-                            <div style="display:flex;gap:8px;">
-                                <input class="mkt-input" style="padding:6px 10px;font-size:12.5px;" placeholder="Trả lời trực tiếp lên bình luận Facebook..." t-att-value="this.state.replyDrafts[i.id] || ''" t-on-input="(ev) => (this.state.replyDrafts[i.id] = ev.target.value)"/>
-                                <button class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.sendReply(i)">Gửi lên FB</button>
-                                <button class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.convertInboxToLead(i.id)">Chi tiết</button>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                <button type="button" t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'all' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'all')">Tất cả</button>
+                                <button type="button" t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'new' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'new')">Chưa trả lời</button>
+                                <button type="button" t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'negative' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'negative')">Khiếu nại</button>
+                                <a href="http://localhost:3002" target="_blank" rel="noopener noreferrer" class="mkt-btn-outline mkt-btn-xs" style="text-decoration:none;">Mở FB :3002 ↗</a>
                             </div>
                         </div>
-                    </t>
+
+                        <!-- Chế độ 1: Xem riêng 1 bài đăng đang chọn -->
+                        <t t-if="this.state.inboxPostKey !== 'grouped'">
+                            <t t-set="ap" t-value="this.getActiveInboxPost()"/>
+                            <div t-if="ap" class="mkt-inbox-post-banner">
+                                <div style="flex:1;min-width:0;">
+                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <span t-if="ap.isSponsored" class="mkt-badge mkt-badge-info">Quảng cáo</span>
+                                        <span t-else="" class="mkt-badge mkt-badge-muted">Bài tự nhiên</span>
+                                        <strong class="mkt-text-strong" style="font-size:14px;"><t t-esc="ap.title"/></strong>
+                                    </div>
+                                    <div class="mkt-text-muted" style="font-size:12px;margin-top:4px;">
+                                        <t t-if="ap.productName"><t t-esc="ap.productName"/> • </t>
+                                        Tổng <b><t t-esc="ap.total"/></b> bình luận (<t t-esc="ap.pending"/> chờ trả lời)
+                                        <t t-if="ap.reach"> • Tiếp cận: <b><t t-esc="this.formatNumber(ap.reach)"/></b> • Cảm xúc: <b><t t-esc="ap.likes"/></b></t>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <t t-set="activeItems" t-value="this.getActiveInboxItems()"/>
+                            <div t-if="!activeItems.length" class="mkt-text-muted" style="text-align:center;padding:34px 16px;">
+                                Bài viết này chưa có bình luận nào phù hợp bộ lọc hiện tại. Hãy chọn bài khác ở cột bên trái hoặc mở Facebook Giả lập (:3002) để gửi bình luận thử.
+                            </div>
+
+                            <t t-foreach="activeItems" t-as="i" t-key="i.id">
+                                <div class="mkt-list-item">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <div>
+                                            <strong><t t-esc="i.author_name"/></strong>
+                                            <span class="mkt-text-muted" style="font-size:11.5px;margin-left:6px;"><t t-esc="i.received_at"/></span>
+                                        </div>
+                                        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                            <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
+                                            <span t-if="i.lead_id" class="mkt-badge mkt-badge-ok">Đã tạo Lead #<t t-esc="i.lead_id"/></span>
+                                            <span t-elif="i.state === 'replied'" class="mkt-badge mkt-badge-info">Đã trả lời</span>
+                                            <span t-else="" class="mkt-badge mkt-badge-warn">Chờ xử lý</span>
+                                        </div>
+                                    </div>
+                                    <div class="mkt-text-strong" style="font-size:13px;margin:8px 0;"><t t-esc="i.content"/></div>
+                                    <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                        <span><strong>Gợi ý AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
+                                        <button type="button" class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý</button>
+                                    </div>
+                                    <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
+                                        <strong>Fanpage đã trả lời:</strong> <t t-esc="i.reply_text"/>
+                                    </div>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                        <input class="mkt-input" style="flex:1;min-width:200px;padding:6px 10px;font-size:12.5px;" placeholder="Trả lời trực tiếp lên bình luận bài viết này..." t-att-value="this.state.replyDrafts[i.id] || ''" t-on-input="(ev) => (this.state.replyDrafts[i.id] = ev.target.value)"/>
+                                        <button type="button" class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.sendReply(i)">Gửi lên FB</button>
+                                        <button t-if="!i.lead_id" type="button" class="mkt-btn-teal mkt-btn-xs" t-on-click="() => this.quickConvertToLead(i)">+ Tạo Lead CRM</button>
+                                        <button type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.convertInboxToLead(i.id)">Chi tiết</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </t>
+
+                        <!-- Chế độ 2: Xem tất cả nhưng phân cụm rõ ràng theo từng bài viết -->
+                        <t t-else="">
+                            <t t-set="groups" t-value="this.getGroupedInboxSections()"/>
+                            <div t-if="!groups.length" class="mkt-text-muted" style="text-align:center;padding:34px 16px;">
+                                Không có bình luận nào phù hợp bộ lọc hiện tại.
+                            </div>
+                            <t t-foreach="groups" t-as="grp" t-key="grp.key">
+                                <div class="mkt-post-group-card">
+                                    <div class="mkt-post-group-head">
+                                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+                                            <span t-if="grp.isSponsored" class="mkt-badge mkt-badge-info">Quảng cáo</span>
+                                            <span t-else="" class="mkt-badge mkt-badge-muted">Bài tự nhiên</span>
+                                            <strong class="mkt-text-strong" style="font-size:13.5px;"><t t-esc="grp.title"/></strong>
+                                        </div>
+                                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                            <span class="mkt-badge mkt-badge-info"><t t-esc="grp.filteredItems.length"/> bình luận</span>
+                                            <button type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.selectInboxPost(grp.key)">Chỉ xem bài này</button>
+                                        </div>
+                                    </div>
+                                    <div class="mkt-post-group-body">
+                                        <t t-foreach="grp.filteredItems" t-as="i" t-key="i.id">
+                                            <div class="mkt-list-item">
+                                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                    <div>
+                                                        <strong><t t-esc="i.author_name"/></strong>
+                                                        <span class="mkt-text-muted" style="font-size:11.5px;margin-left:6px;"><t t-esc="i.received_at"/></span>
+                                                    </div>
+                                                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                                        <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
+                                                        <span t-if="i.lead_id" class="mkt-badge mkt-badge-ok">Đã tạo Lead #<t t-esc="i.lead_id"/></span>
+                                                        <span t-elif="i.state === 'replied'" class="mkt-badge mkt-badge-info">Đã trả lời</span>
+                                                        <span t-else="" class="mkt-badge mkt-badge-warn">Chờ xử lý</span>
+                                                    </div>
+                                                </div>
+                                                <div class="mkt-text-strong" style="font-size:13px;margin:7px 0;"><t t-esc="i.content"/></div>
+                                                <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                                    <span><strong>Gợi ý AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
+                                                    <button type="button" class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý</button>
+                                                </div>
+                                                <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
+                                                    <strong>Fanpage đã trả lời:</strong> <t t-esc="i.reply_text"/>
+                                                </div>
+                                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                                    <input class="mkt-input" style="flex:1;min-width:200px;padding:6px 10px;font-size:12.5px;" placeholder="Trả lời trực tiếp lên bình luận bài viết này..." t-att-value="this.state.replyDrafts[i.id] || ''" t-on-input="(ev) => (this.state.replyDrafts[i.id] = ev.target.value)"/>
+                                                    <button type="button" class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.sendReply(i)">Gửi lên FB</button>
+                                                    <button t-if="!i.lead_id" type="button" class="mkt-btn-teal mkt-btn-xs" t-on-click="() => this.quickConvertToLead(i)">+ Tạo Lead CRM</button>
+                                                    <button type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.convertInboxToLead(i.id)">Chi tiết</button>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
                 </div>
 
                 <!-- ==================== TAB 4: GUARDRAIL RULES & QUICK SIMULATOR ==================== -->

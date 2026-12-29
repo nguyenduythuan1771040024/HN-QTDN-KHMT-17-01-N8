@@ -228,15 +228,33 @@ class PotentialCustomerMarketingBridge(models.Model):
             rec.email_normalized = em
             rec.phone_e164 = ph
 
+    @staticmethod
+    def _score_to_interest_level(score):
+        """Thang chuẩn đồng bộ 2 chiều: <15 Thấp | 15–29 Trung Bình | >=30 Cao."""
+        val = int(score or 0)
+        if val >= 30:
+            return 'high'
+        if val >= 15:
+            return 'medium'
+        return 'low'
+
+    @staticmethod
+    def _interest_level_default_score(level):
+        return {'low': 10, 'medium': 20, 'high': 40}.get(level, 20)
+
     @api.model_create_multi
     def create(self, vals_list):
-        # Tự động ánh xạ utm_campaign -> mkt_campaign_id nếu chưa gắn sẵn
+        # Tự động ánh xạ utm_campaign -> mkt_campaign_id & đồng bộ 2 chiều lead_score <-> interest_level
         Campaign = self.env['mkt.campaign'].sudo()
         for vals in vals_list:
             if not vals.get('mkt_campaign_id') and vals.get('utm_campaign'):
                 camp = Campaign.search([('utm_campaign', '=', vals['utm_campaign'])], limit=1)
                 if camp:
                     vals['mkt_campaign_id'] = camp.id
+            if 'lead_score' in vals and 'interest_level' not in vals:
+                vals['interest_level'] = self._score_to_interest_level(vals['lead_score'])
+            elif 'interest_level' in vals and 'lead_score' not in vals:
+                vals['lead_score'] = self._interest_level_default_score(vals['interest_level'])
         leads = super().create(vals_list)
         # Tự động kích hoạt luồng Automation chào mừng Lead mới & bắn Meta CAPI Lead
         if not self.env.context.get('install_mode') and not self.env.context.get('skip_mkt_automation'):
@@ -260,7 +278,19 @@ class PotentialCustomerMarketingBridge(models.Model):
         return leads
 
     def write(self, vals):
+        vals = dict(vals)
+        if not self.env.context.get('skip_interest_score_sync'):
+            if 'lead_score' in vals and 'interest_level' not in vals:
+                vals['interest_level'] = self._score_to_interest_level(vals['lead_score'])
         res = super().write(vals)
+        if not self.env.context.get('skip_interest_score_sync') and 'interest_level' in vals and 'lead_score' not in vals:
+            target_lvl = vals['interest_level']
+            default_sc = self._interest_level_default_score(target_lvl)
+            mismatched = self.filtered(lambda r: self._score_to_interest_level(r.lead_score) != target_lvl)
+            if mismatched:
+                super(PotentialCustomerMarketingBridge, mismatched.with_context(skip_mkt_automation=True, skip_interest_score_sync=True)).write({
+                    'lead_score': default_sc,
+                })
         if not self.env.context.get('install_mode') and not self.env.context.get('skip_mkt_automation'):
             if 'interest_level' in vals or 'lead_score' in vals or 'source' in vals:
                 flows = self.env['mkt.automation.flow'].sudo().search([

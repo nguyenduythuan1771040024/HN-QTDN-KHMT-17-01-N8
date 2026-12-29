@@ -140,7 +140,16 @@ class VanBanDen(models.Model):
                 if cfg.get('api_key') and not guard.check_monthly_token_budget().get('over_budget'):
                     safe_txt = guard.mask_free_text_pii(extracted_text[:2000])
                     res = llm._call_api(cfg, [
-                        {'role': 'system', 'content': 'Tóm tắt ngắn gọn văn bản hành chính/doanh nghiệp sau thành 3 gạch đầu dòng tiếng Việt.'},
+                        {
+                            'role': 'system',
+                            'content': (
+                                'Bạn là thư ký tổng hợp văn bản hành chính của DaiNam Tech ERP. '
+                                'Tóm tắt chính xác nội dung văn bản thành đúng 3 dòng ngắn gọn (tiếng Việt chuẩn hành chính, không dùng ký tự Markdown cầu kỳ hay emoji):\n'
+                                '- Mục đích: ...\n'
+                                '- Yêu cầu chính: ...\n'
+                                '- Thời hạn / Lưu ý: ...'
+                            ),
+                        },
                         {'role': 'user', 'content': safe_txt},
                     ])
                     ai_s = (res['choices'][0]['message'].get('content') or '').strip()

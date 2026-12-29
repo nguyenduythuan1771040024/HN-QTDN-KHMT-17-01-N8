@@ -261,14 +261,17 @@ def post_init_hook(env):
         })
 
     # Gắn Lead CRM & Đơn hàng hiện có vào chiến dịch để Dashboard ROI có số liệu thật ngay lập tức!
+    level_base_scores = {'high': 42, 'medium': 20, 'low': 8}
     for idx, l in enumerate(leads):
         camp_use = camp_erp if idx % 2 == 0 else (camp_summit or camp_erp)
+        base_sc = level_base_scores.get(l.interest_level or 'medium', 20)
+        synced_score = base_sc + (idx % 3) * 4 if (l.interest_level or 'medium') != 'low' else 8
         l.with_context(skip_mkt_automation=True).write({
             'mkt_campaign_id': camp_use.id,
             'utm_source': camp_use.utm_source,
             'utm_medium': camp_use.utm_medium,
             'utm_campaign': camp_use.utm_campaign,
-            'lead_score': 20 + idx * 8,
+            'lead_score': synced_score,
         })
 
     orders = env['khach_hang.order'].sudo().search([('state', 'in', ('confirmed', 'shipping', 'done'))], limit=6)

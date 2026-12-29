@@ -226,16 +226,31 @@ class MktContent(models.Model):
                     if rec.channel_type == 'email':
                         sys_msg = (
                             'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
-                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không giải thích thêm). '
-                            'Trong đó "body" là đoạn HTML gọn gàng dùng inline CSS, có lời chào {{ name | default:"Quý Đối tác" }}, '
-                            '3 gạch đầu dòng lợi ích cốt lõi, 1 nút CTA <a href="{{ card_url }}" data-dn-cta="1" style="display:inline-block;background:#1e40af;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;">...</a> '
+                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không giải thích thêm, không emoji). '
+                            'Trong đó "body" là đoạn HTML gọn gàng dùng inline CSS chuẩn doanh nghiệp, có lời chào {{ name | default:"Quý Đối tác" }}, '
+                            '3 gạch đầu dòng lợi ích cốt lõi đo lường được, 1 nút CTA <a href="{{ card_url }}" data-dn-cta="1" style="display:inline-block;background:#1e40af;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;">...</a> '
                             'và 1 dòng nhỏ có liên kết <a href="{{ unsubscribe_url }}">hủy đăng ký</a>. Không bịa giảm giá vô căn cứ.'
+                        )
+                    elif rec.channel_type == 'sms':
+                        sys_msg = (
+                            'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
+                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."}. '
+                            '"body" là tin nhắn SMS tiếng Việt KHÔNG DẤU (chuẩn GSM-7 <= 155 ký tự), bắt đầu bằng [DAINAM TECH], '
+                            'chứa biến {{ name | default:"Quy khach" }} và kết thúc bằng "Soan TC gui 19006868 de tu choi.".'
+                        )
+                    elif rec.channel_type in ('in_app', 'web_push'):
+                        sys_msg = (
+                            'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
+                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không emoji rườm rà). '
+                            '"subject" ngắn gọn <= 55 ký tự hấp dẫn; "body" súc tích 1–2 câu (<= 140 ký tự), '
+                            'có biến {{ name | default:"Quý Đối tác" }} và lời kêu gọi xem chi tiết trên Cổng Khách hàng.'
                         )
                     else:
                         sys_msg = (
                             'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
-                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không giải thích thêm). '
-                            'Không bịa đặt mức giảm giá vô căn cứ. Luôn dùng biến {{ name | default:"Quý Đối tác" }}.'
+                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không giải thích thêm, không emoji rườm rà). '
+                            '"body" trình bày mạch lạc 3–5 dòng (gồm lời chào {{ name | default:"Quý Đối tác" }}, 2–3 ý lợi ích bằng dấu ✓ và đường dẫn {{ card_url }}). '
+                            'Không bịa đặt mức giảm giá vô căn cứ.'
                         )
                     res = llm._call_api(cfg, [
                         {'role': 'system', 'content': sys_msg},

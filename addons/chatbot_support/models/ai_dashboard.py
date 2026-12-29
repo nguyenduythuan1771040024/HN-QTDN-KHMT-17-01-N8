@@ -102,13 +102,23 @@ class AISummary(models.Model):
         prod_block = '\n'.join(prod_stats) if prod_stats else '  (chưa có dữ liệu)'
 
         today_str = today.strftime('%d/%m/%Y')
-        prompt = f"""Bạn là trợ lý AI phân tích kinh doanh. Hãy viết bản tóm tắt ngắn gọn tình hình ngày {today_str} bằng tiếng Việt:
-- Đơn hàng mới hôm nay: {total_orders_today}
-- Doanh thu hôm nay: {total_revenue_today:,.0f} VNĐ
-- Task quá hạn: {overdue_tasks} | Task đang mở: {open_tasks}
-- Khách hàng rủi ro cao: {high_churn} | Phản hồi tiêu cực (7 ngày): {neg_feedbacks}
-Nhân viên nổi bật:\n{nv_block}
-Sản phẩm:\n{prod_block}"""
+        sys_prompt = (
+            "Bạn là Chuyên gia Phân tích Điều hành (BI Analyst) của DaiNam Tech ERP.\n"
+            "Hãy viết bản tin điều hành ngày súc tích bằng tiếng Việt chuẩn Markdown (tối đa 6 gạch đầu dòng, chia 3 mục rõ ràng):\n"
+            "- **Tình hình kinh doanh & vận hành:** tóm tắt doanh thu, đơn hàng và tiến độ công việc.\n"
+            "- **Cảnh báo cần lưu ý:** nêu rõ công việc quá hạn, khách hàng rủi ro cao hoặc phản hồi tiêu cực.\n"
+            "- **Hành động ưu tiên:** đề xuất 1–2 việc cụ thể Ban Giám Đốc nên xử lý ngay hôm nay.\n"
+            "QUY TẮC: GIỮ NGUYÊN 100% số liệu đã cung cấp (không bịa số), KHÔNG dùng emoji, KHÔNG viết lời mở đầu dài dòng."
+        )
+        prompt = (
+            f"Dữ liệu ERP ngày {today_str}:\n"
+            f"- Đơn hàng mới hôm nay: {total_orders_today}\n"
+            f"- Doanh thu hôm nay: {total_revenue_today:,.0f} VNĐ\n"
+            f"- Công việc quá hạn: {overdue_tasks} | Công việc đang mở: {open_tasks}\n"
+            f"- Khách hàng rủi ro rời bỏ cao: {high_churn} | Phản hồi tiêu cực (7 ngày): {neg_feedbacks}\n"
+            f"Nhân viên nổi bật:\n{nv_block}\n"
+            f"Sản phẩm / giải pháp:\n{prod_block}"
+        )
 
         if config:
             if config.gemini_api_key:
@@ -117,8 +127,8 @@ Sản phẩm:\n{prod_block}"""
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={config.gemini_api_key}"
                     resp = requests.post(
                         url,
-                        json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 500, "temperature": 0.4}},
-                        timeout=20,
+                        json={"contents": [{"parts": [{"text": f"{sys_prompt}\n\n{prompt}"}]}], "generationConfig": {"maxOutputTokens": 600, "temperature": 0.35}},
+                        timeout=25,
                     )
                     resp.raise_for_status()
                     ai_text = (
@@ -131,9 +141,9 @@ Sản phẩm:\n{prod_block}"""
                     _logger.warning("[F10] Gemini summary lỗi: %s", e)
             else:
                 try:
-                    text = config.call_unified_llm(prompt)
+                    text = config.call_unified_llm(prompt, system_prompt=sys_prompt)
                     if text:
-                        return text, 'unified-llm'
+                        return text.strip(), 'unified-llm'
                 except Exception as e:
                     _logger.info("[F10] Unified LLM không khả dụng, dùng bản tóm tắt nội bộ: %s", e)
 
@@ -145,10 +155,10 @@ Sản phẩm:\n{prod_block}"""
     def _fallback_summary(self, today, orders, revenue, overdue, open_t, churn, neg):
         today_str = today.strftime('%d/%m/%Y') if hasattr(today, 'strftime') else str(today)
         return (
-            f"Tóm tắt tình hình kinh doanh ngày {today_str}:\n"
-            f"• Đơn hàng hôm nay: {orders} | Doanh thu: {revenue:,.0f} VNĐ\n"
-            f"• Công việc quá hạn: {overdue} | Công việc đang mở: {open_t}\n"
-            f"• Khách hàng rủi ro rời bỏ cao: {churn} | Phản hồi tiêu cực (7 ngày): {neg}"
+            f"### Bản tin điều hành ngày {today_str}\n"
+            f"- **Kinh doanh hôm nay:** {orders} đơn hàng mới — Doanh thu **{revenue:,.0f} VNĐ**\n"
+            f"- **Tiến độ công việc:** {overdue} công việc quá hạn | {open_t} công việc đang mở\n"
+            f"- **Chăm sóc khách hàng:** {churn} khách hàng rủi ro cao | {neg} phản hồi tiêu cực (7 ngày gần nhất)"
         )
 
     @api.model

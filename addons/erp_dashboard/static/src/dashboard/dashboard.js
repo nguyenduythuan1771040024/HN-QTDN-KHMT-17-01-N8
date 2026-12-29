@@ -1,15 +1,63 @@
 /** @odoo-module **/
 
-import { Component, proxy, useProps, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, proxy, useProps, onMounted, onWillUnmount, markup } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
 import { useService } from "@web/core/utils/hooks";
+
+function renderAiBriefHtml(text) {
+    if (!text) return markup("");
+    const esc = String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\r\n/g, "\n");
+    const inline = (s) => s
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+    const out = [];
+    let listType = null;
+    let inQuote = false;
+    const closeList = () => { if (listType) { out.push(`</${listType}>`); listType = null; } };
+    const closeQuote = () => { if (inQuote) { out.push("</blockquote>"); inQuote = false; } };
+    for (const rawLine of esc.split("\n")) {
+        const line = rawLine.trim();
+        if (!line) { closeList(); closeQuote(); continue; }
+        if (/^&gt;\s?/.test(line)) {
+            closeList();
+            if (!inQuote) { out.push("<blockquote>"); inQuote = true; }
+            out.push(`<p>${inline(line.replace(/^&gt;\s?/, ""))}</p>`);
+            continue;
+        }
+        closeQuote();
+        const hm = line.match(/^#{1,4}\s+(.+)$/);
+        if (hm) { closeList(); out.push(`<h4>${inline(hm[1])}</h4>`); continue; }
+        const um = line.match(/^[-*•✓]\s+(.+)$/);
+        if (um) {
+            if (listType !== "ul") { closeList(); out.push("<ul>"); listType = "ul"; }
+            out.push(`<li>${inline(um[1])}</li>`);
+            continue;
+        }
+        const om = line.match(/^\d+[.)]\s+(.+)$/);
+        if (om) {
+            if (listType !== "ol") { closeList(); out.push("<ol>"); listType = "ol"; }
+            out.push(`<li>${inline(om[1])}</li>`);
+            continue;
+        }
+        closeList();
+        out.push(`<p>${inline(line)}</p>`);
+    }
+    closeQuote(); closeList();
+    return markup(out.join(""));
+}
 
 export class ExecutiveDashboard extends Component {
     static template = "erp_dashboard.ExecutiveDashboard";
     props = useProps();
 
     setup() {
+        this.formatAiMarkdown = renderAiBriefHtml;
         this.action = useService("action");
         this.state = proxy({
             data: null,

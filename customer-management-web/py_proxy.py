@@ -44,7 +44,7 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length) if length > 0 else None
         skip_headers = {"host", "content-length"}
-        if self.path.startswith("/api/"):
+        if self.path.startswith(("/api/", "/chatbot/")):
             # Cô lập phiên Customer JWT (:3000) khỏi cookie session_id Admin Odoo (:8069) dùng chung localhost
             skip_headers.add("cookie")
         headers = {k: v for k, v in self.headers.items() if k.lower() not in skip_headers}
@@ -55,7 +55,7 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
             headers["X-Forwarded-For"] = f"{prev_xff}, {client_ip}" if prev_xff else client_ip
         req = urllib.request.Request(url, data=body, headers=headers, method=self.command)
         try:
-            with _PROXY_OPENER.open(req, timeout=30) as resp:
+            with _PROXY_OPENER.open(req, timeout=120) as resp:
                 data = resp.read()
                 self.send_response(resp.status)
                 for k, v in resp.getheaders():

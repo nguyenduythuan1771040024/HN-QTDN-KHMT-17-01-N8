@@ -934,9 +934,9 @@ class MktStudioController(http.Controller):
         contents = env['mkt.content'].sudo().search([('campaign_id', 'in', camps.ids)] if camps else [], order='id desc', limit=40)
         cards = env['mkt.card.config'].sudo().search([('campaign_id', 'in', camps.ids)] if camps else [], order='id desc', limit=15)
         pub_dom = ['|', ('content_id.campaign_id', 'in', camps.ids), ('content_id', '=', False)] if camps else [('content_id', '=', False)]
-        pubs = env['mkt.social.publication'].sudo().search(pub_dom, order='id desc', limit=25)
+        pubs = env['mkt.social.publication'].sudo().search(pub_dom, order='id desc', limit=50)
         inbox_dom = ['|', ('campaign_id', 'in', camps.ids), ('campaign_id', '=', False)] if camps else [('campaign_id', '=', False)]
-        inbox = env['mkt.social.interaction'].sudo().search(inbox_dom, order='received_at desc, id desc', limit=35)
+        inbox = env['mkt.social.interaction'].sudo().search(inbox_dom, order='received_at desc, id desc', limit=150)
         channels = env['mkt.channel.account'].sudo().search(company_dom + [('active', '=', True)], order='id asc')
         links = env['mkt.link.tracker'].sudo().search(
             [('campaign_id', 'in', camps.ids)] if camps else [],
@@ -964,12 +964,21 @@ class MktStudioController(http.Controller):
 
         env_no_llm = env(context=dict(env.context, skip_ai_llm=True))
         inbox_rows = []
+        pub_inbox_stats = {}
         for i in inbox:
             cls_fallback = None
             if not i.ai_intent or not i.ai_suggested_reply:
                 cls_fallback = classify_social_interaction(env_no_llm, i.content, i.author_name)
+            pub_id = i.publication_id.id if i.publication_id else False
+            if pub_id:
+                st = pub_inbox_stats.setdefault(pub_id, {'total': 0, 'pending': 0})
+                st['total'] += 1
+                if i.state == 'new':
+                    st['pending'] += 1
             inbox_rows.append({
                 'id': i.id,
+                'publication_id': pub_id,
+                'post_title': (i.publication_id.headline or i.publication_id.name) if i.publication_id else 'Tin nhắn trực tiếp / Chưa gắn bài đăng',
                 'author_name': i.author_name,
                 'author_handle': i.author_handle or '',
                 'channel': i.channel_account_id.name,
@@ -986,9 +995,23 @@ class MktStudioController(http.Controller):
                 'conversation_id': i.conversation_id.id if i.conversation_id else False,
             })
 
+        customers = env['khach_hang.customer'].sudo().search([], order='id asc', limit=25)
+        tg_acc = channels.filtered(lambda ch: ch.channel_type == 'telegram')[:1]
+        wh_acc = channels.filtered(lambda ch: ch.channel_type == 'webhook')[:1]
+        has_webhook_cfg = bool(wh_acc and (wh_acc.get_effective_secret('api_endpoint') or '').strip())
+
         return {
             'campaigns': [{'id': c.id, 'code': c.code, 'name': c.name, 'state': c.state} for c in camps],
             'channels': [{'id': ch.id, 'name': ch.name, 'channel_type': ch.channel_type, 'mode': ch.mode} for ch in channels],
+            'customers': [{
+                'id': cu.id,
+                'name': cu.name,
+                'username': cu.username or '',
+                'email': cu.email or '',
+                'phone': cu.phone or '',
+            } for cu in customers],
+            'default_telegram_chat_id': (tg_acc.default_chat_id or '').strip() if tg_acc else '',
+            'has_webhook_configured': has_webhook_cfg,
             'contents': [{
                 'id': c.id,
                 'name': c.name,
@@ -1031,13 +1054,17 @@ class MktStudioController(http.Controller):
             'publications': [{
                 'id': p.id,
                 'name': p.name,
+                'headline': p.headline or p.content_id.name or p.name,
                 'channel_type': p.channel_type,
                 'account_name': p.channel_account_id.name,
+                'is_sponsored': bool(p.is_sponsored),
                 'state': p.state,
                 'reach': p.reach,
                 'likes': p.likes,
                 'comments': p.comments_count,
                 'shares': p.shares_count,
+                'inbox_count': pub_inbox_stats.get(p.id, {}).get('total', 0),
+                'inbox_pending': pub_inbox_stats.get(p.id, {}).get('pending', 0),
                 'error': p.error_message or '',
             } for p in pubs],
             'inbox': inbox_rows,
@@ -1270,11 +1297,15 @@ class MktStudioController(http.Controller):
         return {'ok': True, 'retried': retried, 'processed': processed}
 
     @http.route('/mkt_hub/studio/send_test', type='jsonrpc', auth='user')
-    def studio_send_test(self, content_id=None, target_address='', channel_type=None, subject='', body_html='', body_text=''):
+    def studio_send_test(self, content_id=None, target_address='', channel_type=None, subject='', body_html='', body_text='', customer_id=None):
         """
         Gửi bản xem thử [BẢN XEM THỬ] trực tiếp cho Chuyên viên Marketing kiểm tra giao diện & biến cá nhân hóa:
         - KHÔNG tạo bản ghi mkt.dispatch.queue hay mkt.tracking.event -> KHÔNG làm sai lệch KPI chiến dịch.
         - Bỏ qua Consent/Quiet Hours/Fatigue để test mọi lúc.
+        - Hỗ trợ thông minh theo từng kênh:
+          + in_app / web_push: chọn trực tiếp khách hàng CRM (KHÔNG bắt nhập Email/SĐT); in_app đẩy thật lên chuông Cổng :3000.
+          + webhook / telegram: tự dùng Webhook URL hoặc Telegram Chat ID mặc định nếu bỏ trống.
+          + email / sms / zalo_zns: chuẩn hóa và kiểm tra đúng định dạng địa chỉ kênh.
         """
         _require_marketing_write(require_manager=False)
         env = request.env
@@ -1292,6 +1323,15 @@ class MktStudioController(http.Controller):
             else env['mkt.channel.account'].sudo().search([('channel_type', '=', ch_type), ('active', '=', True)], limit=1)
         )
 
+        cust = env['khach_hang.customer'].sudo().browse()
+        if customer_id:
+            try:
+                cust = env['khach_hang.customer'].sudo().browse(int(customer_id)).exists()
+            except (TypeError, ValueError):
+                cust = env['khach_hang.customer'].sudo().browse()
+        if ch_type in ('in_app', 'web_push') and not cust:
+            cust = env['khach_hang.customer'].sudo().search([], order='id asc', limit=1)
+
         raw_addr = (target_address or '').strip()
         if ch_type == 'email':
             addr = normalize_email(raw_addr)
@@ -1302,18 +1342,26 @@ class MktStudioController(http.Controller):
             if not addr:
                 return {'ok': False, 'error': 'Vui lòng nhập số điện thoại Việt Nam hợp lệ (VD: 0912345678).'}
         elif ch_type == 'telegram':
-            addr = raw_addr or (account.default_chat_id if account else '')
+            addr = raw_addr or (account.default_chat_id.strip() if (account and account.default_chat_id) else '')
             if not addr:
-                return {'ok': False, 'error': 'Vui lòng nhập Telegram Chat ID nhận bản xem thử.'}
+                return {'ok': False, 'error': 'Vui lòng nhập Telegram Chat ID hoặc cấu hình Chat ID mặc định cho kênh Telegram.'}
+        elif ch_type == 'webhook':
+            configured_ep = (account.get_effective_secret('api_endpoint') or '').strip() if account else ''
+            addr = raw_addr if raw_addr.startswith('http') else ''
+            if not addr and not configured_ep and (account and account.mode == 'production'):
+                return {'ok': False, 'error': 'Chưa có Discord / Slack Webhook URL mặc định — vui lòng dán URL Webhook để gửi thử.'}
         else:
-            addr = raw_addr or 'test-preview'
+            addr = raw_addr or (f'customer:{cust.id}' if cust else 'test-preview')
 
         base_url = env['ir.config_parameter'].sudo().get_str('web.base.url', 'http://127.0.0.1:8069').rstrip('/')
+        portal_url = env['ir.config_parameter'].sudo().get_str('mkt.web_portal_url', 'http://localhost:3000').rstrip('/')
+        recipient_display = cust.name if cust else 'Nguyễn Minh Quang'
+        recipient_first = (recipient_display.split()[-1] if recipient_display else 'Quang')
         sample_ctx = {
-            'name': 'Nguyễn Minh Quang',
-            'first_name': 'Quang',
-            'customer_name': 'Nguyễn Minh Quang',
-            'company_name': 'Công ty Cổ phần Công nghệ Khởi Nghiệp Việt',
+            'name': recipient_display,
+            'first_name': recipient_first,
+            'customer_name': recipient_display,
+            'company_name': cust.name if cust else 'Công ty Cổ phần Công nghệ Khởi Nghiệp Việt',
             'product_name': 'Gói DaiNam Tech ERP Pro 2026',
             'campaign_name': content.campaign_id.name if (content and content.campaign_id) else 'Chiến dịch Xem thử',
             'utm_campaign': content.campaign_id.utm_campaign if (content and content.campaign_id) else 'preview_test',
@@ -1334,13 +1382,33 @@ class MktStudioController(http.Controller):
         rendered_body = render_safe_template(raw_body or 'Nội dung xem thử từ DaiNam Tech ERP.', sample_ctx, is_html=is_html)
 
         if ch_type == 'in_app':
+            cta_url = (
+                content.campaign_id.fallback_url
+                if (content and content.campaign_id and content.campaign_id.fallback_url)
+                else f'{portal_url}/products.html'
+            )
+            rec = env['mkt.inapp.notification'].sudo().create({
+                'customer_id': cust.id if cust else False,
+                'user_id': env.user.id,
+                'campaign_id': False,
+                'dispatch_id': False,
+                'event_code': 'campaign',
+                'title': rendered_subj,
+                'content': rendered_body,
+                'cta_url': cta_url,
+            })
+            cust_label = (
+                f'{cust.name} (@{cust.username or cust.id}) — Chuông Cổng :3000'
+                if cust else 'Hộp thư nội bộ ERP'
+            )
             return {
                 'ok': True,
                 'channel': ch_type,
-                'address': addr,
-                'mode': account.mode if account else 'sandbox',
-                'external_id': f'TEST-INAPP-{uuid.uuid4().hex[:8]}',
+                'address': cust_label,
+                'mode': 'production',
+                'external_id': f'INAPP-TEST-{rec.id}',
                 'subject': rendered_subj,
+                'delivery_note': 'Đã đẩy trực tiếp vào Chuông thông báo Cổng Web Khách hàng (:3000) & Thông báo Odoo (không ảnh hưởng KPI chiến dịch).',
                 'error': '',
             }
 
@@ -1352,21 +1420,52 @@ class MktStudioController(http.Controller):
             normalized_address=addr,
             campaign_id=False,
             content_id=content or False,
-            customer_id=False,
-            recipient_name='Nguyễn Minh Quang',
+            customer_id=cust or False,
+            recipient_name=recipient_display,
             rendered_subject=rendered_subj,
             rendered_body=rendered_body,
             unsubscribe_url=f'{base_url}/mkt/preferences/preview',
             access_token='',
         )
         res = send_via_adapter(fake_job)
+        if ch_type == 'web_push':
+            sub_count = (
+                env['mkt.webpush.subscription'].sudo().search_count([
+                    ('active', '=', True),
+                    ('customer_id', '=', cust.id),
+                ]) if cust else 0
+            )
+            is_live_push = bool(account and account.mode == 'production' and sub_count > 0 and str(res.get('external_msg_id', '')).startswith('VAPID-'))
+            cust_label = f'{cust.name} (@{cust.username or cust.id}) — Trình duyệt :3000' if cust else 'Trình duyệt khách hàng :3000'
+            return {
+                'ok': bool(res.get('ok')),
+                'channel': ch_type,
+                'address': cust_label,
+                'mode': 'production' if is_live_push else 'sandbox',
+                'external_id': res.get('external_msg_id', ''),
+                'subject': rendered_subj,
+                'webpush_sub_count': sub_count,
+                'delivery_note': (
+                    f'Đã gửi W3C Web Push thật tới {sub_count} trình duyệt đã đăng ký của khách hàng.'
+                    if is_live_push else
+                    'Khách hàng này chưa bật quyền "Nhận thông báo trình duyệt" trên Cổng :3000 nên hệ thống đã chạy kiểm thử an toàn (Sandbox) — không cần nhập Email/SĐT.'
+                ),
+                'error': res.get('error', ''),
+            }
+
+        display_addr = (
+            (raw_addr if raw_addr.startswith('http') else 'Discord / Slack Webhook mặc định (đã cấu hình)')
+            if ch_type == 'webhook'
+            else addr
+        )
         return {
             'ok': bool(res.get('ok')),
             'channel': ch_type,
-            'address': addr,
+            'address': display_addr,
             'mode': account.mode if account else 'sandbox',
             'external_id': res.get('external_msg_id', ''),
             'subject': rendered_subj,
+            'delivery_note': '',
             'error': res.get('error', ''),
         }
 

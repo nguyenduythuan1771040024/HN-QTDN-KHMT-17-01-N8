@@ -72,7 +72,18 @@
         </field>
     </record>
 
-    <!-- 2. Mở rộng Form Khách Hàng Tiềm Năng (Lead) — sửa XPath chính xác cấp sheet -->
+    <!-- 2. Mở rộng Danh sách & Form Khách Hàng Tiềm Năng (Lead) -->
+    <record id="view_potential_customer_tree_inherit_mkt" model="ir.ui.view">
+        <field name="name">khach_hang.potential_customer.list.inherit.mkt</field>
+        <field name="model">khach_hang.potential_customer</field>
+        <field name="inherit_id" ref="customer_management.view_potential_customer_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='interest_level']" position="after">
+                <field name="lead_score" string="Điểm Lead" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
     <record id="view_potential_customer_form_inherit_mkt" model="ir.ui.view">
         <field name="name">khach_hang.potential_customer.form.inherit.mkt</field>
         <field name="model">khach_hang.potential_customer</field>

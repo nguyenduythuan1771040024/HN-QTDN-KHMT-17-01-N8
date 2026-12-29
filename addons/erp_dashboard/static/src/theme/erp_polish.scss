@@ -2861,6 +2861,13 @@ body.dn-dark-mode {
         color: #e2e8f0 !important;
         border: 1px solid rgba(255, 255, 255, 0.12) !important;
         box-shadow: inset 3px 0 0 #38bdf8 !important;
+        h4, strong { color: #f8fafc !important; }
+        code { background: rgba(56, 189, 248, 0.16) !important; color: #93c5fd !important; }
+        blockquote {
+            background: rgba(15, 118, 110, 0.22) !important;
+            border-left-color: #2dd4bf !important;
+            color: #ccfbf1 !important;
+        }
     }
 
     .erp-link-btn {

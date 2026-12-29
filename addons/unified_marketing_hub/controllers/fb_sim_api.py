@@ -596,7 +596,7 @@ class MktFbSimController(http.Controller):
         ch_fb = env['mkt.channel.account'].sudo().search([('channel_type', '=', 'facebook'), ('active', '=', True)], limit=1)
         inbox = env['mkt.social.interaction'].sudo().search([
             ('channel_account_id.channel_type', '=', 'facebook'),
-        ], order='received_at desc, id desc', limit=40)
+        ], order='received_at desc, id desc', limit=150)
 
         sp = sum(p.ad_spend or 0.0 for p in pubs)
         imps = sum(p.impressions or 0 for p in pubs)
@@ -671,7 +671,10 @@ class MktFbSimController(http.Controller):
             'inbox': [{
                 'id': i.id,
                 'publication_id': i.publication_id.id if i.publication_id else False,
-                'post_title': (i.publication_id.headline or i.publication_id.name) if i.publication_id else '',
+                'post_title': (i.publication_id.headline or i.publication_id.name) if i.publication_id else 'Tin nhắn Fanpage / Chưa gắn bài đăng',
+                'post_is_sponsored': bool(i.publication_id.is_sponsored) if i.publication_id else False,
+                'post_delivery_label': DELIVERY_STATE_LABELS.get(i.publication_id.ad_delivery_state, '') if i.publication_id else '',
+                'interaction_type': i.interaction_type or 'comment',
                 'author_name': i.author_name,
                 'author_handle': i.author_handle or '',
                 'content': i.content,
@@ -681,7 +684,8 @@ class MktFbSimController(http.Controller):
                 'ai_suggested_reply': i.ai_suggested_reply or '',
                 'state': i.state,
                 'lead_id': i.lead_id.id if i.lead_id else False,
-                'received_at': fields.Datetime.to_string(i.received_at) if i.received_at else '',
+                'conversation_id': i.conversation_id.id if i.conversation_id else False,
+                'received_at': (i.received_at + timedelta(hours=7)).strftime('%d/%m/%Y %H:%M') if i.received_at else '',
             } for i in inbox],
             'options': {
                 'campaigns': [{'id': c.id, 'code': c.code or '', 'name': c.name} for c in campaigns],

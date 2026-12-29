@@ -141,12 +141,15 @@
         <field name="model">mkt.social.interaction</field>
         <field name="arch" type="xml">
             <search>
+                <field name="publication_id" string="Bài đăng"/>
                 <field name="author_name"/>
                 <field name="content"/>
                 <filter string="Chưa xử lý" name="new" domain="[('state', '=', 'new')]"/>
                 <filter string="Khiếu nại / Tiêu cực" name="negative" domain="[('sentiment', '=', 'negative')]"/>
                 <filter string="Đã chuyển khách tiềm năng" name="converted" domain="[('state', '=', 'converted_lead')]"/>
                 <group>
+                    <filter string="Bài đăng" name="group_publication" context="{'group_by': 'publication_id'}"/>
+                    <filter string="Nền tảng / Kênh" name="group_channel" context="{'group_by': 'channel_account_id'}"/>
                     <filter string="Cảm xúc" name="group_sentiment" context="{'group_by': 'sentiment'}"/>
                     <filter string="Trạng thái" name="group_state" context="{'group_by': 'state'}"/>
                 </group>
@@ -160,6 +163,7 @@
         <field name="arch" type="xml">
             <list decoration-danger="sentiment == 'negative'" decoration-success="state == 'converted_lead'">
                 <field name="received_at"/>
+                <field name="publication_id" string="Bài đăng"/>
                 <field name="channel_account_id"/>
                 <field name="interaction_type" widget="badge"/>
                 <field name="author_name"/>
@@ -212,9 +216,10 @@
     </record>
 
     <record id="action_mkt_social_inbox" model="ir.actions.act_window">
-        <field name="name">Hộp thư tương tác Social</field>
+        <field name="name">Hộp thư Bình luận theo Bài đăng</field>
         <field name="res_model">mkt.social.interaction</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_mkt_social_inter_search"/>
+        <field name="context">{'search_default_group_publication': 1}</field>
     </record>
 </odoo>

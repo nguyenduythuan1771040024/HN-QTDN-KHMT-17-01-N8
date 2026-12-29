@@ -241,9 +241,10 @@ class MktTrackingEvent(models.Model):
                 cust_rec.with_context(skip_mkt_automation=True).sudo().write({'lead_score': (cust_rec.lead_score or 0) + delta})
             elif lead_rec:
                 new_score = (lead_rec.lead_score or 0) + delta
-                vals = {'lead_score': new_score}
-                if new_score >= 30:
-                    vals['interest_level'] = 'high'
+                vals = {
+                    'lead_score': new_score,
+                    'interest_level': lead_rec._score_to_interest_level(new_score),
+                }
                 lead_rec.with_context(skip_mkt_automation=True).sudo().write(vals)
 
         # Kích hoạt nhánh rẽ Automation tương ứng

@@ -206,12 +206,88 @@ class ChatbotWidget {
         } catch (e) {}
     }
 
+    formatChatbotMarkdown(text) {
+        const esc = (typeof escapeHtml === 'function' ? escapeHtml(text) : String(text || '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+        const inline = (s) => s
+            .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+
+        const lines = esc.replace(/\r\n/g, '\n').split('\n');
+        const out = [];
+        let listType = null;
+        let inTable = false;
+        let inQuote = false;
+        const closeList = () => { if (listType) { out.push(`</${listType}>`); listType = null; } };
+        const closeTable = () => { if (inTable) { out.push('</tbody></table></div>'); inTable = false; } };
+        const closeQuote = () => { if (inQuote) { out.push('</blockquote>'); inQuote = false; } };
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (line.startsWith('|') && line.endsWith('|') && line.length > 2) {
+                closeList(); closeQuote();
+                const rawCells = line.slice(1, -1).split('|').map(c => c.trim());
+                if (rawCells.every(c => /^[-:\s]+$/.test(c))) continue;
+                const cells = rawCells.map(inline);
+                if (!inTable) {
+                    out.push('<div class="cb-table-wrap"><table><thead><tr>' + cells.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>');
+                    inTable = true;
+                } else {
+                    out.push('<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>');
+                }
+                continue;
+            }
+            closeTable();
+
+            if (/^&gt;\s?/.test(line)) {
+                closeList();
+                if (!inQuote) { out.push('<blockquote class="cb-callout">'); inQuote = true; }
+                out.push(`<p>${inline(line.replace(/^&gt;\s?/, ''))}</p>`);
+                continue;
+            }
+            closeQuote();
+
+            const hMatch = line.match(/^#{1,4}\s+(.+)$/);
+            if (hMatch) {
+                closeList();
+                out.push(`<h4 class="cb-h">${inline(hMatch[1])}</h4>`);
+                continue;
+            }
+
+            const ulMatch = line.match(/^[-*•✓]\s+(.+)$/);
+            if (ulMatch) {
+                if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
+                out.push(`<li>${inline(ulMatch[1])}</li>`);
+                continue;
+            }
+
+            const olMatch = line.match(/^\d+[.)]\s+(.+)$/);
+            if (olMatch) {
+                if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
+                out.push(`<li>${inline(olMatch[1])}</li>`);
+                continue;
+            }
+
+            if (line === '') {
+                closeList();
+                continue;
+            }
+
+            closeList();
+            out.push(`<p class="cb-p">${inline(line)}</p>`);
+        }
+        closeTable(); closeQuote(); closeList();
+        return out.join('');
+    }
+
     addMessage(text, type = 'bot', messageId = null) {
         const messagesContainer = document.getElementById('chatbot-messages');
         const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        const safeText = (typeof escapeHtml === 'function' ? escapeHtml(text) : String(text || '')
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
-            .replace(/\n/g, '<br>');
+        const renderedBody = type === 'bot'
+            ? `<div class="cb-md">${this.formatChatbotMarkdown(text)}</div>`
+            : (typeof escapeHtml === 'function' ? escapeHtml(text) : String(text || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).replace(/\n/g, '<br>');
 
         const rateHtml = (type === 'bot' && messageId)
             ? `<div class="msg-rate-actions" data-msg-id="${Number(messageId)}">
@@ -225,7 +301,7 @@ class ChatbotWidget {
             <div class="chatbot-message ${type === 'user' ? 'user' : 'bot'}">
                 <div class="message-avatar">${type === 'bot' ? CHAT_SVG.bot : CHAT_SVG.user}</div>
                 <div class="message-content">
-                    ${safeText}
+                    ${renderedBody}
                     <div class="message-foot">
                         <span class="message-time">${time}</span>
                         ${rateHtml}

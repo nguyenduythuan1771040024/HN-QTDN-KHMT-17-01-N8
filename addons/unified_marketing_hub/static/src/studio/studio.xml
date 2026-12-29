@@ -147,14 +147,29 @@
                     </div>
 
                     <div t-if="this.state.showTestBar" class="mkt-alert-info" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
-                        <span style="font-size:12.5px;font-weight:600;">Gửi bản xem thử:</span>
-                        <input class="mkt-input" style="flex:1;min-width:210px;padding:6px 10px;font-size:12.5px;"
-                               placeholder="Nhập Email hoặc Telegram Chat ID nhận bản [BẢN XEM THỬ]..."
-                               t-att-value="this.state.testAddress"
-                               t-on-input="(ev) => (this.state.testAddress = ev.target.value)"/>
-                        <button class="mkt-btn-outline mkt-btn-xs" t-att-disabled="this.state.sendingTest" t-on-click="() => this.sendTestContent('email_tab')">
+                        <t t-set="testCfg" t-value="this.getTestBarConfig(this.state.selectedContent.channel_type)"/>
+                        <span style="font-size:12.5px;font-weight:700;">Gửi bản xem thử:</span>
+                        <t t-if="testCfg.needsCustomer">
+                            <select class="mkt-select" style="flex:1;min-width:230px;padding:6px 10px;font-size:12.5px;"
+                                    t-on-change="(ev) => (this.state.testCustomerId = ev.target.value)">
+                                <t t-foreach="this.state.customers" t-as="cu" t-key="cu.id">
+                                    <option t-att-value="cu.id" t-att-selected="this.isSameId(this.state.testCustomerId, cu.id)">
+                                        #<t t-esc="cu.id"/> — <t t-esc="cu.name"/><t t-if="cu.username"> (@<t t-esc="cu.username"/>)</t>
+                                    </option>
+                                </t>
+                            </select>
+                            <span style="font-size:11.5px;color:#0f766e;font-weight:600;"><t t-esc="testCfg.badge"/></span>
+                        </t>
+                        <t t-else="">
+                            <input class="mkt-input" style="flex:1;min-width:220px;padding:6px 10px;font-size:12.5px;"
+                                   t-att-placeholder="testCfg.placeholder"
+                                   t-att-value="this.state.testAddress"
+                                   t-on-input="(ev) => (this.state.testAddress = ev.target.value)"/>
+                            <span t-if="testCfg.badge" style="font-size:11.5px;color:#0f766e;font-weight:600;"><t t-esc="testCfg.badge"/></span>
+                        </t>
+                        <button class="mkt-btn-primary mkt-btn-xs" t-att-disabled="this.state.sendingTest" t-on-click="() => this.sendTestContent('email_tab')">
                             <span t-if="this.state.sendingTest">Đang gửi thử...</span>
-                            <span t-else="">Gửi thử cho tôi</span>
+                            <span t-else=""><t t-esc="testCfg.buttonLabel"/></span>
                         </button>
                     </div>
 
@@ -467,82 +482,186 @@
                 </div>
             </div>
 
-            <!-- ==================== TAB 4: SOCIAL PUBLISHER & OMNICHANNEL INBOX ==================== -->
-            <div t-if="this.state.activeTab === 'social'" class="mkt-grid-2 dn-tab-panel">
-                <div class="mkt-card">
-                    <h3 class="mkt-card-title" style="margin-bottom:10px;">Lịch đăng bài Social đa kênh</h3>
-                    <div t-if="!this.state.publications.length" style="padding:24px;text-align:center;color:#5c7084;">Chưa có bài đăng nào được lên lịch.</div>
-                    <t t-foreach="this.state.publications" t-as="p" t-key="p.id">
-                        <div class="mkt-list-item">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                                <strong><t t-esc="p.name"/></strong>
-                                <span t-att-class="p.state === 'published' ? 'mkt-badge mkt-badge-ok' : (p.state === 'failed' ? 'mkt-badge mkt-badge-danger' : 'mkt-badge mkt-badge-warn')">
-                                    <t t-esc="this.getSocialStateLabel(p.state)"/>
-                                </span>
-                            </div>
-                            <div style="font-size:12px;color:#5c7084;margin-top:4px;">
-                                Tiếp cận: <b><t t-esc="p.reach"/></b> • Thích: <b><t t-esc="p.likes"/></b> • Bình luận: <b><t t-esc="p.comments"/></b>
-                            </div>
-                            <div t-if="p.error" style="font-size:12px;color:#b42318;margin-top:4px;"><t t-esc="p.error"/></div>
-                            <div t-if="p.state !== 'published'" style="margin-top:8px;">
-                                <button class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.publishSocial(p.id)">
-                                    <span t-if="p.state === 'failed'">Thử đăng lại</span>
-                                    <span t-else="">Đăng bài ngay</span>
-                                </button>
-                            </div>
-                        </div>
-                    </t>
-                </div>
-
-                <div class="mkt-card">
+            <!-- ==================== TAB 4: SOCIAL PUBLISHER & OMNICHANNEL INBOX (PHÂN CHIA THEO BÀI ĐĂNG) ==================== -->
+            <div t-if="this.state.activeTab === 'social'" class="mkt-inbox-split dn-tab-panel">
+                <div class="mkt-card mkt-inbox-sidebar">
                     <div class="mkt-card-head" style="margin-bottom:10px;">
-                        <h3 class="mkt-card-title">Hộp thư Tương tác Social</h3>
-                        <div style="display:flex;gap:6px;">
-                            <button t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'all' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'all')">Tất cả</button>
-                            <button t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'new' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'new')">Chưa xử lý</button>
-                            <button t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'negative' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'negative')">Khiếu nại</button>
+                        <div>
+                            <h3 class="mkt-card-title">Lịch đăng bài Social đa kênh</h3>
+                            <p class="mkt-card-sub">Bấm vào từng bài đăng để xem riêng bình luận bên phải</p>
                         </div>
                     </div>
 
-                    <div t-if="!this.getFilteredInbox().length" style="padding:24px;text-align:center;color:#5c7084;">Không có tương tác nào phù hợp bộ lọc.</div>
+                    <button type="button"
+                            t-attf-class="mkt-post-nav-item is-summary {{ this.state.selectedPubKey === 'grouped' ? 'active' : '' }}"
+                            t-on-click="() => this.selectSocialPost('grouped')">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
+                            <strong>Tất cả (Tách theo từng bài)</strong>
+                            <span class="mkt-badge mkt-badge-info"><t t-esc="this.state.inbox.length"/> BL</span>
+                        </div>
+                        <div class="mkt-text-muted" style="font-size:11.5px;margin-top:3px;">
+                            Gom nhóm riêng từng bài đăng, không trộn lẫn bình luận
+                        </div>
+                    </button>
 
-                    <t t-foreach="this.getFilteredInbox()" t-as="i" t-key="i.id">
-                        <div class="mkt-list-item">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <strong><t t-esc="i.author_name"/> <span style="font-weight:400;color:#5c7084;">(<t t-esc="i.channel"/>)</span></strong>
-                                <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                                    <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
-                                    <span t-att-class="i.sentiment === 'negative' ? 'mkt-badge mkt-badge-danger' : (i.sentiment === 'positive' ? 'mkt-badge mkt-badge-ok' : 'mkt-badge mkt-badge-muted')">
-                                        <t t-esc="this.getSentimentLabel(i.sentiment)"/>
+                    <div t-if="!this.getSocialPostList().length" style="padding:24px;text-align:center;color:#5c7084;">Chưa có bài đăng nào được lên lịch.</div>
+                    <div class="mkt-post-nav-list">
+                        <t t-foreach="this.getSocialPostList()" t-as="p" t-key="p.key">
+                            <div t-attf-class="mkt-post-nav-item {{ this.state.selectedPubKey === p.key ? 'active' : '' }}"
+                                 t-on-click="() => this.selectSocialPost(p.key)">
+                                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%;">
+                                    <strong class="mkt-post-nav-title"><t t-esc="p.title"/></strong>
+                                    <span t-if="p.inboxPending &gt; 0" class="mkt-unread-pill"><t t-esc="p.inboxPending"/> mới</span>
+                                    <span t-else="" class="mkt-badge mkt-badge-muted"><t t-esc="p.inboxTotal"/> BL</span>
+                                </div>
+                                <div class="mkt-post-nav-meta">
+                                    <span t-att-class="p.state === 'published' ? 'mkt-badge mkt-badge-ok' : (p.state === 'failed' ? 'mkt-badge mkt-badge-danger' : 'mkt-badge mkt-badge-warn')" style="font-size:10.5px;padding:1px 6px;">
+                                        <t t-esc="this.getSocialStateLabel(p.state)"/>
                                     </span>
+                                    <span class="mkt-badge mkt-badge-info" style="font-size:10.5px;padding:1px 6px;"><t t-esc="(p.channel_type || 'social').toUpperCase()"/></span>
+                                    <span>Tiếp cận: <b><t t-esc="p.reach"/></b> • Thích: <b><t t-esc="p.likes"/></b></span>
+                                </div>
+                                <div t-if="p.error" style="font-size:11.5px;color:#b42318;margin-top:4px;"><t t-esc="p.error"/></div>
+                                <div t-if="p.id &amp;&amp; p.state !== 'published'" style="margin-top:6px;">
+                                    <button type="button" class="mkt-btn-primary mkt-btn-xs" t-on-click.stop="() => this.publishSocial(p.id)">
+                                        <span t-if="p.state === 'failed'">Thử đăng lại</span>
+                                        <span t-else="">Đăng bài ngay</span>
+                                    </button>
                                 </div>
                             </div>
-                            <div class="mkt-text-strong" style="font-size:13px;margin:7px 0;"><t t-esc="i.content"/></div>
-                            <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                                <span><strong>Gợi ý trả lời AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
-                                <button class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý AI</button>
-                            </div>
-                            <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
-                                <strong>Đã phản hồi:</strong> <t t-esc="i.reply_text"/>
-                            </div>
+                        </t>
+                    </div>
+                </div>
 
-                            <div style="display:flex;gap:6px;margin-bottom:7px;">
-                                <input class="mkt-input" style="padding:6px 10px;font-size:12.5px;"
-                                       placeholder="Nhập phản hồi nhanh cho khách..."
-                                       t-att-value="this.state.replyDrafts[i.id] || ''"
-                                       t-on-input="(ev) => (this.state.replyDrafts[i.id] = ev.target.value)"/>
-                                <button class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'reply')">Gửi</button>
-                            </div>
+                <div class="mkt-card">
+                    <div class="mkt-card-head" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                        <div>
+                            <h3 class="mkt-card-title">Hộp thư Bình luận theo Bài đăng</h3>
+                            <p class="mkt-card-sub">Phản hồi, phân loại AI và chuyển khách tiềm năng CRM ngay trên từng bài</p>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'all' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'all')">Tất cả</button>
+                            <button type="button" t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'new' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'new')">Chưa xử lý</button>
+                            <button type="button" t-attf-class="mkt-btn-outline mkt-btn-xs {{ this.state.inboxFilter === 'negative' ? 'active' : '' }}" t-on-click="() => (this.state.inboxFilter = 'negative')">Khiếu nại</button>
+                        </div>
+                    </div>
 
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <span class="mkt-badge mkt-badge-info"><t t-esc="this.getInboxStateLabel(i.state)"/> • <t t-esc="i.received_at"/></span>
-                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                    <button t-if="!i.lead_id" class="mkt-btn-teal mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'lead')">+ Tạo khách tiềm năng</button>
-                                    <button t-if="!i.conversation_id" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'chatbot')">Chuyển CSKH</button>
-                                    <button t-if="i.state === 'new'" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'ignore')">Bỏ qua</button>
+                    <!-- Chế độ 1: Xem riêng bài đăng đang chọn bên trái -->
+                    <t t-if="this.state.selectedPubKey !== 'grouped'">
+                        <t t-set="ap" t-value="this.getActiveSocialPost()"/>
+                        <div t-if="ap" class="mkt-inbox-post-banner">
+                            <div style="flex:1;min-width:0;">
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span class="mkt-badge mkt-badge-info"><t t-esc="(ap.channel_type || 'social').toUpperCase()"/></span>
+                                    <strong class="mkt-text-strong" style="font-size:14px;"><t t-esc="ap.title"/></strong>
+                                </div>
+                                <div class="mkt-text-muted" style="font-size:12px;margin-top:4px;">
+                                    <t t-if="ap.account_name"><t t-esc="ap.account_name"/> • </t>
+                                    <b><t t-esc="ap.inboxTotal"/></b> bình luận (<t t-esc="ap.inboxPending"/> chưa xử lý)
                                 </div>
                             </div>
                         </div>
+
+                        <div t-if="!this.getFilteredInbox().length" style="padding:28px;text-align:center;color:#5c7084;">
+                            Bài đăng này chưa có bình luận nào phù hợp bộ lọc. Hãy chọn bài đăng khác ở cột bên trái.
+                        </div>
+
+                        <t t-foreach="this.getFilteredInbox()" t-as="i" t-key="i.id">
+                            <div class="mkt-list-item">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <strong><t t-esc="i.author_name"/> <span style="font-weight:400;color:#5c7084;">(<t t-esc="i.channel"/>)</span></strong>
+                                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                        <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
+                                        <span t-att-class="i.sentiment === 'negative' ? 'mkt-badge mkt-badge-danger' : (i.sentiment === 'positive' ? 'mkt-badge mkt-badge-ok' : 'mkt-badge mkt-badge-muted')">
+                                            <t t-esc="this.getSentimentLabel(i.sentiment)"/>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="mkt-text-strong" style="font-size:13px;margin:7px 0;"><t t-esc="i.content"/></div>
+                                <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                    <span><strong>Gợi ý trả lời AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
+                                    <button type="button" class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý AI</button>
+                                </div>
+                                <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
+                                    <strong>Đã phản hồi:</strong> <t t-esc="i.reply_text"/>
+                                </div>
+
+                                <div style="display:flex;gap:6px;margin-bottom:7px;">
+                                    <input class="mkt-input" style="padding:6px 10px;font-size:12.5px;"
+                                           placeholder="Nhập phản hồi nhanh cho khách..."
+                                           t-att-value="this.state.replyDrafts[i.id] || ''"
+                                           t-on-input="(ev) => (this.state.replyDrafts[i.id] = ev.target.value)"/>
+                                    <button type="button" class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'reply')">Gửi</button>
+                                </div>
+
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span class="mkt-badge mkt-badge-info"><t t-esc="this.getInboxStateLabel(i.state)"/> • <t t-esc="i.received_at"/></span>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <button t-if="!i.lead_id" type="button" class="mkt-btn-teal mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'lead')">+ Tạo khách tiềm năng</button>
+                                        <button t-if="!i.conversation_id" type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'chatbot')">Chuyển CSKH</button>
+                                        <button t-if="i.state === 'new'" type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'ignore')">Bỏ qua</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+
+                    <!-- Chế độ 2: Gom nhóm tất cả tách riêng từng cụm bài đăng -->
+                    <t t-else="">
+                        <t t-set="groups" t-value="this.getGroupedSocialInbox()"/>
+                        <div t-if="!groups.length" style="padding:28px;text-align:center;color:#5c7084;">Không có tương tác nào phù hợp bộ lọc.</div>
+                        <t t-foreach="groups" t-as="grp" t-key="grp.key">
+                            <div class="mkt-post-group-card">
+                                <div class="mkt-post-group-head">
+                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+                                        <span class="mkt-badge mkt-badge-info"><t t-esc="(grp.channel_type || 'social').toUpperCase()"/></span>
+                                        <strong class="mkt-text-strong" style="font-size:13.5px;"><t t-esc="grp.title"/></strong>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                        <span class="mkt-badge mkt-badge-info"><t t-esc="grp.filteredItems.length"/> bình luận</span>
+                                        <button type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.selectSocialPost(grp.key)">Chỉ xem bài này</button>
+                                    </div>
+                                </div>
+                                <div class="mkt-post-group-body">
+                                    <t t-foreach="grp.filteredItems" t-as="i" t-key="i.id">
+                                        <div class="mkt-list-item">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                <strong><t t-esc="i.author_name"/> <span style="font-weight:400;color:#5c7084;">(<t t-esc="i.channel"/>)</span></strong>
+                                                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                                    <span t-att-class="this.getIntentBadge(i.ai_intent)">AI: <t t-esc="this.getIntentLabel(i.ai_intent)"/></span>
+                                                    <span t-att-class="i.sentiment === 'negative' ? 'mkt-badge mkt-badge-danger' : (i.sentiment === 'positive' ? 'mkt-badge mkt-badge-ok' : 'mkt-badge mkt-badge-muted')">
+                                                        <t t-esc="this.getSentimentLabel(i.sentiment)"/>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="mkt-text-strong" style="font-size:13px;margin:7px 0;"><t t-esc="i.content"/></div>
+                                            <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                                <span><strong>Gợi ý trả lời AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
+                                                <button type="button" class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý AI</button>
+                                            </div>
+                                            <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
+                                                <strong>Đã phản hồi:</strong> <t t-esc="i.reply_text"/>
+                                            </div>
+                                            <div style="display:flex;gap:6px;margin-bottom:7px;">
+                                                <input class="mkt-input" style="padding:6px 10px;font-size:12.5px;"
+                                                       placeholder="Nhập phản hồi nhanh cho khách..."
+                                                       t-att-value="this.state.replyDrafts[i.id] || ''"
+                                                       t-on-input="(ev) => (this.state.replyDrafts[i.id] = ev.target.value)"/>
+                                                <button type="button" class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'reply')">Gửi</button>
+                                            </div>
+                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                <span class="mkt-badge mkt-badge-info"><t t-esc="this.getInboxStateLabel(i.state)"/> • <t t-esc="i.received_at"/></span>
+                                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                                    <button t-if="!i.lead_id" type="button" class="mkt-btn-teal mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'lead')">+ Tạo khách tiềm năng</button>
+                                                    <button t-if="!i.conversation_id" type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'chatbot')">Chuyển CSKH</button>
+                                                    <button t-if="i.state === 'new'" type="button" class="mkt-btn-outline mkt-btn-xs" t-on-click="() => this.inboxAction(i.id, 'ignore')">Bỏ qua</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
                     </t>
                 </div>
             </div>

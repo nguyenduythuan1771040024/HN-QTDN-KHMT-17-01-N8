@@ -371,27 +371,32 @@ class ChatbotController(http.Controller):
             ordered = ordered[:-1]
         return ordered[-(limit * 2):]
 
-    def _build_prompt(self, user_message, context, history, config):
+    def _build_prompt_parts(self, user_message, context, history, config):
         history_lines = []
         for msg in history:
             speaker = 'Khách hàng' if msg.message_type == 'user' else 'Trợ lý'
             history_lines.append(f"- {speaker}: {(msg.content or '')[:300]}")
         history_block = "\n".join(history_lines) if history_lines else "(Mở đầu hội thoại)"
 
-        return f"""{config.system_prompt}
+        sys_prompt = (
+            f"{config.system_prompt or ''}\n\n"
+            "QUY TẮC BẮT BUỘC:\n"
+            "- Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, trình bày Markdown đẹp mắt (in đậm **từ khóa/giá VNĐ**, gạch đầu dòng `- `, không dùng `===` hay spam emoji).\n"
+            "- Không bịa đặt và không tiết lộ thông tin cá nhân của khách hàng hoặc nhân viên khác.\n"
+            "- Nếu câu hỏi nhắc tên chung chung, mơ hồ hoặc trùng nhiều đối tượng (VD: nhiều người/sản phẩm cùng tên), "
+            "TUYỆT ĐỐI KHÔNG tự chọn 1 đối tượng để kết luận mà phải yêu cầu khách hàng làm rõ (mã đơn hàng, tên đầy đủ, gói sản phẩm cụ thể)."
+        ).strip()
 
-LỊCH SỬ HỘI THOẠI GẦN ĐÂY:
-{history_block}
+        user_prompt = (
+            f"LỊCH SỬ HỘI THOẠI GẦN ĐÂY:\n{history_block}\n\n"
+            f"DỮ LIỆU THAM CHIẾU (KNOWLEDGE BASE & DANH MỤC HỆ THỐNG):\n{context or 'Không có tài liệu phù hợp.'}\n\n"
+            f"Câu hỏi của khách hàng: {user_message}"
+        )
+        return sys_prompt, user_prompt
 
-THÔNG TIN TỪ KNOWLEDGE BASE VÀ DANH MỤC CÔNG KHAI:
-{context or 'Không có tài liệu phù hợp.'}
-
-QUY TẮC:
-- Trả lời bằng tiếng Việt ngắn gọn, chính xác dựa trên tài liệu ở trên.
-- Không bịa đặt và không tiết lộ thông tin cá nhân của khách hàng hoặc nhân viên khác.
-- Nếu câu hỏi nhắc tên chung chung, mơ hồ hoặc trùng nhiều đối tượng (VD: nhiều người/sản phẩm cùng tên), TUYỆT ĐỐI KHÔNG tự chọn 1 đối tượng để kết luận mà phải yêu cầu người dùng làm rõ (mã đơn hàng, tên đầy đủ, gói sản phẩm cụ thể).
-
-Câu hỏi của khách hàng: {user_message}"""
+    def _build_prompt(self, user_message, context, history, config):
+        sys_prompt, user_prompt = self._build_prompt_parts(user_message, context, history, config)
+        return f"{sys_prompt}\n\n{user_prompt}"
 
     def _local_rag_reply(self, retrieved_docs, live_context, commerce_context, config):
         """Trả lời hữu ích trực tiếp từ Knowledge Base / sản phẩm công khai khi chưa cấu hình API Key."""
@@ -399,9 +404,11 @@ Câu hỏi của khách hàng: {user_message}"""
         if commerce_context:
             parts.append(commerce_context)
         if retrieved_docs:
+            kb_lines = ["### Thông tin tham khảo"]
             for doc in retrieved_docs[:2]:
-                snippet = re.sub(r'\s+', ' ', (doc.content_plain or '').strip())[:450]
-                parts.append(f"• {doc.name}: {snippet}")
+                snippet = re.sub(r'\s+', ' ', (doc.content_plain or '').strip())[:420]
+                kb_lines.append(f"- **{doc.name}:** {snippet}")
+            parts.append("\n".join(kb_lines))
         elif live_context:
             parts.append(live_context)
         if parts:
@@ -411,18 +418,18 @@ Câu hỏi của khách hàng: {user_message}"""
     def _generate_response(self, user_message, context, config, conversation,
                            retrieved_docs=None, live_context='', commerce_context=''):
         history = self._get_conversation_history(conversation, limit=5)
-        prompt = self._build_prompt(user_message, context, history, config)
+        sys_prompt, user_prompt = self._build_prompt_parts(user_message, context, history, config)
 
         if config.gemini_api_key:
             try:
-                return self._call_gemini_api(prompt, config), config.gemini_model
+                return self._call_gemini_api(f"{sys_prompt}\n\n{user_prompt}", config), config.gemini_model
             except Exception as e:
                 _logger.warning("Gemini API lỗi, chuyển sang fallback: %s", e)
 
         try:
-            unified = config.call_unified_llm(prompt)
+            unified = config.call_unified_llm(user_prompt, system_prompt=sys_prompt)
             if unified:
-                return unified, 'unified-llm'
+                return unified.strip(), 'unified-llm'
         except Exception as e:
             _logger.info("Unified LLM chưa cấu hình/không khả dụng, dùng Local RAG: %s", e)
 
@@ -474,28 +481,28 @@ Câu hỏi của khách hàng: {user_message}"""
     def _handle_check_order(self, message, jwt_customer=None, is_staff=False):
         if not jwt_customer and not is_staff:
             return (
-                "=== TRA CỨU ĐƠN HÀNG ===\n"
-                "Để bảo mật thông tin đơn hàng, vui lòng đăng nhập tài khoản khách hàng trên cổng web "
-                "để tra cứu trạng thái đơn hàng của bạn."
+                "### Tra cứu đơn hàng\n"
+                "Để bảo mật thông tin, Anh/Chị vui lòng **đăng nhập tài khoản khách hàng** trên Cổng Web để tra cứu trạng thái đơn hàng của mình."
             )
         Order = request.env['khach_hang.order'].sudo()
-        base_domain = [] if is_staff else [('customer_id', '=', jwt_customer.id)]
+        # Ưu tiên phiên JWT khách hàng trên cổng :3000 để tránh lẫn cookie Admin (:8069)
+        base_domain = [('customer_id', '=', jwt_customer.id)] if jwt_customer else []
         code_match = re.search(r'(ORD[-/]?\d+|DH[-/]?\d+)', message.upper())
         orders = Order.search(base_domain + [('name', 'ilike', code_match.group(1))], limit=3) if code_match else Order.browse()
         if not orders:
             orders = Order.search(base_domain, order='create_date desc', limit=5)
         if not orders:
-            return "=== TRA CỨU ĐƠN HÀNG ===\nBạn chưa có đơn hàng nào trong hệ thống."
+            return "### Tra cứu đơn hàng\nHiện tại Anh/Chị chưa có đơn hàng nào trong hệ thống."
 
         state_label = {
             'draft': 'Chờ xác nhận', 'confirmed': 'Đã xác nhận',
-            'shipping': 'Đang giao', 'done': 'Hoàn thành', 'cancel': 'Đã hủy',
+            'shipping': 'Đang triển khai / giao', 'done': 'Hoàn thành', 'cancel': 'Đã hủy',
         }
-        lines = ["=== THÔNG TIN ĐƠN HÀNG CỦA BẠN ==="]
+        header = f"### Đơn hàng của {jwt_customer.name}" if jwt_customer else "### Đơn hàng gần nhất trong hệ thống"
+        lines = [header]
         for o in orders:
             lines.append(
-                f"• Mã: {o.name} | Trạng thái: {state_label.get(o.state, o.state)} | "
-                f"Tổng: {(o.total_amount or 0):,.0f} VNĐ"
+                f"- **{o.name}** — {state_label.get(o.state, o.state)} — **{(o.total_amount or 0):,.0f} VNĐ**"
             )
         return "\n".join(lines)
 
@@ -546,39 +553,38 @@ Câu hỏi của khách hàng: {user_message}"""
             products = all_prods[:6]
 
         if not products:
-            return "=== TÌM KIẾM SẢN PHẨM ===\nKhông tìm thấy sản phẩm phù hợp với yêu cầu."
+            return "### Gợi ý giải pháp\nHiện chưa tìm thấy gói giải pháp phù hợp với tiêu chí trên. Anh/Chị có thể mở rộng mức ngân sách hoặc mô tả nhu cầu để tôi tư vấn thêm."
 
-        lines = ["=== SẢN PHẨM GỢI Ý ==="]
+        lines = ["### Giải pháp gợi ý từ DaiNam Tech"]
         for p in products:
-            lines.append(f"• {p.name}: {(p.price or 0):,.0f} VNĐ (Tồn kho: {p.stock_quantity})")
+            lines.append(f"- **{p.name}:** {(p.price or 0):,.0f} VNĐ *(Còn sẵn: {p.stock_quantity} suất)*")
         if max_price is not None:
-            lines.append(f"(Lọc theo ngân sách ≤ {max_price:,.0f} VNĐ)")
+            lines.append(f"\n> Đã lọc theo ngân sách **≤ {max_price:,.0f} VNĐ**.")
         if len(products) > 1:
-            lines.append("(Vui lòng cho biết tên gói cụ thể bạn quan tâm để nhận tư vấn chi tiết.)")
+            lines.append("\nAnh/Chị quan tâm gói giải pháp cụ thể nào để tôi gửi thông tin triển khai chi tiết?")
         return "\n".join(lines)
 
     def _handle_request_support(self):
         return (
-            "=== HỖ TRỢ KHÁCH HÀNG ===\n"
-            "Để được hỗ trợ nhanh nhất, vui lòng:\n"
-            "1. Cung cấp mã đơn hàng (ví dụ: ORD001)\n"
-            "2. Mô tả vấn đề cụ thể\n"
-            "3. Đội ngũ CSKH sẽ phản hồi trong vòng 2 giờ làm việc\n"
-            "Hotline: 1900 636 828 | Email: cskh@dainamtech.vn"
+            "### Trung tâm Hỗ trợ Khách hàng DaiNam Tech\n"
+            "Để đội ngũ kỹ thuật xử lý nhanh nhất, Anh/Chị vui lòng cung cấp:\n"
+            "1. **Mã đơn hàng** (ví dụ: `ORD001`)\n"
+            "2. **Mô tả ngắn** vấn đề hoặc yêu cầu hỗ trợ\n\n"
+            "> **Cam kết phản hồi:** Trong vòng **2 giờ làm việc** • Hotline: **1900 636 828** • Email: `cskh@dainamtech.vn`"
         )
 
     def _handle_churn_risk_check(self, is_staff=False):
         if not is_staff:
-            return "=== THÔNG BÁO BẢO MẬT ===\nDữ liệu phân tích khách hàng rủi ro chỉ dành cho nhân viên nội bộ đã đăng nhập ERP."
+            return "### Thông báo bảo mật\nDữ liệu phân tích khách hàng rủi ro chỉ dành cho nhân viên nội bộ đã đăng nhập hệ thống ERP."
         Customer = request.env['khach_hang.customer'].sudo()
         high_risk = Customer.search([('churn_risk_label', '=', 'high')], limit=5, order='churn_risk_score desc')
         if not high_risk:
-            return "=== CHURN RISK ===\nHiện không có khách hàng nào ở mức rủi ro cao."
-        lines = ["=== KHÁCH HÀNG RỦI RO CAO ==="]
+            return "### Cảnh báo Rủi ro Khách hàng\nHiện chưa ghi nhận khách hàng nào ở mức rủi ro cao."
+        lines = ["### Khách hàng cần chăm sóc ưu tiên (Rủi ro cao)"]
         for c in high_risk:
             lines.append(
-                f"• {c.name}: Score={c.churn_risk_score:.1f}% | "
-                f"Lý do: {c.churn_reason or 'N/A'} | "
-                f"NV phụ trách: {c.nhan_vien_phu_trach_id.ho_va_ten if c.nhan_vien_phu_trach_id else 'Chưa gán'}"
+                f"- **{c.name}** — Điểm rủi ro: **{c.churn_risk_score:.1f}%** | "
+                f"Nguyên nhân: {c.churn_reason or 'Chưa ghi nhận'} | "
+                f"Phụ trách: {c.nhan_vien_phu_trach_id.ho_va_ten if c.nhan_vien_phu_trach_id else 'Chưa gán'}"
             )
         return "\n".join(lines)

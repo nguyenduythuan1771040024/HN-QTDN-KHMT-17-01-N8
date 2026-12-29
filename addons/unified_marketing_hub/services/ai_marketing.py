@@ -173,14 +173,31 @@ def generate_ab_variant_b(env, content_a):
 
     if cfg.get('api_key') and not budget_info.get('over_budget'):
         try:
+            if content_a.channel_type == 'email':
+                ch_rule = (
+                    'Trường "body" là HTML gọn gàng dùng inline CSS chuẩn B2B (font sạch, không emoji), '
+                    'có lời chào {{ name | default:"Quý Đối tác" }}, 2–3 điểm lợi ích đo lường được, '
+                    'nút CTA <a href="{{ card_url }}" data-dn-cta="1" style="display:inline-block;background:#0f766e;color:#ffffff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;">...</a> '
+                    'và liên kết <a href="{{ unsubscribe_url }}">hủy đăng ký</a>.'
+                )
+            elif content_a.channel_type == 'sms':
+                ch_rule = (
+                    'Trường "body" là tin nhắn SMS tiếng Việt KHÔNG DẤU (chuẩn GSM-7 <= 155 ký tự), '
+                    'bắt đầu bằng [DAINAM TECH], có biến {{ name | default:"Quy khach" }} và kết thúc bằng "Soan TC gui 19006868 de tu choi.".'
+                )
+            else:
+                ch_rule = (
+                    'Trường "body" là văn bản gọn gàng 3–5 dòng (không emoji rườm rà), có {{ name | default:"Quý Đối tác" }} và {{ card_url }}.'
+                )
             sys_msg = (
-                'Bạn là chuyên gia tối ưu chuyển đổi A/B Testing B2B IT. '
-                'Hãy tạo BIẾN THỂ B khác hẳn góc tiếp cận của Biến thể A (ngắn gọn, nhấn mạnh hiệu quả thực tế & hành động ngay). '
-                'Trả về JSON {"subject": "...", "body": "..."}. Luôn giữ biến {{ name | default:"Anh/Chị" }}.'
+                'Bạn là chuyên gia tối ưu chuyển đổi A/B Testing B2B IT của DaiNam Tech ERP. '
+                'Hãy tạo BIẾN THỂ B khác hẳn góc tiếp cận của Biến thể A (nhấn mạnh ROI thực tế, rút gọn thao tác & kêu gọi đặt lịch Demo 1-1). '
+                f'Trả về DUY NHẤT 1 đối tượng JSON {{"subject": "...", "body": "..."}}. {ch_rule} '
+                'Không dùng từ khóa spam, không bịa mức giảm giá vô căn cứ.'
             )
             user_msg = (
                 f'Kênh: {content_a.channel_type}. Chiến dịch: {safe_camp}. Sản phẩm: {safe_prods}. '
-                f'Tiêu đề Bản A: "{safe_subj_a}". Hãy tạo Biến thể B ấn tượng hơn.'
+                f'Tiêu đề Bản A: "{safe_subj_a}". Hãy tạo Biến thể B ấn tượng và khác biệt hơn.'
             )
             res = llm._call_api(cfg, [
                 {'role': 'system', 'content': sys_msg},
@@ -188,11 +205,7 @@ def generate_ab_variant_b(env, content_a):
             ])
             tokens_used = _extract_llm_tokens(res)
             raw = (res['choices'][0]['message'].get('content') or '').strip()
-            if raw.startswith('```'):
-                raw = raw.strip('`').strip()
-                if raw.lower().startswith('json'):
-                    raw = raw[4:].strip()
-            parsed = json.loads(raw)
+            parsed = _ensure_json_dict(raw) or {}
             gen_subj = (parsed.get('subject') or '').strip()
             gen_body = (parsed.get('body') or '').strip()
         except Exception:
@@ -332,8 +345,11 @@ def classify_social_interaction(env, content, author_name=''):
                     {
                         'role': 'system',
                         'content': (
-                            'Bạn là chuyên viên chăm sóc khách hàng B2B IT của DaiNam Tech. '
-                            'Viết 1 câu trả lời ngắn gọn (2-3 câu), lịch sự bằng tiếng Việt cho tương tác sau. Không bịa đặt giá.'
+                            'Bạn là chuyên viên chăm sóc khách hàng B2B IT của DaiNam Tech ERP. '
+                            'Viết 1 câu trả lời lịch sự, ấm áp, đi thẳng vào giải pháp (2–3 câu tiếng Việt) cho tương tác mạng xã hội sau. '
+                            'Nếu là hỏi mua/báo giá: mời để lại SĐT/Email hoặc đặt lịch Demo 1-1. '
+                            'Nếu là khiếu nại: xin lỗi chân thành và cam kết kỹ thuật kiểm tra ngay trong 30 phút. '
+                            'KHÔNG bịa đặt mức giá/khuyến mãi, KHÔNG dùng emoji rườm rà.'
                         ),
                     },
                     {'role': 'user', 'content': f'Khách: {who}. Ý định: {intent}. Nội dung: "{safe_text}"'},
@@ -763,11 +779,16 @@ def generate_campaign_plan_from_brief(
         try:
             sys_msg = (
                 'Bạn là Giám đốc Marketing B2B IT (CMO) của DaiNam Tech ERP. '
-                'Từ brief chiến dịch, hãy trả về DUY NHẤT 1 đối tượng JSON có các khóa: '
+                'Từ brief chiến dịch, hãy trả về DUY NHẤT 1 đối tượng JSON hợp lệ có các khóa: '
                 'campaign_name, rationale, email_subject_a, email_body_a, email_subject_b, email_body_b, '
                 'sms_text, card_header, card_cta. '
-                'Bắt buộc giữ {{ name | default:"Anh/Chị" }}, {{ card_url }}, và {{ unsubscribe_url }} trong HTML email. '
-                'Không dùng từ khóa spam, tuân thủ Nghị định 91/2020/NĐ-CP.'
+                'YÊU CẦU CHẤT LƯỢNG:\n'
+                '- email_body_a và email_body_b là HTML sạch dùng inline CSS chuẩn doanh nghiệp (KHÔNG emoji), có lời chào {{ name | default:"Quý Đối tác" }}, '
+                '2–3 gạch đầu dòng lợi ích đo lường được, nút CTA <a href="{{ card_url }}" data-dn-cta="1" style="display:inline-block;background:#1e40af;color:#ffffff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;">...</a> '
+                'và liên kết <a href="{{ unsubscribe_url }}">hủy đăng ký</a>.\n'
+                '- sms_text là tiếng Việt KHÔNG DẤU (GSM-7 <= 155 ký tự), bắt đầu bằng [DAINAM TECH] và kết thúc bằng "Soan TC gui 19006868 de tu choi.".\n'
+                '- rationale ngắn gọn 3 gạch đầu dòng chiến lược.\n'
+                '- Không dùng từ khóa spam, không bịa khuyến mãi vô căn cứ, tuân thủ Nghị định 91/2020/NĐ-CP.'
             )
             user_msg = (
                 f'Mục tiêu: {gmeta["label"]}. Brief: "{safe_brief}". '
@@ -1010,19 +1031,19 @@ def generate_ai_executive_digest(env, company_ids=None, window_days=30):
     }
 
     lines = [
-        f'Báo cáo Điều hành AI Marketing ({metrics["window_days"]} ngày gần nhất):',
-        f'• Tổng doanh thu thực ERP: {total_rev:,.0f} ₫ | Tổng chi phí Marketing: {total_spend:,.0f} ₫ | Blended MER: {blended_mer:.2f}x.',
-        f'• Hiệu quả Meta Ads: Chi phí {ads_spend:,.0f} ₫ | ROAS Meta: {meta_roas:.2f}x | EMQ TB: {avg_emq:.1f}/10 ({len(capi_rows)} sự kiện CAPI).',
-        f'• Độ tin cậy AI MOps: Tỷ lệ duyệt đề xuất {approval_rate:.1f}% ({applied_cnt} đã áp dụng / {dismissed_cnt} bỏ qua).',
+        f'### Báo cáo Điều hành AI Marketing ({metrics["window_days"]} ngày gần nhất)',
+        f'- **Hiệu quả tổng thể:** Doanh thu thực ERP **{total_rev:,.0f} VNĐ** | Chi phí Marketing **{total_spend:,.0f} VNĐ** | Blended MER **{blended_mer:.2f}x**',
+        f'- **Meta Ads & Tín hiệu CAPI:** Chi phí **{ads_spend:,.0f} VNĐ** | ROAS Meta **{meta_roas:.2f}x** | EMQ TB **{avg_emq:.1f}/10** ({len(capi_rows)} sự kiện CAPI)',
+        f'- **Độ tin cậy AI MOps:** Tỷ lệ duyệt đề xuất **{approval_rate:.1f}%** ({applied_cnt} đã áp dụng / {dismissed_cnt} bỏ qua)',
     ]
     if top_bn:
-        lines.append('• Điểm nghẽn chính: ' + ', '.join(f'{k} ({v})' for k, v in top_bn) + '.')
+        lines.append('- **Điểm nghẽn cần theo dõi:** ' + ', '.join(f'`{k}` ({v})' for k, v in top_bn))
     if pending_recs:
-        lines.append('• Ưu tiên hành động cần duyệt:')
+        lines.append('- **Ưu tiên duyệt ngay:**')
         for idx, r in enumerate(pending_recs, 1):
-            lines.append(f'  {idx}. [{r.priority.upper()}] {r.title} ({r.campaign_id.code or r.campaign_id.name})')
+            lines.append(f'  {idx}. **[{r.priority.upper()}]** {r.title} ({r.campaign_id.code or r.campaign_id.name})')
     else:
-        lines.append('• Không còn đề xuất nào đang chờ duyệt — hệ thống vận hành ổn định.')
+        lines.append('> **Trạng thái:** Không còn đề xuất nào đang chờ duyệt — hệ thống vận hành ổn định.')
     digest_text = '\n'.join(lines)
 
     tokens_used = 0
@@ -1035,8 +1056,13 @@ def generate_ai_executive_digest(env, company_ids=None, window_days=30):
                 {
                     'role': 'system',
                     'content': (
-                        'Bạn là Giám đốc Tăng trưởng AI báo cáo cho CEO. Viết bản tóm tắt tiếng Việt súc tích (4-6 gạch đầu dòng), '
-                        'GIỮ NGUYÊN 100% số liệu đã cung cấp, không bịa thêm số.'
+                        'Bạn là Giám đốc Tăng trưởng (VP Growth) báo cáo nhanh cho CEO DaiNam Tech ERP.\n'
+                        'Viết bản tóm tắt tiếng Việt sắc bén bằng Markdown gồm 3 ý ngắn gọn:\n'
+                        '- **Hiệu quả tổng thể & Blended MER**\n'
+                        '- **Meta Ads & Chất lượng tín hiệu CAPI**\n'
+                        '- **Hành động ưu tiên cần CEO duyệt ngay**\n'
+                        'Kết thúc bằng 1 dòng blockquote `> **Khuyến nghị điều hành:** ...`.\n'
+                        'BẮT BUỘC GIỮ NGUYÊN 100% số liệu đã cung cấp, KHÔNG bịa thêm số, KHÔNG dùng emoji.'
                     ),
                 },
                 {'role': 'user', 'content': digest_text},
