@@ -83,6 +83,10 @@
         <field name="res_model">chatbot.ai.summary</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_ai_summary_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có bản tóm tắt AI nào</p>
+            <p>Hệ thống tự động sinh báo cáo kinh doanh và cảnh báo mỗi ngày qua tác vụ định kỳ.</p>
+        </field>
     </record>
 
     <record id="ir_cron_ai_daily_summary" model="ir.cron">

@@ -25,8 +25,10 @@
         <img src="https://img.shields.io/badge/License-LGPL--3-2E7D63?style=flat-square" alt="LGPL-3"/>
     </p>
     <p>
-        <strong>Tài liệu hướng dẫn chuyên sâu phân hệ Marketing:</strong>
+        <strong>Tài liệu hướng dẫn chuyên sâu:</strong>
         <a href="docs/HUONG_DAN_MARKETING_HUB.md"><code>docs/HUONG_DAN_MARKETING_HUB.md</code></a>
+        &nbsp;&bull;&nbsp;
+        <a href="docs/HUONG_DAN_HE_SINH_THAI_AI.md"><code>docs/HUONG_DAN_HE_SINH_THAI_AI.md</code></a>
     </p>
 </div>
 
@@ -271,6 +273,7 @@ Bao phủ đầy đủ:
 HN-QTDN-KHMT-17-01-N8/
 ├── docs/
 │   ├── HUONG_DAN_MARKETING_HUB.md   # ★ Tài liệu hướng dẫn toàn diện chức năng, luồng & vận hành Marketing Hub
+│   ├── HUONG_DAN_HE_SINH_THAI_AI.md # ★ Tài liệu hướng dẫn chi tiết toàn bộ hệ sinh thái AI & Kiểm soát Bảo mật (DLP)
 │   └── logo/                        # Logo trường & khoa
 ├── addons/
 │   ├── unified_marketing_hub/       # ★ Phân hệ chính: FB Ads 3 tầng, Auto-Post, 6+2 kênh & Marketing Pro (4 OWL 3 apps, 17 tests)

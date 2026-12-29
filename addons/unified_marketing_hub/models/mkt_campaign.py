@@ -25,10 +25,20 @@ B2B_CAMPAIGN_BLUEPRINTS = {
         'category': 'promotional',
         'budget': 15_000_000.0,
         'desc': 'Giới thiệu tính năng mới, đồng bộ đa phân hệ CRM – Kho – KPI – Marketing và ưu đãi triển khai sớm 15%.',
-        'email_subject': '[Ra mắt] DaiNam Tech ERP 2026 dành riêng cho {{ name | default:"Quý Doanh nghiệp" }}',
-        'email_html': '<p>Kính chào <b>{{ name | default:"Anh/Chị" }}</b>,</p><p>DaiNam Tech chính thức ra mắt <b>DaiNam Tech ERP 2026</b> — hợp nhất 11 phân hệ quản trị doanh nghiệp và trung tâm Marketing 6 kênh.</p><p><a href="http://localhost:3000/products.html">Xem bảng giá &amp; lộ trình triển khai</a></p>',
-        'tg_text': 'DaiNam Tech vừa ra mắt phiên bản ERP 2026 mới cho {{ name | default:"Anh/Chị" }}. Khám phá ưu đãi triển khai sớm tại {{ card_url }}.',
-        'card_header': 'Ra mắt DaiNam Tech ERP 2026',
+        'email_subject': 'DaiNam ERP 20: Hợp nhất 11 phân hệ & ưu đãi 15% cho {{ name | default:"Quý Doanh nghiệp" }}',
+        'email_html': (
+            '<p style="margin:0 0 12px;">Kính gửi <strong>{{ name | default:"Quý Đối tác" }}</strong>,</p>'
+            '<p style="margin:0 0 16px;color:#334155;">DaiNam Tech chính thức ra mắt <strong>DaiNam Tech ERP 20</strong> — nền tảng hợp nhất CRM, Bán hàng, Kho vận, Nhân sự &amp; Marketing 6 kênh trên một màn hình.</p>'
+            '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;border-collapse:separate;border-spacing:8px 0;"><tr>'
+            '<td width="33%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#1e40af;">-15%</div><div style="font-size:11px;color:#475569;">Ưu đãi triển khai sớm</div></td>'
+            '<td width="33%" style="background:#f0fdfa;border:1px solid #ccfbf1;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#0f766e;">11</div><div style="font-size:11px;color:#475569;">Phân hệ hợp nhất</div></td>'
+            '<td width="33%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#0f172a;">91/2025</div><div style="font-size:11px;color:#475569;">Bảo mật DLP</div></td>'
+            '</tr></table>'
+            '<div style="text-align:center;margin:18px 0 14px;"><a href="http://localhost:3000/products.html" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);background-color:#1e40af;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Xem bảng giá &amp; lộ trình triển khai &rarr;</a></div>'
+            '<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{ unsubscribe_url }}" style="color:#475569;text-decoration:underline;">hủy đăng ký nhận tin</a> bất kỳ lúc nào.</p>'
+        ),
+        'tg_text': 'DaiNam Tech vừa ra mắt ERP 20 cho {{ name | default:"Quý Đối tác" }}.\n✓ Hợp nhất 11 phân hệ & Marketing 6 kênh\n✓ Ưu đãi triển khai sớm 15% trong tháng này\n✓ Demo 1-1 miễn phí cùng kỹ sư CNTT',
+        'card_header': 'Ra mắt DaiNam Tech ERP 20',
         'card_cta': 'Đăng ký Demo 1-1',
     },
     'webinar_event': {
@@ -37,9 +47,17 @@ B2B_CAMPAIGN_BLUEPRINTS = {
         'category': 'promotional',
         'budget': 12_000_000.0,
         'desc': 'Mời Ban Giám Đốc & Trưởng phòng IT tham dự Webinar Demo thực chiến quy trình khép kín từ Marketing đến Đơn hàng.',
-        'email_subject': '[Thư mời VIP] Hội thảo Chuyển đổi số Doanh nghiệp cùng {{ name | default:"Anh/Chị" }}',
-        'email_html': '<p>Kính mời <b>{{ name | default:"Anh/Chị" }}</b> tham dự buổi Demo trực tuyến cùng đội ngũ Kiến trúc sư giải pháp DaiNam Tech.</p><p>Đăng ký giữ chỗ ngay để nhận bộ tài liệu đánh giá mức độ chuyển đổi số miễn phí: <a href="http://localhost:3000/contact.html">Xác nhận tham dự</a>.</p>',
-        'tg_text': 'Thư mời VIP dành cho {{ name | default:"Anh/Chị" }}: Hội thảo Demo DaiNam Tech ERP 2026. Xem thẻ mời: {{ card_url }}.',
+        'email_subject': 'Thư mời VIP: Hội thảo Chuyển đổi số B2B cùng {{ name | default:"Quý Đối tác" }}',
+        'email_html': (
+            '<p style="margin:0 0 12px;">Kính mời <strong>{{ name | default:"Quý Đối tác" }}</strong>,</p>'
+            '<p style="margin:0 0 16px;color:#334155;">Tham dự phiên Demo trực tuyến thực chiến cùng Kiến trúc sư giải pháp DaiNam Tech — từ Marketing 6 kênh đến Đơn hàng &amp; Báo cáo CEO.</p>'
+            '<p style="margin:0 0 6px;color:#1e293b;">&#10003;&nbsp; <strong>Thực chiến 100%:</strong> Xem trực tiếp luồng Lead &rarr; CRM &rarr; Hóa đơn.</p>'
+            '<p style="margin:0 0 6px;color:#1e293b;">&#10003;&nbsp; <strong>Bảo mật AI DLP:</strong> Ứng dụng AI không lộ dữ liệu theo Luật 91/2025.</p>'
+            '<p style="margin:0 0 20px;color:#1e293b;">&#10003;&nbsp; <strong>Quà tặng tham dự:</strong> Bộ Checklist đánh giá chuyển đổi số B2B.</p>'
+            '<div style="text-align:center;margin:18px 0 14px;"><a href="http://localhost:3000/contact.html" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);background-color:#1e40af;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Xác nhận giữ chỗ miễn phí &rarr;</a></div>'
+            '<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{ unsubscribe_url }}" style="color:#475569;text-decoration:underline;">hủy đăng ký nhận tin</a> bất kỳ lúc nào.</p>'
+        ),
+        'tg_text': 'Thư mời VIP gửi {{ name | default:"Quý Đối tác" }}: Hội thảo Demo DaiNam ERP 20.\n✓ Luồng thực chiến Marketing → CRM → Đơn hàng\n✓ Tặng Checklist Chuyển đổi số B2B\n✓ Giới hạn 50 doanh nghiệp đăng ký sớm',
         'card_header': 'Thư Mời Hội Thảo VIP 2026',
         'card_cta': 'Giữ chỗ ngay',
     },
@@ -49,10 +67,18 @@ B2B_CAMPAIGN_BLUEPRINTS = {
         'category': 'transactional',
         'budget': 5_000_000.0,
         'desc': 'Thông báo lịch gia hạn dịch vụ bảo trì kỹ thuật và gợi ý nâng cấp lên gói tích hợp đa phân hệ cho khách hiện hữu.',
-        'email_subject': '[Thông báo dịch vụ] Nhắc lịch bảo trì & Ưu đãi nâng cấp cho {{ name | default:"Quý khách" }}',
-        'email_html': '<p>Kính chào <b>{{ name | default:"Quý khách" }}</b>,</p><p>Hệ thống của Quý doanh nghiệp sắp tới kỳ gia hạn bảo trì kỹ thuật. DaiNam Tech dành riêng ưu đãi nâng cấp thêm phân hệ Quản lý Công việc KPI &amp; Marketing Hub.</p><p><a href="http://localhost:3000/account.html">Kiểm tra lịch sử đơn hàng &amp; hợp đồng</a></p>',
-        'tg_text': 'Thông báo bảo trì & nâng cấp hệ thống cho {{ name | default:"Quý khách" }}. Liên hệ đội kỹ thuật tại {{ card_url }}.',
-        'card_header': 'Đặc quyền Nâng cấp Khách hàng Thân thiết',
+        'email_subject': 'Thông báo bảo trì & Ưu đãi nâng cấp dành cho {{ name | default:"Quý khách" }}',
+        'email_html': (
+            '<p style="margin:0 0 12px;">Kính gửi <strong>{{ name | default:"Quý khách" }}</strong>,</p>'
+            '<p style="margin:0 0 16px;color:#334155;">Hệ thống của Quý doanh nghiệp sắp bước vào kỳ gia hạn bảo trì kỹ thuật định kỳ. DaiNam Tech dành riêng ưu đãi nâng cấp phân hệ <strong>KPI &amp; Marketing Hub 6 kênh</strong>.</p>'
+            '<div style="background:#f0fdfa;border-left:4px solid #0f766e;border-radius:8px;padding:12px 16px;margin:0 0 20px;font-size:13.5px;color:#0f172a;">'
+            '<strong>Quyền lợi gia hạn sớm:</strong> Giảm 20% phí nâng cấp phân hệ &amp; ưu tiên SLA hỗ trợ kỹ thuật 24/7.'
+            '</div>'
+            '<div style="text-align:center;margin:18px 0 14px;"><a href="http://localhost:3000/account.html" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#0f766e 0%,#1e40af 100%);background-color:#0f766e;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Kiểm tra hợp đồng &amp; gia hạn &rarr;</a></div>'
+            '<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{ unsubscribe_url }}" style="color:#475569;text-decoration:underline;">tùy chỉnh thông báo</a> trong trang tài khoản.</p>'
+        ),
+        'tg_text': 'Thông báo gia hạn bảo trì cho {{ name | default:"Quý khách" }}.\n✓ Giảm 20% khi nâng cấp Marketing Hub & KPI\n✓ Hỗ trợ kỹ thuật ưu tiên SLA 24/7',
+        'card_header': 'Đặc quyền Nâng cấp Thân thiết',
         'card_cta': 'Xem gói nâng cấp',
     },
     'winback_dormant': {
@@ -61,9 +87,16 @@ B2B_CAMPAIGN_BLUEPRINTS = {
         'category': 'promotional',
         'budget': 8_000_000.0,
         'desc': 'Kết nối lại các doanh nghiệp > 60 ngày chưa phát sinh đơn mới bằng gói kiểm tra hiệu năng hệ thống miễn phí.',
-        'email_subject': 'DaiNam Tech gửi tặng gói Kiểm tra Sức khỏe Hệ thống cho {{ name | default:"Anh/Chị" }}',
-        'email_html': '<p>Kính chào <b>{{ name | default:"Anh/Chị" }}</b>,</p><p>Đã hơn 60 ngày kể từ lần đồng hành gần nhất. Đội ngũ kỹ sư DaiNam Tech trân trọng tặng gói rà soát hiệu năng &amp; tư vấn tối ưu quy trình hoàn toàn miễn phí.</p><p><a href="http://localhost:3000/contact.html">Đặt lịch chuyên gia</a></p>',
-        'tg_text': 'DaiNam Tech gửi tặng {{ name | default:"Anh/Chị" }} gói rà soát hiệu năng hệ thống miễn phí: {{ card_url }}.',
+        'email_subject': 'Quà tặng Kiểm tra Sức khỏe Hệ thống miễn phí gửi {{ name | default:"Quý Đối tác" }}',
+        'email_html': (
+            '<p style="margin:0 0 12px;">Kính gửi <strong>{{ name | default:"Quý Đối tác" }}</strong>,</p>'
+            '<p style="margin:0 0 16px;color:#334155;">Đã hơn 60 ngày kể từ lần đồng hành gần nhất. Đội ngũ kỹ sư DaiNam Tech trân trọng gửi tặng gói <strong>rà soát hiệu năng &amp; tư vấn tối ưu quy trình</strong> hoàn toàn miễn phí.</p>'
+            '<p style="margin:0 0 6px;color:#1e293b;">&#10003;&nbsp; Đánh giá tốc độ xử lý &amp; an toàn dữ liệu theo Luật 91/2025.</p>'
+            '<p style="margin:0 0 20px;color:#1e293b;">&#10003;&nbsp; Đề xuất lộ trình tự động hóa cắt giảm 30–40% thao tác lặp.</p>'
+            '<div style="text-align:center;margin:18px 0 14px;"><a href="http://localhost:3000/contact.html" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);background-color:#1e40af;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Đặt lịch chuyên gia miễn phí &rarr;</a></div>'
+            '<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{ unsubscribe_url }}" style="color:#475569;text-decoration:underline;">hủy đăng ký nhận tin</a> bất kỳ lúc nào.</p>'
+        ),
+        'tg_text': 'DaiNam Tech gửi tặng {{ name | default:"Quý Đối tác" }} gói rà soát hiệu năng hệ thống miễn phí:\n✓ Kiểm tra an toàn dữ liệu DLP\n✓ Tư vấn cắt giảm 30–40% thao tác thủ công',
         'card_header': 'Quà Tặng Tri Ân Doanh Nghiệp',
         'card_cta': 'Nhận tư vấn miễn phí',
     },
@@ -73,10 +106,17 @@ B2B_CAMPAIGN_BLUEPRINTS = {
         'category': 'promotional',
         'budget': 6_000_000.0,
         'desc': 'Chuỗi nội dung giáo dục khách hàng tiềm năng mới: Case Study triển khai ERP + Bảng so sánh chi phí + Lịch Demo.',
-        'email_subject': 'Bộ tài liệu Case Study ERP thực tế gửi {{ name | default:"Anh/Chị" }}',
-        'email_html': '<p>Chào <b>{{ name | default:"Anh/Chị" }}</b>,</p><p>Cảm ơn Anh/Chị đã quan tâm tới giải pháp phần mềm doanh nghiệp DaiNam Tech. Gửi Anh/Chị danh mục sản phẩm và báo giá tham khảo mới nhất:</p><p><a href="http://localhost:3000/products.html">Xem danh mục giải pháp</a></p>',
-        'tg_text': 'Cảm ơn {{ name | default:"Anh/Chị" }} đã kết nối với DaiNam Tech! Xem nhanh danh mục giải pháp tại {{ card_url }}.',
-        'card_header': 'Hồ Sơ Năng Lực DaiNam Tech ERP',
+        'email_subject': 'Hồ sơ năng lực & Case Study ERP thực tế gửi {{ name | default:"Quý Đối tác" }}',
+        'email_html': (
+            '<p style="margin:0 0 12px;">Chào <strong>{{ name | default:"Quý Đối tác" }}</strong>,</p>'
+            '<p style="margin:0 0 16px;color:#334155;">Cảm ơn Quý khách đã quan tâm tới giải pháp phần mềm doanh nghiệp DaiNam Tech. Chúng tôi gửi kèm danh mục giải pháp và báo giá tham khảo mới nhất:</p>'
+            '<p style="margin:0 0 6px;color:#1e293b;">&#10003;&nbsp; <strong>So sánh minh bạch:</strong> Chi phí &amp; thời gian hoàn vốn từng phân hệ.</p>'
+            '<p style="margin:0 0 20px;color:#1e293b;">&#10003;&nbsp; <strong>Case Study B2B:</strong> Doanh nghiệp tăng 3.2x ROAS sau 30 ngày.</p>'
+            '<div style="text-align:center;margin:18px 0 14px;"><a href="http://localhost:3000/products.html" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);background-color:#1e40af;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Khám phá danh mục giải pháp &rarr;</a></div>'
+            '<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{ unsubscribe_url }}" style="color:#475569;text-decoration:underline;">hủy đăng ký nhận tin</a> bất kỳ lúc nào.</p>'
+        ),
+        'tg_text': 'Cảm ơn {{ name | default:"Quý Đối tác" }} đã kết nối với DaiNam Tech!\n✓ Danh mục giải pháp & báo giá tham khảo\n✓ Case Study thực tế tăng 3.2x ROAS',
+        'card_header': 'Hồ Sơ Năng Lực DaiNam ERP',
         'card_cta': 'Khám phá giải pháp',
     },
 }

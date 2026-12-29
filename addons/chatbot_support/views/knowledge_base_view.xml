@@ -7,8 +7,8 @@
         <field name="arch" type="xml">
             <list decoration-muted="not active" decoration-info="category == 'faq'" 
                   decoration-success="category == 'product'">
-                <field name="name"/>
-                <field name="category"/>
+                <field name="name" decoration-bf="1"/>
+                <field name="category" widget="badge"/>
                 <field name="priority" widget="priority"/>
                 <field name="usage_count"/>
                 <field name="last_used"/>
@@ -102,6 +102,10 @@
                     <filter string="Danh mục" name="group_by_category" context="{'group_by': 'category'}"/>
                     <filter string="Nguồn" name="group_by_source" context="{'group_by': 'source_type'}"/>
                 </group>
+                <searchpanel>
+                    <field name="category" string="Danh mục" enable_counters="1"/>
+                    <field name="source_type" string="Nguồn dữ liệu" enable_counters="1"/>
+                </searchpanel>
             </search>
         </field>
     </record>

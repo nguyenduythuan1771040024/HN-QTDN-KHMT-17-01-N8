@@ -7,7 +7,10 @@
             <field name="arch" type="xml">
                 <form>
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Đơn vị</div>
+                        <div class="oe_title">
+                            <span class="text-muted text-uppercase small fw-semibold">Cơ cấu tổ chức</span>
+                            <h1><field name="ten_don_vi" placeholder="Nhập tên phòng ban / đơn vị..."/></h1>
+                        </div>
                         <group col="4" string="Thông tin chung">
                             <field name="ma_don_vi"/>
                             <field name="ten_don_vi"/>
@@ -22,7 +25,7 @@
             <field name="model">don_vi</field>
             <field name="arch" type="xml">
                 <list>
-                    <field name="ma_don_vi"/>
+                    <field name="ma_don_vi" decoration-bf="1"/>
                     <field name="ten_don_vi"/>
                 </list>
             </field>
@@ -42,7 +45,11 @@
             <field name="name">Đơn vị</field>
             <field name="res_model">don_vi</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "don_vi_search"/>
+            <field name="search_view_id" ref="don_vi_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Tạo phòng ban hoặc đơn vị đầu tiên</p>
+                <p>Phân loại cơ cấu tổ chức giúp quản lý hồ sơ nhân sự và lịch sử công tác rõ ràng hơn.</p>
+            </field>
         </record>
     </data>
 </odoo>

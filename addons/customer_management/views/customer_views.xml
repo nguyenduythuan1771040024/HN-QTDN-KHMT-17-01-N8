@@ -6,7 +6,9 @@
         <field name="model">khach_hang.customer</field>
         <field name="arch" type="xml">
             <search>
+                <field name="id" string="ID CRM" optional="show"/>
                 <field name="name"/>
+                <field name="username" string="Tài khoản Web (:3000)" optional="show"/>
                 <field name="email"/>
                 <field name="phone"/>
                 <field name="nhan_vien_phu_trach_id"/>
@@ -31,7 +33,9 @@
         <field name="arch" type="xml">
             <list decoration-danger="churn_risk_label == 'high'"
                   decoration-warning="churn_risk_label == 'medium'">
+                <field name="id" string="ID CRM" optional="show"/>
                 <field name="name"/>
+                <field name="username" string="Tài khoản Web (:3000)" optional="show"/>
                 <field name="email"/>
                 <field name="phone"/>
                 <field name="nhan_vien_phu_trach_id"/>
@@ -69,8 +73,9 @@
                             <field name="address"/>
                             <field name="nhan_vien_phu_trach_id"/>
                         </group>
-                        <group string="Tài khoản Cổng Khách hàng">
-                            <field name="username"/>
+                        <group string="Tài khoản Cổng Khách hàng (:3000)">
+                            <field name="id" string="Mã ID CRM" readonly="1"/>
+                            <field name="username" string="Tên đăng nhập"/>
                             <field name="password_hash" invisible="1"/>
                         </group>
                     </group>

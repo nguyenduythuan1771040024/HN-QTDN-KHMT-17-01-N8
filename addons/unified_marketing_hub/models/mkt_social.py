@@ -186,27 +186,40 @@ class MktSocialPublication(models.Model):
         now = fields.Datetime.now()
         templates = [
             (
-                f'Bài 1 — Nỗi đau doanh nghiệp: {prod.name}',
-                f'Doanh nghiệp vẫn quản lý rời rạc trên Excel, dễ thất thoát dữ liệu và chậm báo cáo? '
-                f'{prod.name} ({prod.price:,.0f} VNĐ) hợp nhất toàn bộ quy trình thời gian thực.\n'
-                f'Đăng ký tư vấn 1-1 để nhận lộ trình triển khai mẫu ngay hôm nay!',
+                f'Bài 1 — Nỗi đau vận hành: {prod.name}',
+                f'Doanh nghiệp vẫn tổng hợp số liệu rời rạc trên Excel, khó kiểm soát công nợ và chậm báo cáo CEO?\n\n'
+                f'{prod.name} (từ {prod.price:,.0f} đ) hợp nhất toàn bộ quy trình thời gian thực:\n'
+                f'✓ Tự động đồng bộ CRM, bán hàng, tồn kho & chăm sóc 6 kênh\n'
+                f'✓ Giảm tới 40% thời gian nhập liệu thủ công mỗi tuần\n'
+                f'✓ Báo cáo trực quan ngay trên một màn hình lãnh đạo\n\n'
+                f'Nhấn "Nhận báo giá" để nhận lộ trình triển khai mẫu ngay hôm nay.\n'
+                f'#DaiNamTech #ERP20 #QuanTriDoanhNghiep',
                 f'Chuẩn hóa vận hành với {prod.name}',
                 'get_quote',
                 1,
             ),
             (
                 f'Bài 2 — Case Study ROI: {prod.name}',
-                f'Làm thế nào để tối ưu tới 35% chi phí vận hành mà vẫn bảo mật tuyệt đối dữ liệu khách hàng?\n'
-                f'Khám phá {prod.name} của DaiNam Tech — tuân thủ Luật 91/2025/QH15, triển khai nhanh chóng, hỗ trợ 24/7.',
-                f'Xem bảng giá & tính năng {prod.name}',
+                f'Tối ưu 35–40% chi phí vận hành mà vẫn bảo mật tuyệt đối dữ liệu khách hàng?\n\n'
+                f'Những kết quả thực tế khi triển khai {prod.name} trên DaiNam Tech ERP 20:\n'
+                f'✓ Tăng 3.2x hiệu quả chuyển đổi nhờ tự động hóa đa kênh\n'
+                f'✓ Kiểm soát bảo mật DLP tuân thủ Luật 91/2025/QH15\n'
+                f'✓ Hỗ trợ kỹ thuật 1-1 xuyên suốt quá trình vận hành\n\n'
+                f'Nhấn "Tìm hiểu thêm" để xem bảng tính ROI & tính năng chi tiết.\n'
+                f'#DaiNamTech #CaseStudyB2B #ChuyenDoiSo',
+                f'Xem bảng giá & ROI {prod.name}',
                 'learn_more',
                 2,
             ),
             (
-                f'Bài 3 — Mời Demo trực tiếp: {prod.name}',
-                f'Đội ngũ kỹ sư DaiNam Tech sẵn sàng mở phiên Demo trực tiếp {prod.name} theo đúng bài toán doanh nghiệp của bạn.\n'
-                f'Để lại bình luận "DEMO" hoặc nhấn nút bên dưới để giữ lịch!',
-                f'Đặt lịch Demo {prod.name}',
+                f'Bài 3 — Mời Demo 1-1: {prod.name}',
+                f'Muốn kiểm chứng trực tiếp trước khi đầu tư? Đội ngũ kỹ sư DaiNam Tech mở lịch Demo 1-1 riêng cho doanh nghiệp của bạn:\n\n'
+                f'✓ Trải nghiệm thực tế {prod.name} theo đúng quy trình nội bộ\n'
+                f'✓ Tư vấn phương án tích hợp dữ liệu & lộ trình hoàn vốn\n'
+                f'✓ Tặng bộ Checklist đánh giá mức độ chuyển đổi số B2B\n\n'
+                f'Bình luận "DEMO" hoặc nhấn "Đăng ký" để giữ lịch tuần này.\n'
+                f'#DemoERP #DaiNamTech #B2BSolutions',
+                f'Đặt lịch Demo 1-1 {prod.name}',
                 'sign_up',
                 3,
             ),

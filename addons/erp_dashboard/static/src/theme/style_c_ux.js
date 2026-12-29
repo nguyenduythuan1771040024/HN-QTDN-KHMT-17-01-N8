@@ -742,9 +742,9 @@ function openCommandPalette(actionService) {
     cmdEl.innerHTML = `
         <div class="dn-cmd-modal">
             <div class="dn-cmd-head">
-                <span style="font-size:15px;color:#1e3a8a;font-weight:800;">⌘</span>
+                <span class="dn-cmd-glyph">⌘</span>
                 <input type="text" placeholder="Tìm nhanh phân hệ ERP, Marketing, CRM, AI hoặc thuật ngữ (VD: ROAS, DLQ, Luật 91)..." aria-label="Ô tìm nhanh Command Palette"/>
-                <button type="button" data-cmd-close style="min-height:32px;padding:0 10px;border-radius:7px;border:1px solid rgba(15,23,42,.15);background:#fff;font-size:11px;font-weight:700;cursor:pointer;color:#475569;">Esc</button>
+                <button type="button" data-cmd-close class="dn-cmd-esc-btn">Esc</button>
             </div>
             <div class="dn-cmd-body"></div>
         </div>
@@ -898,45 +898,45 @@ function openDictionaryDrawer(highlightTerm = "") {
                 </div>
                 <div class="dn-pref-row">
                     <div>
-                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Hiệu ứng nền 3D (Three.js)</div>
-                        <div style="font-size:11.5px;color:#64748b;">Sóng &amp; mạng 6 kênh (tự dừng khi ẩn tab)</div>
+                        <div class="dn-pref-title">Hiệu ứng nền 3D (Three.js)</div>
+                        <div class="dn-pref-sub">Sóng &amp; mạng 6 kênh (tự dừng khi ẩn tab)</div>
                     </div>
                     <button type="button" class="dn-switch" role="switch" data-pref="hero3d" aria-checked="${prefs.hero3d}" aria-label="Bật tắt hiệu ứng nền 3D Three.js"><span></span></button>
                 </div>
                 <div class="dn-pref-row">
                     <div>
-                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Menu dạng thanh ngang (thu gọn cột dọc)</div>
-                        <div style="font-size:11.5px;color:#64748b;">Giải phóng +220px chiều ngang như bản thiết kế Style C</div>
+                        <div class="dn-pref-title">Menu dạng thanh ngang (thu gọn cột dọc)</div>
+                        <div class="dn-pref-sub">Giải phóng +220px chiều ngang như bản thiết kế Style C</div>
                     </div>
                     <button type="button" class="dn-switch" role="switch" data-pref="horizontalNav" aria-checked="${prefs.horizontalNav}" aria-label="Bật tắt thanh menu ngang"><span></span></button>
                 </div>
                 <div class="dn-pref-row">
                     <div>
-                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Giải thích khi di chuột 3 giây</div>
-                        <div style="font-size:11.5px;color:#64748b;">Hiện thanh tiến trình (giữ Shift xem ngay)</div>
+                        <div class="dn-pref-title">Giải thích khi di chuột 3 giây</div>
+                        <div class="dn-pref-sub">Hiện thanh tiến trình (giữ Shift xem ngay)</div>
                     </div>
                     <button type="button" class="dn-switch" role="switch" data-pref="hover3s" aria-checked="${prefs.hover3s}" aria-label="Bật tắt giải thích di chuột 3 giây"><span></span></button>
                 </div>
                 <div class="dn-pref-row">
                     <div>
-                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Hiệu ứng đếm số KPI</div>
-                        <div style="font-size:11.5px;color:#64748b;">Đếm mượt số liệu tài chính khi mở Dashboard</div>
+                        <div class="dn-pref-title">Hiệu ứng đếm số KPI</div>
+                        <div class="dn-pref-sub">Đếm mượt số liệu tài chính khi mở Dashboard</div>
                     </div>
                     <button type="button" class="dn-switch" role="switch" data-pref="countUp" aria-checked="${prefs.countUp}" aria-label="Bật tắt hiệu ứng đếm số"><span></span></button>
                 </div>
                 <div class="dn-pref-row">
                     <div>
-                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Click mã ID để sao chép nhanh</div>
-                        <div style="font-size:11.5px;color:#64748b;">Áp dụng cho mã UTM, fbclid, font-mono</div>
+                        <div class="dn-pref-title">Click mã ID để sao chép nhanh</div>
+                        <div class="dn-pref-sub">Áp dụng cho mã UTM, fbclid, font-mono</div>
                     </div>
                     <button type="button" class="dn-switch" role="switch" data-pref="copyToast" aria-checked="${prefs.copyToast}" aria-label="Bật tắt sao chép nhanh"><span></span></button>
                 </div>
 
-                <input type="text" data-dict-search value="${esc(highlightTerm)}" placeholder="Tìm thuật ngữ ERP (VD: ROAS, EMQ, DLQ, Luật 91...)" style="height:38px;padding:0 12px;border-radius:8px;border:1px solid rgba(15,23,42,.16);font-size:13px;"/>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;" data-dict-cats>
-                    ${cats.map((c) => `<button type="button" data-cat="${esc(c)}" style="min-height:30px;padding:0 10px;border-radius:9999px;border:1px solid ${c === activeDictFilter ? "#1d4ed8" : "rgba(15,23,42,.14)"};background:${c === activeDictFilter ? "#eff6ff" : "#fff"};color:${c === activeDictFilter ? "#1d4ed8" : "#475569"};font-size:11.5px;font-weight:700;cursor:pointer;">${esc(c)}</button>`).join("")}
+                <input type="text" data-dict-search class="dn-dict-search-input" value="${esc(highlightTerm)}" placeholder="Tìm thuật ngữ ERP (VD: ROAS, EMQ, DLQ, Luật 91...)"/>
+                <div class="dn-dict-cats" data-dict-cats>
+                    ${cats.map((c) => `<button type="button" data-cat="${esc(c)}" class="dn-dict-cat-btn${c === activeDictFilter ? " is-active" : ""}">${esc(c)}</button>`).join("")}
                 </div>
-                <div data-dict-list style="display:flex;flex-direction:column;gap:8px;"></div>
+                <div data-dict-list class="dn-dict-list"></div>
             </div>
         </div>
     `;
@@ -955,16 +955,16 @@ function openDictionaryDrawer(highlightTerm = "") {
         listEl.innerHTML = items.length
             ? items.map((g) => `
                 <div class="dn-dict-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                        <strong style="font-size:13px;color:#0f172a;">${esc(g.term)}</strong>
-                        <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;background:#f1f5f9;color:#475569;">${esc(g.cat)}</span>
+                    <div class="dn-dict-card-head">
+                        <strong class="dn-dict-term">${esc(g.term)}</strong>
+                        <span class="dn-dict-cat-pill">${esc(g.cat)}</span>
                     </div>
-                    <div style="font-size:12px;color:#334155;line-height:1.5;">${esc(g.desc)}</div>
-                    ${g.formula ? `<div style="margin-top:5px;font-size:11.5px;color:#0f766e;"><strong>Quy chuẩn:</strong>&nbsp;${esc(g.formula)}</div>` : ""}
-                    ${g.action ? `<div style="margin-top:3px;font-size:11.5px;color:#64748b;"><strong>Gợi ý:</strong>&nbsp;${esc(g.action)}</div>` : ""}
+                    <div class="dn-dict-desc">${esc(g.desc)}</div>
+                    ${g.formula ? `<div class="dn-dict-formula"><strong>Quy chuẩn:</strong>&nbsp;${esc(g.formula)}</div>` : ""}
+                    ${g.action ? `<div class="dn-dict-action"><strong>Gợi ý:</strong>&nbsp;${esc(g.action)}</div>` : ""}
                 </div>
             `).join("")
-            : `<div style="text-align:center;padding:24px;color:#64748b;font-size:12.5px;">Không tìm thấy thuật ngữ phù hợp.</div>`;
+            : `<div class="dn-dict-empty">Không tìm thấy thuật ngữ phù hợp.</div>`;
     }
 
     renderDict();
@@ -973,10 +973,7 @@ function openDictionaryDrawer(highlightTerm = "") {
         b.addEventListener("click", () => {
             activeDictFilter = b.dataset.cat;
             dictEl.querySelectorAll("[data-cat]").forEach((x) => {
-                const act = x.dataset.cat === activeDictFilter;
-                x.style.borderColor = act ? "#1d4ed8" : "rgba(15,23,42,.14)";
-                x.style.background = act ? "#eff6ff" : "#fff";
-                x.style.color = act ? "#1d4ed8" : "#475569";
+                x.classList.toggle("is-active", x.dataset.cat === activeDictFilter);
             });
             renderDict();
         });
@@ -1045,6 +1042,260 @@ function animateKpiCountUp(root = document) {
             }
         }
         requestAnimationFrame(step);
+    });
+}
+
+const VIEW_TYPE_LABELS = {
+    list: "Danh sách",
+    kanban: "Kanban",
+    graph: "Biểu đồ",
+    pivot: "Bảng chéo",
+    calendar: "Lịch biểu",
+    form: "Hồ sơ chi tiết",
+};
+
+const VIEW_SUBTITLES = [
+    ["tiềm năng", "Quản lý phễu khách hàng B2B, chấm điểm cơ hội và chuyển đổi thành khách hàng chính thức."],
+    ["khách hàng", "Hồ sơ doanh nghiệp đồng bộ 2 chiều với Cổng Khách hàng (:3000) và lịch sử chăm sóc."],
+    ["chăm sóc", "Theo dõi lịch gọi điện, tư vấn giải pháp và phản hồi sau bán hàng."],
+    ["danh mục", "Cấu trúc nhóm giải pháp phần mềm B2B hiển thị trực tiếp trên Website và CRM."],
+    ["sản phẩm", "Quản lý danh mục giải pháp phần mềm, giá niêm yết, tồn kho bản quyền và ngưỡng cảnh báo."],
+    ["đơn hàng", "Tổng hợp đơn đặt hàng từ Website & nội bộ, liên kết hóa đơn và tạo công việc tự động."],
+    ["hóa đơn", "Theo dõi công nợ, trạng thái thanh toán và tỷ lệ thu hồi doanh thu thực."],
+    ["phản hồi", "Đánh giá chất lượng dịch vụ từ khách hàng phục vụ cải tiến sản phẩm."],
+    ["công việc", "Điều phối tiến độ thực hiện, phân công phụ trách và giám sát hạn chót SLA."],
+    ["báo cáo", "Tổng hợp hiệu suất công việc, tỷ lệ đúng hạn và khối lượng xử lý theo nhân sự."],
+    ["nhân viên", "Hồ sơ nhân sự chuẩn hóa định danh, tài khoản hệ thống và thông tin công tác."],
+    ["đơn vị", "Sơ đồ cơ cấu phòng ban, khối chuyên môn và trung tâm vận hành."],
+    ["chức vụ", "Danh mục vị trí công việc và vai trò tổ chức trong doanh nghiệp."],
+    ["chứng chỉ", "Theo dõi bằng cấp, chứng chỉ chuyên môn và thời hạn hiệu lực của nhân sự."],
+    ["lịch sử", "Nhật ký điều chuyển, bổ nhiệm và quá trình công tác theo phòng ban."],
+    ["văn bản đến", "Quản lý tiếp nhận, phân loại, bút phê xử lý và luồng theo dõi công văn đến."],
+    ["văn bản đi", "Quản lý soạn thảo, phê duyệt, cấp số và phát hành văn bản nội bộ / quyết định."],
+    ["loại văn bản", "Danh mục phân loại thể thức công văn, tờ trình, hợp đồng và quyết định."],
+    ["hội thoại", "Lịch sử tư vấn tự động trên Chatbot Website & đánh giá độ hữu ích của câu trả lời."],
+    ["tri thức", "Kho kiến thức nền (Knowledge Base) cung cấp ngữ cảnh chuẩn xác cho Chatbot CSKH."],
+    ["tóm tắt ai", "Báo cáo tổng hợp tình hình kinh doanh & câu hỏi khách hàng sinh tự động mỗi ngày."],
+    ["cấu hình", "Thiết lập lời chào, ngưỡng chuyển tiếp và tham số vận hành của phân hệ."],
+    ["kiểm toán", "Nhật ký truy vấn Trợ lý AI, token tiêu thụ, trạng thái cache và chặn DLP."],
+    ["sao lưu", "Quản lý bản snapshot an toàn trước khi AI chỉnh sửa và khôi phục nhanh 1 chạm."],
+    ["bảo mật", "Chính sách Kill Switch, giới hạn quota, chống Prompt Injection và bảo vệ dữ liệu."],
+    ["chiến dịch", "Điều phối ngân sách, kênh phát hành và hiệu quả chuyển đổi đa kênh thời gian thực."],
+    ["hàng đợi", "Theo dõi tiến độ gửi thông điệp đa kênh, thử lại thông minh và trạng thái chuyển phát."],
+    ["lỗi", "Danh sách thông điệp lỗi (DLQ) cần kiểm tra nguyên nhân và phát lại an toàn."],
+    ["đồng ý", "Nhật ký bằng chứng Opt-in / Opt-out đa kênh tuân thủ Luật 91/2025/QH15."],
+    ["liên kết", "Hệ thống link rút gọn gắn UTM, mã QR và thống kê lượt nhấp theo chiến dịch."],
+    ["quy tắc", "Quy tắc bảo vệ ngân sách tự động cho quảng cáo Facebook & cảnh báo bất thường."],
+    ["bài đăng", "Lịch phát hành và trạng thái phân phối bài viết trên Fanpage giả lập (:3002)."],
+    ["bình luận", "Hộp thư tương tác bình luận & tin nhắn đa kênh đồng bộ về trung tâm chăm sóc."],
+    ["mẫu", "Kho mẫu nội dung Email, SMS, Zalo ZNS, Telegram và Thẻ ưu đãi động."],
+    ["kịch bản", "Chuỗi tự động hóa hành trình khách hàng theo sự kiện & điều kiện phân nhánh."],
+];
+
+function detectViewType(vc) {
+    if (vc.classList.contains("o_form_view")) return "form";
+    if (vc.classList.contains("o_kanban_view")) return "kanban";
+    if (vc.classList.contains("o_graph_view")) return "graph";
+    if (vc.classList.contains("o_pivot_view")) return "pivot";
+    if (vc.classList.contains("o_calendar_view")) return "calendar";
+    if (vc.classList.contains("o_list_view")) return "list";
+    return "list";
+}
+
+function getViewSubtitle(appName, viewTitle, viewType) {
+    if (viewType === "form") {
+        return `Chi tiết hồ sơ thuộc phân hệ ${appName || "DaiNam Tech ERP"} — chỉnh sửa trực tiếp và đồng bộ tức thời.`;
+    }
+    const hay = `${viewTitle} ${appName}`.toLowerCase();
+    for (const [k, txt] of VIEW_SUBTITLES) {
+        if (hay.includes(k)) return txt;
+    }
+    return `Giao diện ${VIEW_TYPE_LABELS[viewType] || "dữ liệu"} đồng bộ chuẩn Royal Fintech thuộc phân hệ ${appName || "DaiNam Tech ERP"}.`;
+}
+
+function escHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function syncStandardViewHero() {
+    const am = document.querySelector(".o_action_manager");
+    if (!am) return;
+    const vc = am.querySelector(":scope > .o_view_controller");
+    if (!vc) return;
+    if (vc.closest(".modal, .o_dialog")) return;
+    if (vc.querySelector(".erp-hero, .mkt-hero, .o_ai_chatbot_page")) return;
+    const contentEl = vc.querySelector(":scope > .o_content");
+    if (!contentEl) return;
+
+    const viewType = detectViewType(vc);
+    const appName = (document.querySelector(".o_main_navbar .o_menu_brand")?.textContent || "DaiNam Tech ERP").trim();
+    const crumbs = [...vc.querySelectorAll(".o_control_panel .o_breadcrumb .breadcrumb-item, .o_control_panel .o_breadcrumb .active")];
+    let viewTitle = "";
+    if (crumbs.length) {
+        viewTitle = (crumbs[crumbs.length - 1].textContent || "").trim();
+    }
+    if (!viewTitle) {
+        viewTitle = (vc.querySelector(".o_control_panel .o_last_breadcrumb_item")?.textContent || appName).trim();
+    }
+    viewTitle = viewTitle.replace(/\s+/g, " ").slice(0, 72) || appName;
+
+    // Switch buttons (list/kanban/graph/pivot/calendar)
+    const switchBtns = [...vc.querySelectorAll(".o_control_panel .o_cp_switch_buttons .o_switch_view")];
+    const switchModes = switchBtns.map((btn, idx) => {
+        let mode = "list";
+        for (const m of ["list", "kanban", "graph", "pivot", "calendar"]) {
+            if (btn.classList.contains(`o_${m}`)) { mode = m; break; }
+        }
+        return {
+            idx,
+            mode,
+            label: VIEW_TYPE_LABELS[mode] || mode,
+            active: btn.classList.contains("active"),
+        };
+    });
+    const switchSig = switchModes.map((m) => `${m.mode}:${m.active ? 1 : 0}`).join(",");
+
+    let heroEl = vc.querySelector(":scope > .dn-std-hero");
+
+    if (viewType === "form") {
+        const activeStage = (vc.querySelector(".o_statusbar_status .o_arrow_button_current")?.textContent || "").trim();
+        const sig = `form|${appName}|${viewTitle}|${activeStage}`;
+        if (heroEl && heroEl.dataset.dnSig === sig) return;
+        if (!heroEl) {
+            heroEl = document.createElement("section");
+            heroEl.className = "dn-std-hero is-form";
+            vc.insertBefore(heroEl, contentEl);
+        } else {
+            heroEl.className = "dn-std-hero is-form";
+        }
+        heroEl.dataset.dnSig = sig;
+        heroEl.innerHTML = `
+            <div class="dn-std-hero-top">
+                <div class="dn-std-hero-copy">
+                    <span class="dn-std-app-pill">${escHtml(appName)}</span>
+                    <h2 class="dn-std-title">${escHtml(viewTitle)}</h2>
+                    <p class="dn-std-sub">${escHtml(getViewSubtitle(appName, viewTitle, "form"))}</p>
+                </div>
+                ${activeStage ? `<div class="dn-std-stage-badge"><span class="dn-std-stage-dot"></span><span>${escHtml(activeStage)}</span></div>` : ""}
+            </div>
+        `;
+        return;
+    }
+
+    // Compute live summary metrics strictly from rendered DOM (no extra RPCs)
+    const pagerVal = (vc.querySelector(".o_control_panel .o_pager_value")?.textContent || "").trim();
+    const pagerLimit = (vc.querySelector(".o_control_panel .o_pager_limit")?.textContent || "").trim();
+    const rowCount = vc.querySelectorAll(".o_list_table tbody > tr.o_data_row").length;
+    const kanbanCount = vc.querySelectorAll(".o_kanban_record:not(.o_kanban_ghost)").length;
+    const totalNum = pagerLimit || String(viewType === "kanban" ? kanbanCount : rowCount);
+    const totalSub = pagerVal ? `Đang xem ${pagerVal}` : (totalNum === "0" ? "Chưa có bản ghi" : `Hiển thị ${totalNum} mục`);
+
+    const okCount = contentEl.querySelectorAll(".badge.text-bg-success, .badge.text-bg-primary").length;
+    const groupCount = contentEl.querySelectorAll(".o_kanban_group, tr.o_group_header").length;
+    const kpi2Label = okCount > 0 ? "Đạt chuẩn / Hoạt động" : (groupCount > 0 ? "Nhóm phân loại" : "Trạng thái dữ liệu");
+    const kpi2Val = okCount > 0 ? String(okCount) : (groupCount > 0 ? String(groupCount) : (totalNum === "0" ? "Trống" : "Đồng bộ"));
+    const kpi2Sub = okCount > 0 ? "Bản ghi tích cực trên trang" : (groupCount > 0 ? "Cột / nhóm đang hiển thị" : "Sẵn sàng tra cứu & lọc");
+
+    // Detect tfoot aggregate total matching Odoo 20 ListRenderer structure (colspan-aware offset + inner [data-tooltip])
+    let sumLabel = "";
+    let sumVal = "";
+    const tfootCells = [...contentEl.querySelectorAll(".o_list_table tfoot tr td")];
+    const theadCells = [...contentEl.querySelectorAll(".o_list_table thead tr th")];
+    let colOffset = 0;
+    for (let i = 0; i < tfootCells.length; i++) {
+        const td = tfootCells[i];
+        const span = Math.max(1, parseInt(td.getAttribute("colspan") || "1", 10) || 1);
+        const isGroupAdd = !!td.querySelector(".o_list_group_add, .o_list_group_input");
+        const txt = isGroupAdd ? "" : (td.textContent || "").trim();
+        if (txt && /\d/.test(txt) && txt !== "0" && txt !== "0,00" && txt !== "0.00") {
+            sumVal = txt;
+            const spanTip = (td.querySelector("[data-tooltip]")?.getAttribute("data-tooltip") || td.getAttribute("data-tooltip") || td.getAttribute("title") || "").trim();
+            if (spanTip && spanTip.length < 48 && !/^(sum|tổng)$/i.test(spanTip)) {
+                sumLabel = /^tổng/i.test(spanTip) ? spanTip : `Tổng ${spanTip}`;
+            } else {
+                let thOffset = 0;
+                let thTxt = "";
+                for (let j = 0; j < theadCells.length; j++) {
+                    const th = theadCells[j];
+                    const thSpan = Math.max(1, parseInt(th.getAttribute("colspan") || "1", 10) || 1);
+                    if (thOffset === colOffset) {
+                        thTxt = (th.textContent || "").replace(/\s+/g, " ").trim();
+                        break;
+                    }
+                    thOffset += thSpan;
+                }
+                sumLabel = thTxt && thTxt.length < 40 ? `Tổng ${thTxt}` : "Tổng hợp giá trị";
+            }
+            break;
+        }
+        colOffset += span;
+    }
+    const warnCount = contentEl.querySelectorAll(".badge.text-bg-warning, .badge.text-bg-danger, .badge.text-bg-info").length;
+    const kpi3Label = sumVal ? sumLabel : "Cần theo dõi / Khác";
+    const kpi3Val = sumVal || String(warnCount);
+    const kpi3Sub = sumVal ? "Tính tự động theo bộ lọc" : (warnCount > 0 ? "Nhãn lưu ý, cảnh báo hoặc mới" : "Không có cảnh báo nổi bật");
+
+    const facetCount = vc.querySelectorAll(".o_control_panel .o_searchview_facet").length;
+    const kpi4Val = VIEW_TYPE_LABELS[viewType] || "Danh sách";
+    const kpi4Sub = facetCount > 0 ? `${facetCount} bộ lọc đang áp dụng` : "Hiển thị toàn bộ dữ liệu";
+
+    const nextSig = [appName, viewTitle, viewType, totalNum, totalSub, kpi2Label, kpi2Val, kpi3Label, kpi3Val, facetCount, switchSig].join("|");
+    if (heroEl && heroEl.dataset.dnSig === nextSig) return;
+
+    if (!heroEl) {
+        heroEl = document.createElement("section");
+        heroEl.className = "dn-std-hero";
+        vc.insertBefore(heroEl, contentEl);
+    } else {
+        heroEl.className = "dn-std-hero";
+    }
+    heroEl.dataset.dnSig = nextSig;
+
+    const switchHtml = switchModes.length >= 2
+        ? `<div class="dn-std-switch dn-seg-tabs" role="tablist" aria-label="Chuyển chế độ xem">
+                ${switchModes.map((m) => `<button type="button" role="tab" aria-selected="${m.active}" class="${m.active ? "active" : ""}" data-dn-switch-idx="${m.idx}">${escHtml(m.label)}</button>`).join("")}
+           </div>`
+        : "";
+
+    heroEl.innerHTML = `
+        <div class="dn-std-hero-top">
+            <div class="dn-std-hero-copy">
+                <span class="dn-std-app-pill">${escHtml(appName)}</span>
+                <h2 class="dn-std-title">${escHtml(viewTitle)}</h2>
+                <p class="dn-std-sub">${escHtml(getViewSubtitle(appName, viewTitle, viewType))}</p>
+            </div>
+            ${switchHtml}
+        </div>
+        <div class="dn-std-kpi-grid">
+            <div class="dn-std-kpi-card is-cobalt">
+                <span class="dn-std-kpi-lbl">Quy mô dữ liệu</span>
+                <strong class="dn-std-kpi-val">${escHtml(totalNum)}</strong>
+                <span class="dn-std-kpi-sub">${escHtml(totalSub)}</span>
+            </div>
+            <div class="dn-std-kpi-card is-emerald">
+                <span class="dn-std-kpi-lbl">${escHtml(kpi2Label)}</span>
+                <strong class="dn-std-kpi-val">${escHtml(kpi2Val)}</strong>
+                <span class="dn-std-kpi-sub">${escHtml(kpi2Sub)}</span>
+            </div>
+            <div class="dn-std-kpi-card ${sumVal ? "is-teal" : "is-amber"}">
+                <span class="dn-std-kpi-lbl">${escHtml(kpi3Label)}</span>
+                <strong class="dn-std-kpi-val">${escHtml(kpi3Val)}</strong>
+                <span class="dn-std-kpi-sub">${escHtml(kpi3Sub)}</span>
+            </div>
+            <div class="dn-std-kpi-card is-plum">
+                <span class="dn-std-kpi-lbl">Chế độ xem</span>
+                <strong class="dn-std-kpi-val">${escHtml(kpi4Val)}</strong>
+                <span class="dn-std-kpi-sub">${escHtml(kpi4Sub)}</span>
+            </div>
+        </div>
+    `;
+
+    heroEl.querySelectorAll("[data-dn-switch-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.dnSwitchIdx);
+            const liveBtns = vc.querySelectorAll(".o_control_panel .o_cp_switch_buttons .o_switch_view");
+            if (liveBtns[idx]) liveBtns[idx].click();
+        });
     });
 }
 
@@ -1172,13 +1423,17 @@ function initGlobalStyleCUx(actionService = null) {
                 rafQueued = false;
                 applyNavMode();
                 injectNavbarControls(actionService);
+                syncStandardViewHero();
                 animateKpiCountUp(document);
                 syncSegmentedTabs();
             });
         });
         obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
         window.addEventListener("resize", () => requestAnimationFrame(syncSegmentedTabs));
-        requestAnimationFrame(syncSegmentedTabs);
+        requestAnimationFrame(() => {
+            syncStandardViewHero();
+            syncSegmentedTabs();
+        });
     };
 
     if (document.readyState === "loading") {

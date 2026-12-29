@@ -83,6 +83,12 @@
                         <div class="o_ai_brand_sub">11 Phân hệ ERP • Tra cứu đa chiều • Vision OCR</div>
                     </div>
                 </div>
+                <div class="o_ai_header_caps">
+                    <span class="o_ai_cap_pill">Truy vấn ERP thời gian thực</span>
+                    <span class="o_ai_cap_pill">OCR Văn bản &amp; CCCD</span>
+                    <span class="o_ai_cap_pill">Đề xuất Hành động</span>
+                    <span class="o_ai_cap_pill">Kiểm soát DLP</span>
+                </div>
                 <button t-if="this.props.onClose" class="o_ai_close_btn" t-on-click="this.props.onClose" title="Đóng">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
@@ -175,15 +181,15 @@
     </t>
 
     <t t-name="ai_assistant.AdminActionCard">
-        <div style="margin-top:10px;padding:13px 15px;background:#f8fbfe;border:1px solid #c7d9ea;border-radius:12px;font-size:13px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-                <strong style="color:#1c466e;">Thẻ Xác Nhận Thao Tác Quản Trị (Tự động Sao lưu)</strong>
+        <div class="o_ai_action_card">
+            <div class="o_ai_action_head">
+                <strong class="o_ai_action_title">Thẻ Xác Nhận Thao Tác Quản Trị (Tự động Sao lưu)</strong>
                 <span class="badge text-bg-info"><t t-esc="this.props.action.model_label"/></span>
             </div>
-            <div style="font-size:12.5px;color:#334155;margin-bottom:8px;">
+            <div class="o_ai_action_sub">
                 Bản ghi: <strong><t t-esc="this.props.action.record_name"/></strong>
             </div>
-            <table class="table table-sm mb-2" style="font-size:12px;background:#ffffff;">
+            <table class="table table-sm mb-2 o_ai_preview_table">
                 <thead>
                     <tr>
                         <th>Trường dữ liệu</th>

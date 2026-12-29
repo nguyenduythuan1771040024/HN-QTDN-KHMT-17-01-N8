@@ -6,12 +6,12 @@
         <field name="model">chatbot.conversation</field>
         <field name="arch" type="xml">
             <list decoration-success="state == 'closed'" decoration-info="state == 'active'">
-                <field name="name"/>
+                <field name="name" decoration-bf="1"/>
                 <field name="partner_id"/>
                 <field name="message_count"/>
                 <field name="start_time"/>
                 <field name="duration"/>
-                <field name="rating"/>
+                <field name="rating" widget="badge"/>
                 <field name="state" widget="badge" decoration-success="state == 'closed'" decoration-info="state == 'active'"/>
             </list>
         </field>
@@ -92,6 +92,9 @@
                     <filter string="Khách hàng" name="group_by_partner" context="{'group_by': 'partner_id'}"/>
                     <filter string="Đánh giá" name="group_by_rating" context="{'group_by': 'rating'}"/>
                 </group>
+                <searchpanel>
+                    <field name="state" string="Trạng thái" enable_counters="1"/>
+                </searchpanel>
             </search>
         </field>
     </record>

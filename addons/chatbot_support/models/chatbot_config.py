@@ -47,7 +47,7 @@ Quy tắc:
 - Nếu khách hàng hỏi về giá cả, chính sách, hãy dựa vào dữ liệu chính xác""")
     
     welcome_message = fields.Text(string='Tin nhắn chào mừng', 
-                                    default='Xin chào! Tôi là trợ lý AI. Tôi có thể giúp gì cho bạn? 😊')
+                                    default='Xin chào! Tôi là trợ lý AI của DaiNam Tech. Tôi có thể giúp gì cho bạn?')
     
     fallback_message = fields.Text(string='Tin nhắn dự phòng',
                                      default='Xin lỗi, tôi chưa có đủ thông tin để trả lời câu hỏi này. Bạn có thể liên hệ nhân viên hỗ trợ để được tư vấn chi tiết hơn.')

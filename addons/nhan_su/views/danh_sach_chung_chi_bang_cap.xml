@@ -7,7 +7,10 @@
             <field name="arch" type="xml">
                 <form>
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Danh sách chứng chỉ, bằng cấp</div>
+                        <div class="oe_title">
+                            <span class="text-muted text-uppercase small fw-semibold">Hồ sơ chứng chỉ nhân viên</span>
+                            <h1><field name="chung_chi_bang_cap_id"/></h1>
+                        </div>
                         <group col="4" string="Thông tin chung">
                             <field name="nhan_vien_id"/>
                             <field name="ma_dinh_danh"/>
@@ -24,9 +27,9 @@
             <field name="model">danh_sach_chung_chi_bang_cap</field>
             <field name="arch" type="xml">
                 <list>
-                    <field name="nhan_vien_id"/>
+                    <field name="nhan_vien_id" decoration-bf="1"/>
                     <field name="ma_dinh_danh"/>
-                    <field name="chung_chi_bang_cap_id"/>
+                    <field name="chung_chi_bang_cap_id" widget="badge"/>
                     <field name="ghi_chu"/>
                 </list>
             </field>
@@ -40,6 +43,9 @@
                     <field name="ma_dinh_danh"/>
                     <field name="chung_chi_bang_cap_id"/>
                     <field name="ghi_chu"/>
+                    <searchpanel>
+                        <field name="chung_chi_bang_cap_id" string="Loại chứng chỉ" enable_counters="1"/>
+                    </searchpanel>
                 </search>
             </field>
         </record>
@@ -48,7 +54,11 @@
             <field name="name">Danh sách chứng chỉ bằng cấp</field>
             <field name="res_model">danh_sach_chung_chi_bang_cap</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "danh_sach_chung_chi_bang_cap_search"/>
+            <field name="search_view_id" ref="danh_sach_chung_chi_bang_cap_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có chứng chỉ nào được ghi nhận</p>
+                <p>Gắn chứng chỉ, bằng cấp cho từng nhân viên để tra cứu nhanh năng lực đội ngũ.</p>
+            </field>
         </record>
     </data>
 </odoo>

@@ -43,7 +43,11 @@ class ProxyHandler(http.server.SimpleHTTPRequestHandler):
         url = ODOO_URL + self.path
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length) if length > 0 else None
-        headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length")}
+        skip_headers = {"host", "content-length"}
+        if self.path.startswith("/api/"):
+            # Cô lập phiên Customer JWT (:3000) khỏi cookie session_id Admin Odoo (:8069) dùng chung localhost
+            skip_headers.add("cookie")
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in skip_headers}
         headers["Host"] = urlsplit(ODOO_URL).netloc
         client_ip = self.client_address[0] if self.client_address else ""
         if client_ip:

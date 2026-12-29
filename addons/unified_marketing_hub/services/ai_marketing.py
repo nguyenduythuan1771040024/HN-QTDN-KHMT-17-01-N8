@@ -204,31 +204,34 @@ def generate_ab_variant_b(env, content_a):
         camp_esc = html.escape(safe_camp)
         prod_esc = html.escape(safe_prods)
         if content_a.channel_type == 'email':
-            gen_subj = f'[Ưu đãi có hạn] Tối ưu 40% thời gian vận hành cùng {safe_prods} — {{{{ name | default:"Anh/Chị" }}}}'
+            gen_subj = f'Tối ưu 40% thời gian vận hành cùng {safe_prods} — {{{{ name | default:"Quý Đối tác" }}}}'
             gen_body = (
-                f'<p>Chào <b>{{{{ name | default:"Anh/Chị" }}}}</b>,</p>'
-                f'<p>Doanh nghiệp của Anh/Chị có đang mất hàng giờ mỗi tuần để tổng hợp báo cáo thủ công? '
-                f'Trong chương trình <b>{camp_esc}</b>, DaiNam Tech mang đến trải nghiệm triển khai nhanh <b>{prod_esc}</b>.</p>'
-                f'<ul>'
-                f'<li>Đồng bộ tức thời CRM, Tồn kho, Hóa đơn, Công việc KPI và Marketing 6 kênh.</li>'
-                f'<li>Dùng thử trực tiếp kèm tư vấn kiến trúc 1-1 từ đội ngũ kỹ sư CNTT.</li>'
-                f'</ul>'
-                f'<p style="margin:18px 0;"><a href="{{{{ card_url }}}}" style="background:#1f7a6c;color:#fff;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600;">Nhận Suất Demo 1-1 Ngay</a></p>'
-                f'<p style="font-size:12px;color:#64748b;">Không còn nhu cầu? <a href="{{{{ unsubscribe_url }}}}">Hủy đăng ký tại đây</a>.</p>'
+                f'<p style="margin:0 0 12px;">Kính gửi <strong>{{{{ name | default:"Quý Đối tác" }}}}</strong>,</p>'
+                f'<p style="margin:0 0 16px;color:#334155;">Doanh nghiệp của Anh/Chị đang mất nhiều giờ mỗi tuần để tổng hợp báo cáo thủ công? '
+                f'Trong chương trình <strong>{camp_esc}</strong>, DaiNam Tech mang đến lộ trình triển khai nhanh <strong>{prod_esc}</strong>:</p>'
+                f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;border-collapse:separate;border-spacing:8px 0;"><tr>'
+                f'<td width="33%" style="background:#f0fdfa;border:1px solid #ccfbf1;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#0f766e;">3.2x</div><div style="font-size:11px;color:#475569;">ROI kỳ vọng</div></td>'
+                f'<td width="33%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#1e40af;">-40%</div><div style="font-size:11px;color:#475569;">Giờ nhập liệu</div></td>'
+                f'<td width="33%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#0f172a;">1-1</div><div style="font-size:11px;color:#475569;">Kỹ sư đồng hành</div></td>'
+                f'</tr></table>'
+                f'<div style="text-align:center;margin:18px 0 16px;"><a href="{{{{ card_url }}}}" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#0f766e 0%,#1e40af 100%);background-color:#0f766e;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Nhận Suất Demo 1-1 Ngay &rarr;</a></div>'
+                f'<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{{{ unsubscribe_url }}}}" style="color:#475569;text-decoration:underline;">tùy chỉnh kênh nhận tin hoặc hủy đăng ký</a> bất kỳ lúc nào.</p>'
             )
         elif content_a.channel_type in ('sms', 'zalo_zns'):
             gen_subj = f'SMS Ban B - {camp.code}'
-            ascii_prod = _strip_accents(safe_prods)[:28]
+            ascii_prod = _strip_accents(safe_prods)[:24]
             gen_body = (
-                f'DaiNam Tech: {{{{ name | default:"Anh/Chi" }}}} nhan ngay lich Demo 1-1 {ascii_prod} '
-                f'({camp.code}). Dang ky: {{{{ card_url }}}}. Soan TC gui 19001234 de tu choi.'
+                f'[DAINAM TECH] Tang {{{{ name | default:"Quy khach" }}}} lich Demo 1-1 {ascii_prod} '
+                f'({camp.code}): {{{{ card_url }}}}. Soan TC gui 19006868 de tu choi.'
             )
         else:
-            gen_subj = f'[Bản B] Trải nghiệm {safe_prods} — {safe_camp}'
+            gen_subj = f'Đặc quyền {safe_prods} — {safe_camp}'
             gen_body = (
-                f'Xin chào {{{{ name | default:"Anh/Chị" }}}},\n'
-                f'Chỉ còn số lượng suất giới hạn cho chương trình {safe_camp} ({safe_prods}).\n'
-                f'Đăng ký nhận tư vấn trực tiếp ngay hôm nay tại: {{{{ card_url }}}}'
+                f'Kính chào {{{{ name | default:"Quý Đối tác" }}}},\n\n'
+                f'✓ Chương trình: {safe_camp}\n'
+                f'✓ Giải pháp: {safe_prods} (tối ưu 40% thời gian vận hành)\n'
+                f'✓ Hỗ trợ Demo 1-1 miễn phí cùng kỹ sư CNTT DaiNam Tech\n\n'
+                f'Bấm xem chi tiết ngay: {{{{ card_url }}}}'
             )
 
     vals = {

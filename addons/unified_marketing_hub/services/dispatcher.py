@@ -179,6 +179,16 @@ def send_via_adapter(job, override_account=None, override_channel_type=None, ove
     portal_url = env['ir.config_parameter'].sudo().get_str('mkt.web_portal_url', 'http://localhost:3000').rstrip('/')
     camp_code = job.campaign_id.code if job.campaign_id else 'DN-ERP'
     ref_code = f'DN-{job.id:05d}'
+    default_cta_url = f'{portal_url}/products.html'
+    if job.campaign_id and (job.campaign_id.fallback_url or '').strip():
+        default_cta_url = (job.campaign_id.fallback_url or '').strip()
+    if job.campaign_id and job.customer_id:
+        card_inst = env['mkt.card.instance'].sudo().search([
+            ('campaign_id', '=', job.campaign_id.id),
+            ('customer_id', '=', job.customer_id.id),
+        ], limit=1)
+        if card_inst and card_inst.share_slug:
+            default_cta_url = f'{base_url}/mkt/card/{card_inst.share_slug}'
 
     # Kịch bản kiểm thử lỗi / Chaos Lab có kiểm soát
     if env.context.get('mkt_simulate_error') and not override_account:
@@ -370,6 +380,7 @@ def send_via_adapter(job, override_account=None, override_channel_type=None, ove
             body_text=job.rendered_body or '',
             recipient_name=job.recipient_name or 'Quý khách',
             campaign_code=camp_code,
+            cta_url=default_cta_url,
             ref_code=ref_code,
         )
         url = f'https://api.telegram.org/bot{bot_token}/sendMessage'
@@ -407,6 +418,7 @@ def send_via_adapter(job, override_account=None, override_channel_type=None, ove
                 body_text=job.rendered_body or '',
                 recipient_name=job.recipient_name or 'Khách hàng',
                 ref_code=ref_code,
+                cta_url=default_cta_url,
             )
         else:
             payload_obj = build_discord_embed(
@@ -415,6 +427,7 @@ def send_via_adapter(job, override_account=None, override_channel_type=None, ove
                 recipient_name=job.recipient_name or 'Khách hàng',
                 campaign_code=camp_code,
                 event_kind='order' if 'đơn' in (job.rendered_subject or '').lower() else 'campaign',
+                cta_url=default_cta_url,
                 ref_code=ref_code,
             )
         req = urllib.request.Request(

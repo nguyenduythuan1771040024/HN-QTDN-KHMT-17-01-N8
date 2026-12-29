@@ -6,7 +6,7 @@
         <field name="model">khach_hang.product.category</field>
         <field name="arch" type="xml">
             <list>
-                <field name="name"/>
+                <field name="name" decoration-bf="1"/>
                 <field name="description"/>
             </list>
         </field>
@@ -19,8 +19,11 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <group>
-                        <field name="name"/>
+                    <div class="oe_title">
+                        <span class="text-muted text-uppercase small fw-semibold">Nhóm giải pháp B2B</span>
+                        <h1><field name="name" placeholder="Nhập tên danh mục giải pháp..."/></h1>
+                    </div>
+                    <group string="Mô tả hiển thị trên Cổng Khách hàng">
                         <field name="description" widget="text"/>
                     </group>
                 </sheet>
@@ -33,6 +36,10 @@
         <field name="name">Danh mục Giải pháp</field>
         <field name="res_model">khach_hang.product.category</field>
         <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Tạo danh mục giải pháp phần mềm đầu tiên</p>
+            <p>Các danh mục này đồng bộ trực tiếp lên bộ lọc trang Giải pháp ở Cổng Khách hàng (:3000).</p>
+        </field>
     </record>
 
     <!-- Menu -->

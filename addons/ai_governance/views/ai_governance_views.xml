@@ -1,16 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_ai_audit_log_search" model="ir.ui.view">
+        <field name="name">ai.audit.log.search</field>
+        <field name="model">ai.audit.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="model_name"/>
+                <field name="summary"/>
+                <filter string="Thành công" name="status_ok" domain="[('status', '=', 'ok')]"/>
+                <filter string="Bị chặn (DLP/Gate)" name="status_blocked" domain="[('status', '=', 'blocked')]"/>
+                <filter string="Lỗi" name="status_error" domain="[('status', '=', 'error')]"/>
+                <group>
+                    <filter string="Loại hành động" name="group_action_type" context="{'group_by': 'action_type'}"/>
+                    <filter string="Trạng thái" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Người dùng" name="group_user" context="{'group_by': 'user_id'}"/>
+                </group>
+                <searchpanel>
+                    <field name="action_type" string="Loại hành động" enable_counters="1"/>
+                    <field name="status" string="Trạng thái" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
     <record id="view_ai_audit_log_list" model="ir.ui.view">
         <field name="name">ai.audit.log.list</field>
         <field name="model">ai.audit.log</field>
         <field name="arch" type="xml">
-            <list string="Nhật ký kiểm toán AI" create="0" edit="0" delete="0">
+            <list string="Nhật ký kiểm toán AI" create="0" edit="0" delete="0"
+                  decoration-danger="status == 'error'"
+                  decoration-warning="status == 'blocked'">
                 <field name="create_date" string="Thời gian"/>
-                <field name="user_id"/>
-                <field name="action_type"/>
+                <field name="user_id" decoration-bf="1"/>
+                <field name="action_type" widget="badge"/>
                 <field name="model_name"/>
                 <field name="tokens_used" sum="Tổng Tokens"/>
-                <field name="status" widget="badge"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'ok'"
+                       decoration-warning="status == 'blocked'"
+                       decoration-danger="status == 'error'"/>
                 <field name="summary"/>
             </list>
         </field>
@@ -20,13 +49,14 @@
         <field name="name">ai.audit.backup.list</field>
         <field name="model">ai.audit.backup</field>
         <field name="arch" type="xml">
-            <list string="Bản sao lưu dữ liệu AI" create="0" edit="0" delete="0">
+            <list string="Bản sao lưu dữ liệu AI" create="0" edit="0" delete="0"
+                  decoration-success="restored">
                 <field name="create_date" string="Thời gian"/>
-                <field name="user_id"/>
-                <field name="operation"/>
+                <field name="user_id" decoration-bf="1"/>
+                <field name="operation" widget="badge"/>
                 <field name="model_name"/>
                 <field name="reason"/>
-                <field name="restored"/>
+                <field name="restored" widget="boolean_toggle"/>
                 <button name="action_restore" string="Khôi phục" type="object" class="btn-warning" invisible="restored"/>
             </list>
         </field>
@@ -38,14 +68,17 @@
         <field name="arch" type="xml">
             <form string="Chính sách Bảo mật AI">
                 <sheet>
+                    <div class="oe_title">
+                        <span class="text-muted text-uppercase small fw-semibold">AI Governance &amp; Safety</span>
+                        <h1><field name="name" placeholder="Tên chính sách bảo mật..."/></h1>
+                    </div>
                     <group string="Kill Switch &amp; Chống lãng phí Request">
-                        <field name="name"/>
-                        <field name="ai_enabled"/>
-                        <field name="enable_domain_gate"/>
-                        <field name="enable_prompt_injection_guard"/>
-                        <field name="enable_response_cache"/>
-                        <field name="mask_pii_for_user"/>
-                        <field name="require_admin_password_on_write"/>
+                        <field name="ai_enabled" widget="boolean_toggle"/>
+                        <field name="enable_domain_gate" widget="boolean_toggle"/>
+                        <field name="enable_prompt_injection_guard" widget="boolean_toggle"/>
+                        <field name="enable_response_cache" widget="boolean_toggle"/>
+                        <field name="mask_pii_for_user" widget="boolean_toggle"/>
+                        <field name="require_admin_password_on_write" widget="boolean_toggle"/>
                     </group>
                     <group string="Giới hạn chống rò rỉ (DLP) &amp; Quota">
                         <field name="max_requests_per_min"/>
@@ -65,10 +98,10 @@
         <field name="model">ai.security.policy</field>
         <field name="arch" type="xml">
             <list string="Chính sách Bảo mật AI">
-                <field name="name"/>
-                <field name="ai_enabled"/>
-                <field name="enable_domain_gate"/>
-                <field name="enable_response_cache"/>
+                <field name="name" decoration-bf="1"/>
+                <field name="ai_enabled" widget="boolean_toggle"/>
+                <field name="enable_domain_gate" widget="boolean_toggle"/>
+                <field name="enable_response_cache" widget="boolean_toggle"/>
                 <field name="daily_quota_user"/>
             </list>
         </field>
@@ -78,18 +111,31 @@
         <field name="name">Nhật ký kiểm toán AI</field>
         <field name="res_model">ai.audit.log</field>
         <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_ai_audit_log_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có bản ghi kiểm toán AI</p>
+            <p>Mọi truy vấn AI, cache, OCR và cảnh báo DLP đều được ghi nhận bất biến tại đây.</p>
+        </field>
     </record>
 
     <record id="action_ai_audit_backup" model="ir.actions.act_window">
         <field name="name">Bản sao lưu &amp; Khôi phục</field>
         <field name="res_model">ai.audit.backup</field>
         <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có bản sao lưu tự động nào</p>
+            <p>Hệ thống tự động lưu snapshot JSON trước khi Trợ lý AI chỉnh sửa hoặc xóa bản ghi.</p>
+        </field>
     </record>
 
     <record id="action_ai_security_policy" model="ir.actions.act_window">
         <field name="name">Chính sách Bảo mật &amp; Kill Switch</field>
         <field name="res_model">ai.security.policy</field>
         <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Tạo chính sách bảo mật AI đầu tiên</p>
+            <p>Thiết lập Kill Switch, quota token, chống prompt injection và giới hạn xuất dữ liệu DLP.</p>
+        </field>
     </record>
 
     <menuitem id="menu_ai_governance_root" name="Kiểm soát AI" sequence="55" groups="base.group_system" web_icon="ai_governance,static/description/icon.png"/>

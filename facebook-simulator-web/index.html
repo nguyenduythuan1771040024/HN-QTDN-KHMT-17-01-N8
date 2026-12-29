@@ -23,6 +23,9 @@
         </div>
         <div class="fb-top-actions">
             <span class="fb-live-badge"><span class="fb-dot"></span>Đồng bộ Odoo :8069</span>
+            <button type="button" class="fb-link-btn fb-theme-btn" id="btnFbTheme" aria-label="Chuyển giao diện Sáng hoặc Tối" title="Chuyển giao diện Sáng / Tối">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
             <button type="button" class="fb-link-btn" id="btnRefreshNow">Làm mới</button>
             <a href="http://127.0.0.1:8069" target="_blank" rel="noopener noreferrer" class="fb-link-btn primary">Odoo Ads Manager ↗</a>
         </div>
@@ -39,7 +42,7 @@
                         <span id="pgName">DaiNam Tech</span>
                         <span class="fb-verified" title="Trang đã xác minh">✓</span>
                     </div>
-                    <div style="font-size:12px;color:#1877f2;font-weight:600;" id="pgHandle">@dainamtecherp</div>
+                    <div class="fb-page-handle" id="pgHandle">@dainamtecherp</div>
                     <div class="fb-page-meta">
                         <span id="pgFollowers">18,4K người theo dõi</span>
                         <span id="pgCategory">Công ty phần mềm B2B · ERP &amp; AI</span>
@@ -60,7 +63,7 @@
 
         <!-- Center News Feed -->
         <section class="fb-feed" id="fbFeed">
-            <div class="fb-post-card" style="padding:36px;text-align:center;color:#65676b;">
+            <div class="fb-post-card fb-empty-state">
                 Đang đồng bộ bài đăng &amp; quảng cáo từ Odoo 20 ERP (:8069)...
             </div>
         </section>
@@ -71,7 +74,7 @@
                 <h3>Bảng Giả lập Facebook Ads</h3>
                 <p>Mọi thao tác dưới đây bắn thẳng Webhook về Odoo :8069, tự trừ ngân sách, tính CTR/CPC/CPL/ROAS và kích hoạt Quy tắc bảo vệ.</p>
 
-                <label style="font-size:12px;font-weight:700;color:#334155;">Chọn bài viết cần mô phỏng</label>
+                <label class="fb-dock-label">Chọn bài viết cần mô phỏng</label>
                 <select id="simPostSelect" class="fb-sim-select"></select>
 
                 <button class="fb-sim-btn primary" data-sim="pump_delivery" data-imps="2000">Bơm +2.000 Hiển thị &amp; Click</button>
@@ -88,7 +91,7 @@
                     </div>
                 </details>
 
-                <div style="font-size:12px;font-weight:700;color:#334155;margin-top:4px;">Nhật ký Webhook / CAPI 2 chiều</div>
+                <div class="fb-dock-label" style="margin-top:4px;">Nhật ký Webhook / CAPI 2 chiều</div>
                 <div class="fb-event-log" id="simLog">
                     <div class="fb-log-entry">Chờ kết nối sự kiện từ Odoo :8069...</div>
                 </div>
@@ -100,7 +103,7 @@
     <div class="fb-modal-bg" id="leadModalBg">
         <div class="fb-modal">
             <h3>Đăng ký Nhận Báo giá — Facebook Lead Form</h3>
-            <p style="font-size:12.5px;color:#65676b;margin-bottom:8px;" id="leadModalSub">Dữ liệu đổ thẳng về Khách hàng Tiềm năng CRM &amp; bắn Meta CAPI Lead.</p>
+            <p class="fb-modal-sub" id="leadModalSub">Dữ liệu đổ thẳng về Khách hàng Tiềm năng CRM &amp; bắn Meta CAPI Lead.</p>
             <form id="leadForm">
                 <input type="hidden" id="leadPubId">
                 <label>Họ và tên *</label>

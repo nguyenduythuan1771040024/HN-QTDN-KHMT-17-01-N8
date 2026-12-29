@@ -51,10 +51,10 @@
             </div>
 
             <!-- ==================== TAB 1: EMAIL & CONTENT STUDIO ==================== -->
-            <div t-if="this.state.activeTab === 'email'" class="mkt-studio-split">
+            <div t-if="this.state.activeTab === 'email'" class="mkt-studio-split dn-tab-panel">
                 <div class="mkt-card">
                     <div class="mkt-card-head mkt-mb-10">
-                        <h3 class="mkt-card-title">Mẫu Email</h3>
+                        <h3 class="mkt-card-title">Mẫu Email &amp; Đa kênh</h3>
                         <button class="mkt-btn-primary mkt-btn-xs" t-on-click="() => (this.state.showCreateContent = !this.state.showCreateContent)">
                             + Tạo mẫu mới
                         </button>
@@ -72,9 +72,11 @@
                         <select class="mkt-select" t-on-change="(ev) => (this.state.newContent.channel_type = ev.target.value)">
                             <option value="email" t-att-selected="this.state.newContent.channel_type === 'email'">Email HTML</option>
                             <option value="telegram" t-att-selected="this.state.newContent.channel_type === 'telegram'">Telegram Bot</option>
+                            <option value="in_app" t-att-selected="this.state.newContent.channel_type === 'in_app'">Thông báo In-App (:3000)</option>
+                            <option value="web_push" t-att-selected="this.state.newContent.channel_type === 'web_push'">Web Push (Trình duyệt)</option>
+                            <option value="webhook" t-att-selected="this.state.newContent.channel_type === 'webhook'">Webhook (Discord / Slack)</option>
                             <option value="sms" t-att-selected="this.state.newContent.channel_type === 'sms'">SMS Brandname</option>
                             <option value="zalo_zns" t-att-selected="this.state.newContent.channel_type === 'zalo_zns'">Zalo ZNS</option>
-                            <option value="in_app" t-att-selected="this.state.newContent.channel_type === 'in_app'">Thông báo In-App</option>
                         </select>
                         <div style="display:flex;gap:6px;">
                             <button class="mkt-btn-primary mkt-btn-xs" style="flex:1;" t-on-click="() => this.createNewContent()">Tạo ngay</button>
@@ -82,7 +84,7 @@
                         </div>
                     </div>
 
-                    <t t-foreach="this.getContentsByChannel(['email', 'telegram', 'in_app'])" t-as="c" t-key="c.id">
+                    <t t-foreach="this.getContentsByChannel(['email', 'telegram', 'in_app', 'web_push', 'webhook'])" t-as="c" t-key="c.id">
                         <div t-attf-class="mkt-list-item {{ this.state.selectedContent &amp;&amp; this.state.selectedContent.id === c.id ? 'active' : '' }}"
                              t-on-click="() => this.pickContent(c)">
                             <div style="font-weight:700;font-size:13.5px;"><t t-esc="c.name"/></div>
@@ -140,12 +142,12 @@
                         </div>
                     </div>
 
-                    <div t-if="this.state.selectedContent.warnings" style="margin-bottom:12px;padding:9px 12px;background:#fef5e7;border:1px solid #f4d399;border-radius:10px;font-size:12.5px;color:#9c5b11;">
+                    <div t-if="this.state.selectedContent.warnings" class="mkt-alert-warn" style="margin-bottom:12px;">
                         <strong>Lưu ý kiểm định:</strong> <t t-esc="this.state.selectedContent.warnings"/>
                     </div>
 
-                    <div t-if="this.state.showTestBar" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:9px 12px;background:#f4f9fd;border:1px solid #d5e4f2;border-radius:10px;flex-wrap:wrap;">
-                        <span style="font-size:12.5px;font-weight:600;color:#214e78;">Gửi bản xem thử:</span>
+                    <div t-if="this.state.showTestBar" class="mkt-alert-info" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+                        <span style="font-size:12.5px;font-weight:600;">Gửi bản xem thử:</span>
                         <input class="mkt-input" style="flex:1;min-width:210px;padding:6px 10px;font-size:12.5px;"
                                placeholder="Nhập Email hoặc Telegram Chat ID nhận bản [BẢN XEM THỬ]..."
                                t-att-value="this.state.testAddress"
@@ -195,17 +197,92 @@
                                     t-att-srcdoc="this.getSandboxedEmailDoc()"/>
                         </div>
                     </div>
-                    <div t-else="">
-                        <label class="mkt-label">Nội dung văn bản gửi đi</label>
-                        <textarea rows="8" class="mkt-textarea"
-                                  t-att-value="this.state.selectedContent.body_text"
-                                  t-on-input="(ev) => (this.state.selectedContent.body_text = ev.target.value)"/>
+                    <div t-else="" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;">
+                        <div>
+                            <label class="mkt-label">Nội dung văn bản gửi đi</label>
+                            <textarea rows="10" class="mkt-textarea"
+                                      t-att-value="this.state.selectedContent.body_text"
+                                      t-on-input="(ev) => (this.state.selectedContent.body_text = ev.target.value)"/>
+                        </div>
+                        <div>
+                            <label class="mkt-label">Xem trước hiển thị thực tế</label>
+                            <!-- Telegram Bot Preview -->
+                            <div t-if="this.state.selectedContent.channel_type === 'telegram'" class="dn-prev-tg">
+                                <div class="dn-prev-tg-head">
+                                    <span class="dn-prev-tg-avatar">DN</span>
+                                    <div>
+                                        <div class="dn-prev-tg-name">DaiNam Tech ERP Bot</div>
+                                        <div class="dn-prev-tg-sub">Kênh thông báo chính thức</div>
+                                    </div>
+                                </div>
+                                <div class="dn-prev-tg-bubble">
+                                    <div class="dn-prev-tg-badge">[B2B INSIGHT] • DAINAM TECH ERP</div>
+                                    <div class="dn-prev-tg-title"><t t-esc="this.renderPreviewVariables(this.state.selectedContent.subject)"/></div>
+                                    <t t-foreach="this.getPreviewLines(this.state.selectedContent.body_text)" t-as="ln" t-key="ln_index">
+                                        <div class="dn-prev-tg-line"><t t-esc="ln"/></div>
+                                    </t>
+                                    <div class="dn-prev-tg-cta">Xem chi tiết &amp; Nhận ưu đãi →</div>
+                                    <div class="dn-prev-tg-quote">Khách hàng: Nguyễn Minh Quang • Mã: DN-PREVIEW</div>
+                                </div>
+                            </div>
+                            <!-- Portal In-App Bell Preview -->
+                            <div t-elif="this.state.selectedContent.channel_type === 'in_app'" class="dn-prev-inapp">
+                                <div class="dn-prev-inapp-head">
+                                    <span>Thông báo từ DaiNam Tech</span>
+                                    <span class="mkt-badge mkt-badge-info">1 mới</span>
+                                </div>
+                                <div class="dn-prev-inapp-item">
+                                    <div class="dn-prev-inapp-icon">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+                                    </div>
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                                            <span class="dn-prev-inapp-pill">Đặc quyền B2B</span>
+                                            <span class="dn-prev-unread-dot"/>
+                                        </div>
+                                        <div class="dn-prev-inapp-title"><t t-esc="this.renderPreviewVariables(this.state.selectedContent.subject)"/></div>
+                                        <div class="dn-prev-inapp-body"><t t-esc="this.renderPreviewVariables(this.state.selectedContent.body_text)"/></div>
+                                        <div class="dn-prev-inapp-foot"><span>Vừa xong</span><span style="color:#1e40af;font-weight:700;">Xem chi tiết →</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Web Push Banner Preview -->
+                            <div t-elif="this.state.selectedContent.channel_type === 'web_push'" class="dn-prev-push">
+                                <div class="dn-prev-push-card">
+                                    <div class="dn-prev-push-logo">DN</div>
+                                    <div style="flex:1;min-width:0;">
+                                        <div class="dn-prev-push-meta">dainamtech.vn • bây giờ</div>
+                                        <div class="dn-prev-push-title"><t t-esc="this.renderPreviewVariables(this.state.selectedContent.subject)"/></div>
+                                        <div class="dn-prev-push-body"><t t-esc="this.renderPreviewVariables(this.state.selectedContent.body_text)"/></div>
+                                    </div>
+                                </div>
+                                <div class="dn-prev-push-actions">
+                                    <span>Đóng</span>
+                                    <span class="is-primary">Xem chi tiết</span>
+                                </div>
+                            </div>
+                            <!-- Discord / Slack Webhook Rich Embed Preview -->
+                            <div t-else="" class="dn-prev-discord">
+                                <div class="dn-prev-discord-card">
+                                    <div class="dn-prev-discord-author">DAINAM TECH ERP • CHIẾN DỊCH MARKETING B2B</div>
+                                    <div class="dn-prev-discord-title"><t t-esc="this.renderPreviewVariables(this.state.selectedContent.subject)"/></div>
+                                    <t t-foreach="this.getPreviewLines(this.state.selectedContent.body_text)" t-as="ln" t-key="ln_index">
+                                        <div class="dn-prev-discord-line"><t t-esc="ln"/></div>
+                                    </t>
+                                    <div class="dn-prev-discord-fields">
+                                        <div><small>Khách hàng</small><strong>Nguyễn Minh Quang</strong></div>
+                                        <div><small>Mã tham chiếu</small><strong>DN-PREVIEW</strong></div>
+                                        <div><small>Nền tảng</small><strong>DaiNam ERP 20</strong></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- ==================== TAB 2: SMS / ZALO ZNS STUDIO ==================== -->
-            <div t-if="this.state.activeTab === 'sms'" class="mkt-grid-2">
+            <div t-if="this.state.activeTab === 'sms'" class="mkt-grid-2 dn-tab-panel">
                 <div class="mkt-card">
                     <div class="mkt-card-head">
                         <div>
@@ -253,12 +330,12 @@
                             <div style="font-size:12px;color:#5c7084;">Chi phí dự kiến toàn tệp</div>
                         </div>
                     </div>
-                    <div t-if="this.state.smsResult &amp;&amp; this.state.smsResult.warnings.length" style="margin-top:12px;padding:10px 12px;background:#fef5e7;border:1px solid #f4d399;border-radius:10px;font-size:12.5px;color:#9c5b11;">
+                    <div t-if="this.state.smsResult &amp;&amp; this.state.smsResult.warnings.length" class="mkt-alert-warn" style="margin-top:12px;">
                         <t t-foreach="this.state.smsResult.warnings" t-as="w" t-key="w_index">
                             <div>• <t t-esc="w"/></div>
                         </t>
                     </div>
-                    <div style="display:flex;gap:8px;align-items:center;margin-top:12px;padding:9px 12px;background:#f4f9fd;border:1px solid #d5e4f2;border-radius:10px;flex-wrap:wrap;">
+                    <div class="mkt-alert-info" style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;">
                         <input class="mkt-input" style="flex:1;min-width:180px;padding:6px 10px;font-size:12.5px;"
                                placeholder="SĐT nhận thử (VD: 0912345678)..."
                                t-att-value="this.state.testAddress"
@@ -272,9 +349,33 @@
 
                 <div class="mkt-card">
                     <h3 class="mkt-card-title" style="margin-bottom:10px;">Xem trước trên điện thoại &amp; Danh sách mẫu</h3>
-                    <div class="mkt-phone-mockup">
-                        <div style="font-size:11.5px;font-weight:700;color:#214e78;text-align:center;margin-bottom:8px;">DAINAM TECH • Tin nhắn thương hiệu</div>
-                        <div class="mkt-phone-bubble"><t t-esc="this.state.smsText"/></div>
+                    <!-- Zalo ZNS Official Account Card Preview -->
+                    <div t-if="this.getSelectedSmsRecord() &amp;&amp; this.getSelectedSmsRecord().channel_type === 'zalo_zns'" class="dn-prev-zns">
+                        <div class="dn-prev-zns-top">
+                            <span class="dn-prev-zns-avatar">DN</span>
+                            <div>
+                                <div class="dn-prev-zns-oa">DaiNam Tech Official <span class="dn-zns-tick">✓</span></div>
+                                <div class="dn-prev-zns-sub">Zalo Notification Service (ZNS)</div>
+                            </div>
+                        </div>
+                        <div class="dn-prev-zns-card">
+                            <div class="dn-prev-zns-title"><t t-esc="this.getSelectedSmsRecord().subject || 'Ưu đãi giải pháp DaiNam ERP 20'"/></div>
+                            <div class="dn-prev-zns-desc"><t t-esc="this.getPreviewSmsText()"/></div>
+                            <div class="dn-prev-zns-rows">
+                                <div><span>Khách hàng</span><strong>Nguyễn Minh Quang</strong></div>
+                                <div><span>Mã đặc quyền</span><strong>DN-ZNS-2026</strong></div>
+                                <div><span>Đơn vị gửi</span><strong>DaiNam Tech ERP</strong></div>
+                            </div>
+                            <div class="dn-prev-zns-cta">Xem chi tiết trên Cổng Khách hàng</div>
+                        </div>
+                    </div>
+                    <!-- Brandname SMS Preview -->
+                    <div t-else="" class="mkt-phone-mockup">
+                        <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:800;color:#1e40af;margin-bottom:10px;letter-spacing:0.04em;">
+                            <span style="width:8px;height:8px;border-radius:999px;background:#0f766e;display:inline-block;"/>
+                            <span>SMS BRANDNAME • DAINAMTECH</span>
+                        </div>
+                        <div class="mkt-phone-bubble"><t t-esc="this.getPreviewSmsText()"/></div>
                     </div>
 
                     <div class="mkt-label">Chọn mẫu SMS / Zalo ZNS để chỉnh sửa:</div>
@@ -291,7 +392,7 @@
             </div>
 
             <!-- ==================== TAB 3: DYNAMIC MARKETING CARD STUDIO ==================== -->
-            <div t-if="this.state.activeTab === 'card'" class="mkt-grid-2">
+            <div t-if="this.state.activeTab === 'card'" class="mkt-grid-2 dn-tab-panel">
                 <div class="mkt-card" style="display:flex;flex-direction:column;gap:10px;">
                     <div class="mkt-card-head" style="margin-bottom:2px;">
                         <div>
@@ -367,7 +468,7 @@
             </div>
 
             <!-- ==================== TAB 4: SOCIAL PUBLISHER & OMNICHANNEL INBOX ==================== -->
-            <div t-if="this.state.activeTab === 'social'" class="mkt-grid-2">
+            <div t-if="this.state.activeTab === 'social'" class="mkt-grid-2 dn-tab-panel">
                 <div class="mkt-card">
                     <h3 class="mkt-card-title" style="margin-bottom:10px;">Lịch đăng bài Social đa kênh</h3>
                     <div t-if="!this.state.publications.length" style="padding:24px;text-align:center;color:#5c7084;">Chưa có bài đăng nào được lên lịch.</div>
@@ -416,12 +517,12 @@
                                     </span>
                                 </div>
                             </div>
-                            <div style="font-size:13px;margin:7px 0;color:#162433;"><t t-esc="i.content"/></div>
-                            <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" style="font-size:12px;padding:7px 10px;background:#f4faf7;border:1px solid #cce6d8;border-radius:8px;margin-bottom:7px;color:#16543d;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                            <div class="mkt-text-strong" style="font-size:13px;margin:7px 0;"><t t-esc="i.content"/></div>
+                            <div t-if="i.ai_suggested_reply &amp;&amp; !i.reply_text" class="mkt-alert-ok" style="font-size:12px;padding:7px 10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                                 <span><strong>Gợi ý trả lời AI:</strong> <t t-esc="i.ai_suggested_reply"/></span>
                                 <button class="mkt-btn-outline mkt-btn-xs" style="flex-shrink:0;" t-on-click="() => this.useAiReply(i)">Dùng gợi ý AI</button>
                             </div>
-                            <div t-if="i.reply_text" style="font-size:12.5px;padding:7px 10px;background:#edf5fc;border-radius:8px;margin-bottom:7px;color:#214e78;">
+                            <div t-if="i.reply_text" class="mkt-alert-info" style="font-size:12.5px;padding:7px 10px;margin-bottom:7px;">
                                 <strong>Đã phản hồi:</strong> <t t-esc="i.reply_text"/>
                             </div>
 
@@ -447,7 +548,7 @@
             </div>
 
             <!-- ==================== TAB 5: UTM LINK BUILDER & EVENT QR CODE ==================== -->
-            <div t-if="this.state.activeTab === 'qr'" class="mkt-grid-2">
+            <div t-if="this.state.activeTab === 'qr'" class="mkt-grid-2 dn-tab-panel">
                 <div class="mkt-card" style="display:flex;flex-direction:column;gap:11px;">
                     <div class="mkt-card-head" style="margin-bottom:2px;">
                         <div>
@@ -510,17 +611,17 @@
                         <span t-else="">Tạo Link UTM rút gọn &amp; Sinh Mã QR PNG</span>
                     </button>
 
-                    <div t-if="this.state.createdQrLink" style="margin-top:6px;padding:14px;background:#f8fbfe;border:1px solid #cfe1f2;border-radius:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+                    <div t-if="this.state.createdQrLink" class="mkt-qr-result-box">
                         <img t-if="this.state.createdQrLink.qr_data_uri"
                              t-att-src="this.state.createdQrLink.qr_data_uri"
                              alt="Mã QR UTM"
                              style="width:148px;height:148px;border-radius:10px;border:1px solid #d5e1ec;background:#ffffff;padding:6px;"/>
                         <div style="flex:1;min-width:210px;">
-                            <div style="font-weight:700;font-size:14px;color:#162433;"><t t-esc="this.state.createdQrLink.name"/></div>
-                            <div style="font-size:12px;color:#5c7084;margin:4px 0 8px;">
+                            <div class="mkt-text-strong" style="font-weight:700;font-size:14px;"><t t-esc="this.state.createdQrLink.name"/></div>
+                            <div class="mkt-text-muted" style="font-size:12px;margin:4px 0 8px;">
                                 utm_source=<b><t t-esc="this.state.createdQrLink.utm_source"/></b> • utm_medium=<b><t t-esc="this.state.createdQrLink.utm_medium"/></b>
                             </div>
-                            <div style="padding:7px 10px;background:#ffffff;border:1px solid #d5e1ec;border-radius:8px;font-family:monospace;font-size:12px;word-break:break-all;margin-bottom:9px;">
+                            <div class="mkt-qr-code-box">
                                 <t t-esc="this.state.createdQrLink.short_url"/>
                             </div>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;">

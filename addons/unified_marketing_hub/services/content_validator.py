@@ -43,9 +43,30 @@ def sanitize_redirect_url(url, default_url='http://localhost:3000/products.html'
 PLACEHOLDER_RE = re.compile(
     r'\{\{\s*([a-zA-Z0-9_]+)(?:\s*\|\s*default\s*:\s*["\']([^"\']*)["\'])?\s*\}\}'
 )
+ENCODED_PLACEHOLDER_RE = re.compile(
+    r'(?:\{\{|%7B%7B)(?:%20|\s)*([a-zA-Z0-9_]+)'
+    r'(?:(?:%20|\s)*(?:\||%7C)(?:%20|\s)*default(?:%20|\s)*:(?:%20|\s)*(?:"|%22|\'|%27)([^"\'%]*)(?:"|%22|\'|%27))?'
+    r'(?:%20|\s)*(?:\}\}|%7D%7D)',
+    re.IGNORECASE,
+)
 SCRIPT_TAG_RE = re.compile(r'<\s*script[^>]*>.*?<\s*/\s*script\s*>', re.IGNORECASE | re.DOTALL)
 HTML_TAG_RE = re.compile(r'<[^>]+>')
 ANCHOR_HREF_RE = re.compile(r'(<a\b[^>]*?\bhref\s*=\s*)(["\'])([^"\']*)\2', re.IGNORECASE)
+
+
+def normalize_encoded_placeholders(text):
+    """Giải mã an toàn các thẻ {{ ... }} bị Odoo html_sanitize mã hóa thành {{%20var%20}} hoặc %7B%7B...%7D%7D."""
+    if not text:
+        return ''
+
+    def _decode(match):
+        key = match.group(1)
+        default_val = match.group(2)
+        if default_val is not None:
+            return f'{{{{ {key} | default:"{default_val}" }}}}'
+        return f'{{{{ {key} }}}}'
+
+    return ENCODED_PLACEHOLDER_RE.sub(_decode, str(text))
 
 KNOWN_TEMPLATE_VARS = {
     'name',
@@ -76,8 +97,9 @@ def find_invalid_template_vars(template_str):
     """Phát hiện các biến {{ ... }} bị gõ sai tên (không thuộc danh sách biến hệ thống hỗ trợ)."""
     if not template_str:
         return []
+    normalized = normalize_encoded_placeholders(template_str)
     found = set()
-    for match in PLACEHOLDER_RE.finditer(str(template_str)):
+    for match in PLACEHOLDER_RE.finditer(normalized):
         key = match.group(1)
         if key not in KNOWN_TEMPLATE_VARS:
             found.add(key)
@@ -87,7 +109,8 @@ def find_invalid_template_vars(template_str):
 def find_broken_links_in_html(html_body):
     """Phát hiện liên kết rỗng (#), javascript:, hoặc thiếu http/https trong Email HTML."""
     issues = []
-    for match in ANCHOR_HREF_RE.finditer(str(html_body or '')):
+    normalized = normalize_encoded_placeholders(html_body or '')
+    for match in ANCHOR_HREF_RE.finditer(normalized):
         href = (match.group(3) or '').strip()
         if not href or href == '#':
             issues.append('Phát hiện liên kết rỗng (href="#") — khách hàng bấm vào sẽ không mở được trang đích.')
@@ -177,7 +200,8 @@ def render_safe_template(template_str, context_dict=None, is_html=False):
             return html.escape(val, quote=True)
         return sanitize_plain_text(val)
 
-    rendered = PLACEHOLDER_RE.sub(_replace, str(template_str))
+    normalized = normalize_encoded_placeholders(template_str)
+    rendered = PLACEHOLDER_RE.sub(_replace, normalized)
     return rendered
 
 

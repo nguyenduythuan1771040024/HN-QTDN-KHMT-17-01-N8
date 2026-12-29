@@ -205,23 +205,34 @@
         white-space: nowrap;
     }
 
-    /* Menu sections — transparent inactive tabs, single frosted active pill */
+    /* Menu sections — transparent inactive tabs, single frosted active pill, never overlap systray */
     .o_menu_sections {
         display: flex;
         align-items: center;
-        gap: 3px;
+        gap: 2px;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        padding-right: 8px;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
 
         .o_nav_entry,
         .dropdown-toggle {
             background: transparent !important;
             border: 1px solid transparent !important;
             color: #dbeafe !important;
-            font-size: 12.5px !important;
+            font-size: 12px !important;
             font-weight: 600 !important;
             border-radius: 8px !important;
-            min-height: 34px !important;
-            padding: 0 11px !important;
+            min-height: 32px !important;
+            padding: 0 8px !important;
             margin: 0 !important;
+            flex-shrink: 0;
             white-space: nowrap;
             transition: background-color 0.16s var(--dn-ease), color 0.16s var(--dn-ease), border-color 0.16s ease;
 
@@ -247,6 +258,7 @@
         display: flex;
         align-items: center;
         gap: 5px;
+        flex-shrink: 0;
 
         > div > button,
         > div > a,
@@ -1633,7 +1645,7 @@
         border-radius: 9999px;
         background: #ffffff;
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
-        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
         pointer-events: none;
         z-index: 0;
     }
@@ -3108,6 +3120,89 @@ body.dn-dark-mode {
         tr:nth-child(even) td { background: rgba(255, 255, 255, 0.03) !important; }
     }
 
+    .dn-std-hero {
+        background: #0b1120 !important;
+    }
+
+    .dn-std-kpi-card {
+        background: #111827 !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 8px 26px -12px rgba(0, 0, 0, 0.55) !important;
+    }
+
+    .dn-std-kpi-val {
+        color: #f8fafc !important;
+    }
+
+    .dn-std-kpi-lbl,
+    .dn-std-kpi-sub {
+        color: #cbd5e1 !important;
+    }
+
+    .dn-std-switch.dn-seg-tabs {
+        background: rgba(2, 6, 23, 0.62) !important;
+        border-color: rgba(255, 255, 255, 0.16) !important;
+
+        .dn-seg-thumb {
+            background: #1e293b !important;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        > button {
+            color: #cbd5e1 !important;
+            &.active {
+                color: #f8fafc !important;
+            }
+        }
+    }
+
+    .o_kanban_view > .o_content > .o_kanban_renderer,
+    .o_graph_view > .o_content > .o_graph_renderer,
+    .o_pivot_view > .o_content > .o_pivot,
+    .o_calendar_view > .o_content > .o_calendar_renderer {
+        background-color: #111827 !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .dn-cmd-glyph {
+        color: #93c5fd !important;
+    }
+
+    .dn-cmd-esc-btn,
+    .dn-dict-search-input,
+    .dn-dict-cat-btn {
+        background: #1e293b !important;
+        border-color: rgba(255, 255, 255, 0.16) !important;
+        color: #e2e8f0 !important;
+    }
+
+    .dn-dict-cat-btn.is-active {
+        background: rgba(30, 64, 175, 0.34) !important;
+        border-color: #38bdf8 !important;
+        color: #f8fafc !important;
+    }
+
+    .dn-pref-title,
+    .dn-dict-term {
+        color: #f8fafc !important;
+    }
+
+    .dn-pref-sub,
+    .dn-dict-desc,
+    .dn-dict-action,
+    .dn-dict-empty {
+        color: #cbd5e1 !important;
+    }
+
+    .dn-dict-cat-pill {
+        background: #0f172a !important;
+        color: #93c5fd !important;
+    }
+
+    .dn-dict-formula {
+        color: #5eead4 !important;
+    }
+
     .dn-hover-tip {
         background: #020617 !important;
         border-color: rgba(56, 189, 248, 0.35) !important;
@@ -3138,6 +3233,368 @@ body.dn-dark-mode {
             color: #94a3b8 !important;
             border-top-color: rgba(255, 255, 255, 0.1) !important;
         }
+    }
+}
+
+/* ==========================================================================
+   Universal Standard-View Royal Fintech Hero, Live Bento Strip & Smooth
+   Tab/View Choreography (Eliminates "Bare Table" Cliff-Drop Across All Apps)
+   ========================================================================== */
+@keyframes dnTabPanelIn {
+    0% { opacity: 0; transform: translate3d(0, 7px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.dn-tab-panel,
+.o_action_manager > .o_view_controller > .o_content,
+.o_form_view .o_notebook .tab-pane.active {
+    animation: dnTabPanelIn 0.23s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dn-std-hero {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    padding: 0 0 6px;
+    background: var(--dn-canvas);
+}
+
+.dn-std-hero-top {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 18px 24px 36px;
+    background:
+        radial-gradient(460px 180px at 88% 12%, rgba(45, 212, 191, 0.24), transparent 70%),
+        radial-gradient(420px 160px at 14% 92%, rgba(59, 130, 246, 0.24), transparent 72%),
+        linear-gradient(135deg, #0b1426 0%, #172e6b 55%, #0f5250 100%);
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dn-std-hero-top::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+    opacity: 0.32;
+}
+
+.dn-std-hero.is-form .dn-std-hero-top {
+    padding: 13px 24px 14px;
+    align-items: center;
+}
+
+.dn-std-hero-copy {
+    position: relative;
+    z-index: 1;
+    min-width: 240px;
+    max-width: 780px;
+}
+
+.dn-std-app-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #e0f2fe;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    backdrop-filter: blur(6px);
+}
+
+.dn-std-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: #ffffff;
+}
+
+.dn-std-sub {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: rgba(226, 232, 240, 0.88);
+}
+
+.dn-std-stage-badge {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
+}
+
+.dn-std-stage-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
+}
+
+.dn-std-switch.dn-seg-tabs {
+    position: relative;
+    z-index: 1;
+    background: rgba(15, 23, 42, 0.42) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    backdrop-filter: blur(8px);
+
+    .dn-seg-thumb {
+        background: #ffffff !important;
+    }
+
+    > button {
+        color: #dbeafe !important;
+        padding: 6px 13px !important;
+        font-size: 12px !important;
+
+        &:hover {
+            color: #ffffff !important;
+        }
+
+        &.active {
+            color: #0f172a !important;
+            font-weight: 700;
+        }
+    }
+}
+
+.dn-std-kpi-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: -24px 20px 6px;
+}
+
+.dn-std-kpi-card {
+    background: var(--dn-surface);
+    border: 1px solid var(--dn-border);
+    border-top: 3px solid #2563eb;
+    border-radius: 14px;
+    padding: 12px 15px;
+    box-shadow: var(--dn-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: transform 0.2s var(--dn-ease), box-shadow 0.2s var(--dn-ease);
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--dn-shadow-hover);
+    }
+
+    &.is-cobalt { border-top-color: #2563eb; }
+    &.is-emerald { border-top-color: #059669; }
+    &.is-teal { border-top-color: #0d9488; }
+    &.is-amber { border-top-color: #d97706; }
+    &.is-plum { border-top-color: #7c3aed; }
+}
+
+.dn-std-kpi-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--dn-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dn-std-kpi-val {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--dn-ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dn-std-kpi-sub {
+    font-size: 11.5px;
+    color: var(--dn-ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Bento Card framing for Kanban, Graph, Pivot, Calendar views (matching List View) */
+.o_kanban_view > .o_content > .o_kanban_renderer,
+.o_graph_view > .o_content > .o_graph_renderer,
+.o_pivot_view > .o_content > .o_pivot,
+.o_calendar_view > .o_content > .o_calendar_renderer {
+    background-color: var(--dn-surface);
+    margin: 14px 20px 24px;
+    border: 1px solid var(--dn-border);
+    border-radius: 14px;
+    box-shadow: var(--dn-shadow);
+    padding: 14px;
+}
+
+/* Semantic classes for Command Palette & Dictionary Drawer (Light + Dark) */
+.dn-cmd-glyph {
+    font-size: 15px;
+    color: #1e3a8a;
+    font-weight: 800;
+}
+
+.dn-cmd-esc-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    background: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #475569;
+}
+
+.dn-pref-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.dn-pref-sub {
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+.dn-dict-search-input {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(15, 23, 42, 0.16);
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.dn-dict-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dn-dict-cat-btn {
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    background: #ffffff;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &.is-active {
+        border-color: #1d4ed8;
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+}
+
+.dn-dict-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dn-dict-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.dn-dict-term {
+    font-size: 13px;
+    color: #0f172a;
+}
+
+.dn-dict-cat-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.dn-dict-desc {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.5;
+}
+
+.dn-dict-formula {
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: #0f766e;
+}
+
+.dn-dict-action {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+.dn-dict-empty {
+    text-align: center;
+    padding: 24px;
+    color: #64748b;
+    font-size: 12.5px;
+}
+
+@media (max-width: 1040px) {
+    .dn-std-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .dn-std-hero-top {
+        padding: 14px 14px 32px;
+    }
+    .dn-std-kpi-grid {
+        grid-template-columns: 1fr;
+        margin: -20px 12px 6px;
+    }
+    .o_kanban_view > .o_content > .o_kanban_renderer,
+    .o_graph_view > .o_content > .o_graph_renderer,
+    .o_pivot_view > .o_content > .o_pivot,
+    .o_calendar_view > .o_content > .o_calendar_renderer {
+        margin: 10px 12px 18px;
     }
 }
 

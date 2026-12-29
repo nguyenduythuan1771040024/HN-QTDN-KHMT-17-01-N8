@@ -155,32 +155,43 @@ class MktPublicRoutes(http.Controller):
 <meta property="og:image:height" content="630"/>
 <meta property="og:url" content="{html.escape(page_url)}"/>
 <style>
-  body {{ margin:0; font-family:Inter,system-ui,sans-serif; background:#f6f8fb; color:#1e293b; display:flex; justify-content:center; padding:32px 16px; }}
-  .wrap {{ max-width:860px; width:100%; background:#fff; border:1px solid #dce6f0; border-radius:18px; padding:28px; box-shadow:0 10px 30px rgba(15,23,42,.06); }}
-  .pill {{ display:inline-block; background:#ebf3fa; color:#3b6790; font-weight:600; font-size:12px; padding:5px 12px; border-radius:999px; letter-spacing:.04em; }}
-  h1 {{ margin:12px 0 8px; font-size:25px; color:#162433; }}
-  .sub {{ color:#5c6f82; margin-bottom:20px; line-height:1.5; }}
-  .card-img {{ width:100%; border-radius:14px; border:1px solid #dce6f0; display:block; }}
+  :root {{ --bg:#f8fafc; --card:#ffffff; --border:#e2e8f0; --text:#0f172a; --muted:#475569; --soft:#f1f5f9; }}
+  @media (prefers-color-scheme: dark) {{
+    :root {{ --bg:#0b1120; --card:#111827; --border:rgba(255,255,255,.12); --text:#f8fafc; --muted:#cbd5e1; --soft:#0f172a; }}
+  }}
+  body {{ margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); display:flex; justify-content:center; padding:32px 16px; }}
+  .wrap {{ max-width:860px; width:100%; background:var(--card); border:1px solid var(--border); border-radius:18px; overflow:hidden; box-shadow:0 20px 50px -20px rgba(15,23,42,.24); }}
+  .hero {{ background:linear-gradient(135deg,#0b1426 0%,#172e6b 55%,#0f5250 100%); color:#fff; padding:26px 28px; }}
+  .pill {{ display:inline-block; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.24); color:#e0f2fe; font-weight:700; font-size:11px; padding:4px 12px; border-radius:999px; letter-spacing:.05em; }}
+  h1 {{ margin:12px 0 6px; font-size:24px; color:#fff; letter-spacing:-.02em; }}
+  .sub {{ color:#dbeafe; margin:0; line-height:1.5; font-size:14px; }}
+  .content {{ padding:24px 28px 28px; }}
+  .card-img {{ width:100%; border-radius:14px; border:1px solid var(--border); display:block; }}
   .actions {{ display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }}
-  .btn {{ padding:11px 20px; border-radius:10px; font-weight:600; text-decoration:none; border:none; cursor:pointer; font-size:14px; }}
-  .btn-primary {{ background:#3b6790; color:#fff; }}
-  .btn-teal {{ background:#2d8a7e; color:#fff; }}
-  .suggest {{ margin-top:20px; padding:14px 16px; background:#f8fafc; border:1px solid #dce6f0; border-radius:12px; font-size:14px; color:#334155; }}
+  .btn {{ padding:11px 22px; border-radius:999px; font-weight:700; text-decoration:none; border:none; cursor:pointer; font-size:13.5px; transition:transform .16s ease, box-shadow .16s ease; }}
+  .btn:hover {{ transform:translateY(-1px); }}
+  .btn-primary {{ background:linear-gradient(135deg,#1e40af,#1e3a8a); color:#fff; box-shadow:0 8px 20px -8px rgba(30,64,175,.55); }}
+  .btn-teal {{ background:linear-gradient(135deg,#0f766e,#115e59); color:#fff; box-shadow:0 8px 20px -8px rgba(15,118,110,.55); }}
+  .suggest {{ margin-top:20px; padding:14px 16px; background:var(--soft); border:1px solid var(--border); border-radius:12px; font-size:13.5px; color:var(--muted); line-height:1.55; }}
 </style>
 </head>
 <body>
   <div class="wrap">
-    <span class="pill">DAINAM TECH ERP • THẺ ƯU ĐÃI CÁ NHÂN HÓA</span>
-    <h1>{safe_title}</h1>
-    <p class="sub">Dành riêng cho <strong>{safe_recipient}</strong> — {safe_desc}</p>
-    <img class="card-img" src="/mkt/card/{safe_slug}/image.png?v={inst.og_version or 1}" alt="{safe_title}"/>
-    <div class="actions">
-      <a class="btn btn-primary" href="/mkt/card/{safe_slug}/go">{safe_cta}</a>
-      <button class="btn btn-teal" id="shareBtn" type="button">Chia sẻ thẻ &amp; Sao chép bài mẫu</button>
+    <div class="hero">
+      <span class="pill">DAINAM TECH ERP • THẺ ƯU ĐÃI CÁ NHÂN HÓA</span>
+      <h1>{safe_title}</h1>
+      <p class="sub">Dành riêng cho <strong>{safe_recipient}</strong> — {safe_desc}</p>
     </div>
-    <div class="suggest">
-      <strong>Gợi ý nội dung chia sẻ:</strong><br/>
-      <span id="postText">{safe_post}</span>
+    <div class="content">
+      <img class="card-img" src="/mkt/card/{safe_slug}/image.png?v={inst.og_version or 1}" alt="{safe_title}"/>
+      <div class="actions">
+        <a class="btn btn-primary" href="/mkt/card/{safe_slug}/go">{safe_cta}</a>
+        <button class="btn btn-teal" id="shareBtn" type="button">Chia sẻ thẻ &amp; Sao chép bài mẫu</button>
+      </div>
+      <div class="suggest">
+        <strong style="color:var(--text);">Gợi ý nội dung chia sẻ:</strong><br/>
+        <span id="postText">{safe_post}</span>
+      </div>
     </div>
   </div>
   <script>
@@ -253,12 +264,18 @@ class MktPublicRoutes(http.Controller):
         dispatch = _find_dispatch_by_token(token)
         if not dispatch or not dispatch.exists():
             return request.make_response(
-                '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"/><title>Liên kết không hợp lệ</title></head>'
-                '<body style="font-family:Inter,sans-serif;background:#f6f8fb;display:flex;justify-content:center;padding:56px 16px;color:#1e293b;">'
-                '<div style="max-width:480px;background:#fff;border:1px solid #dce6f0;border-radius:16px;padding:28px;text-align:center;">'
-                '<h2>Liên kết quản lý quyền riêng tư không hợp lệ hoặc đã hết hạn</h2>'
-                '<p style="color:#64748b;font-size:14px;">Vui lòng đăng nhập Cổng Khách hàng DaiNam Tech để quản lý tùy chọn nhận thông báo.</p>'
-                '</div></body></html>',
+                '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>'
+                '<title>Liên kết không hợp lệ</title>'
+                '<style>:root{--bg:#f8fafc;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#475569;}'
+                '@media(prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#111827;--border:rgba(255,255,255,.12);--text:#f8fafc;--muted:#cbd5e1;}}'
+                'body{font-family:Inter,system-ui,sans-serif;background:var(--bg);display:flex;justify-content:center;padding:56px 16px;color:var(--text);margin:0;}'
+                '.box{max-width:480px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;text-align:center;box-shadow:0 20px 44px -18px rgba(15,23,42,.25);}'
+                '.hd{background:linear-gradient(135deg,#0b1426,#172e6b 55%,#0f5250);color:#fff;padding:18px 24px;font-size:12px;font-weight:700;letter-spacing:.05em;}'
+                '.bd{padding:26px 24px;}</style></head>'
+                '<body><div class="box"><div class="hd">DAINAM TECH ERP • QUYỀN RIÊNG TƯ</div>'
+                '<div class="bd"><h2 style="margin:0 0 8px;">Liên kết quản lý quyền riêng tư không hợp lệ hoặc đã hết hạn</h2>'
+                '<p style="color:var(--muted);font-size:14px;line-height:1.5;margin:0;">Vui lòng đăng nhập Cổng Khách hàng DaiNam Tech để quản lý tùy chọn nhận thông báo.</p>'
+                '</div></div></body></html>',
                 status=404,
                 headers=[('Content-Type', 'text/html; charset=utf-8')],
             )
@@ -307,17 +324,25 @@ class MktPublicRoutes(http.Controller):
 <html lang="vi"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Quản lý quyền riêng tư — DaiNam Tech</title>
 <style>
-  body{{font-family:Inter,system-ui,sans-serif;background:#f6f8fb;display:flex;justify-content:center;padding:48px 16px;color:#1e293b;margin:0;}}
-  .box{{max-width:520px;width:100%;background:#fff;border:1px solid #dce6f0;border-radius:16px;padding:28px;box-shadow:0 8px 28px rgba(15,23,42,.05);}}
-  .pill{{display:inline-block;background:#ebf3fa;color:#285077;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.04em;}}
-  .btn{{background:#a83232;color:#fff;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;width:100%;}}
-  .btn-sub{{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13.5px;width:100%;margin-top:8px;}}
+  :root{{--bg:#f8fafc;--card:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#475569;--soft:#f1f5f9;}}
+  @media(prefers-color-scheme:dark){{:root{{--bg:#0b1120;--card:#111827;--border:rgba(255,255,255,.12);--text:#f8fafc;--muted:#cbd5e1;--soft:#0f172a;}}}}
+  body{{font-family:Inter,system-ui,sans-serif;background:var(--bg);display:flex;justify-content:center;padding:48px 16px;color:var(--text);margin:0;}}
+  .box{{max-width:520px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px -20px rgba(15,23,42,.24);}}
+  .hero{{background:linear-gradient(135deg,#0b1426 0%,#172e6b 55%,#0f5250 100%);padding:22px 26px;color:#fff;}}
+  .pill{{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#e0f2fe;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.05em;}}
+  .body{{padding:22px 26px 26px;}}
+  .meta{{font-size:13.5px;background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);line-height:1.55;}}
+  .btn{{background:linear-gradient(135deg,#be123c,#9f1239);color:#fff;border:none;padding:11px 18px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13.5px;width:100%;}}
+  .btn-sub{{background:var(--soft);color:var(--text);border:1px solid var(--border);padding:10px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px;width:100%;margin-top:8px;}}
 </style>
 </head><body><div class="box">
-<span class="pill">DAINAM TECH ERP • QUYỀN RIÊNG TƯ</span>
-<h2 style="margin:12px 0 6px;font-size:21px;">Quản lý nhận tin quảng cáo</h2>
-<p style="color:#5c6f82;font-size:13.5px;line-height:1.5;margin-top:0;">Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 &amp; Nghị định 91/2020/NĐ-CP.</p>
-<p style="font-size:13.5px;background:#f8fafc;border:1px solid #e5ecf3;border-radius:10px;padding:10px 14px;">
+<div class="hero">
+  <span class="pill">DAINAM TECH ERP • QUYỀN RIÊNG TƯ</span>
+  <h2 style="margin:10px 0 4px;font-size:21px;color:#fff;">Quản lý nhận tin quảng cáo</h2>
+  <p style="color:#dbeafe;font-size:13px;line-height:1.5;margin:0;">Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 &amp; Nghị định 91/2020/NĐ-CP.</p>
+</div>
+<div class="body">
+<p class="meta">
   Địa chỉ liên hệ: <strong>{addr_display}</strong><br/>
   Kênh gửi hiện tại: <strong>{ch_display}</strong>
 </p>
@@ -332,7 +357,7 @@ class MktPublicRoutes(http.Controller):
   <input type="hidden" name="channel" value="all"/>
   <button type="submit" class="btn-sub">Hủy nhận tin quảng cáo trên tất cả các kênh</button>
 </form>
-</div></body></html>"""
+</div></div></body></html>"""
         return request.make_response(page, headers=[('Content-Type', 'text/html; charset=utf-8')])
 
     @http.route('/mkt/webhook/<string:provider>', type='http', auth='public', methods=['POST'], csrf=False, cors='*')

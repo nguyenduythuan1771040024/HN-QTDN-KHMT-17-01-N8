@@ -103,11 +103,9 @@ def _build_cta_url(pub):
 def _serialize_card_img_url(env, pub):
     if pub.image_url:
         return pub.image_url
-    if pub.card_config_id:
-        inst = env['mkt.card.instance'].sudo().search([('card_config_id', '=', pub.card_config_id.id)], limit=1)
-        if inst and inst.share_slug:
-            return f'/mkt/card/{inst.share_slug}/image.png'
-    return f'/mkt/fb_sim/card_image/{pub.id}'
+    ts = pub.write_date or pub.create_date
+    ver = int(ts.timestamp()) if ts else 1
+    return f'/mkt/fb_sim/card_image/{pub.id}?v={ver}'
 
 
 def _serialize_pub(env, pub):
@@ -345,17 +343,35 @@ class MktFbSimController(http.Controller):
         pub = request.env['mkt.social.publication'].sudo().browse(pub_id).exists()
         if not pub:
             return request.make_response('Not found', status=404)
-        from ..services.card_renderer import render_marketing_card_png
+        from ..services.card_renderer import render_fb_ad_banner_png
         headline = pub.headline or pub.content_id.name or 'DaiNam Tech ERP 2026'
-        sub = (pub.product_id.name if pub.product_id else (pub.campaign_id.name if pub.campaign_id else 'Giải pháp Phần mềm B2B'))
-        badge = 'ĐƯỢC TÀI TRỢ • DAINAM TECH' if pub.is_sponsored else 'DAINAM TECH FANPAGE'
-        theme = pub.card_config_id.layout_theme if pub.card_config_id else ('executive_navy' if pub.is_sponsored else 'nordic_slate')
-        png_bytes = render_marketing_card_png(
-            recipient_name=headline[:52],
-            header='Giải pháp Phần mềm Doanh nghiệp B2B',
-            subheader=sub[:96],
+        product_name = (
+            pub.product_id.name if pub.product_id
+            else (pub.campaign_id.name if pub.campaign_id else 'Hệ sinh thái DaiNam Tech ERP 20')
+        )
+        raw_desc = (pub.product_id.description if pub.product_id and hasattr(pub.product_id, 'description') else '') or ''
+        if not raw_desc:
+            body_lines = [ln.strip() for ln in (pub._get_effective_body() or '').splitlines() if ln.strip() and not ln.strip().startswith('#') and 'http' not in ln]
+            raw_desc = body_lines[1] if len(body_lines) > 1 else (body_lines[0] if body_lines else 'Hợp nhất CRM, Bán hàng, Nhân sự & Trợ lý AI bảo mật DLP trên một nền tảng.')
+        raw_desc = raw_desc.lstrip('✓•▸-* ').strip()
+        badge = 'GIẢI PHÁP B2B • DAINAM TECH' if pub.is_sponsored else 'CHUYÊN ĐỀ B2B • DAINAM TECH'
+        themes_cycle = ('executive_navy', 'emerald_growth', 'product_spotlight')
+        theme = (
+            pub.card_config_id.layout_theme
+            if (pub.card_config_id and pub.card_config_id.layout_theme in ('executive_navy', 'emerald_vip', 'event_spotlight'))
+            else themes_cycle[pub.id % len(themes_cycle)]
+        )
+        price_val = getattr(pub.product_id, 'price', 0.0) if pub.product_id else 0.0
+        price_text = f'Từ {int(price_val):,} đ'.replace(',', '.') if price_val else 'Tư vấn & Demo 1-1 Miễn phí'
+        camp_code = (pub.campaign_id.code if pub.campaign_id and pub.campaign_id.code else f'FB-{pub.id:03d}')
+        png_bytes = render_fb_ad_banner_png(
+            headline=headline[:90],
+            product_name=product_name[:56],
+            subtitle=raw_desc[:128],
             badge_text=badge,
             cta_label=CTA_LABEL_MAP.get(pub.cta_type or 'get_quote', 'Nhận báo giá'),
+            price_text=price_text,
+            campaign_code=camp_code,
             theme_key=theme,
         )
         return request.make_response(png_bytes, headers=[

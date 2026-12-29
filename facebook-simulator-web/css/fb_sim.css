@@ -268,3 +268,97 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
     font-size: 13px; font-weight: 600; z-index: 120; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
 }
 .fb-toast.show { display: block; }
+
+/* ==================== SMOOTH TRANSITIONS & ROYAL DARK MODE ==================== */
+@keyframes fbFeedIn {
+    0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.fb-feed > .fb-post-card {
+    animation: fbFeedIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fb-modal-bg.open .fb-modal {
+    animation: fbFeedIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fb-page-handle { font-size: 12px; color: #1877f2; font-weight: 600; }
+.fb-dock-label { font-size: 12px; font-weight: 700; color: #334155; }
+.fb-empty-state { padding: 36px; text-align: center; color: #65676b; }
+.fb-modal-sub { font-size: 12.5px; color: #65676b; margin-bottom: 8px; }
+.fb-theme-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 32px; padding: 0; cursor: pointer;
+}
+
+body.fb-dark-mode {
+    --fb-bg: #0b1120;
+    --fb-card: #111827;
+    --fb-text: #f1f5f9;
+    --fb-muted: #94a3b8;
+    --fb-border: rgba(255, 255, 255, 0.1);
+    --fb-blue-soft: rgba(30, 64, 175, 0.26);
+    --fb-green-soft: rgba(16, 185, 129, 0.16);
+    --fb-warn-soft: rgba(245, 158, 11, 0.16);
+    --fb-danger-soft: rgba(244, 63, 94, 0.16);
+    background: #0b1120;
+    color: #f1f5f9;
+    color-scheme: dark;
+}
+
+body.fb-dark-mode .fb-topbar {
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+body.fb-dark-mode .fb-search-box,
+body.fb-dark-mode .fb-link-btn:not(.primary),
+body.fb-dark-mode .fb-cmt-bubble,
+body.fb-dark-mode .fb-cmt-form input,
+body.fb-dark-mode .fb-sim-select,
+body.fb-dark-mode .fb-sim-btn:not(.primary),
+body.fb-dark-mode .fb-sim-details {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.fb-dark-mode .fb-link-btn:not(.primary):hover,
+body.fb-dark-mode .fb-filter-btn:hover,
+body.fb-dark-mode .fb-act-btn:hover {
+    background: #334155;
+    color: #f8fafc;
+}
+
+body.fb-dark-mode .fb-filter-btn { color: #cbd5e1; }
+body.fb-dark-mode .fb-filter-btn.active { background: rgba(37, 99, 235, 0.28); color: #93c5fd; }
+body.fb-dark-mode .fb-post-body,
+body.fb-dark-mode .fb-cta-headline,
+body.fb-dark-mode .fb-metric-item strong,
+body.fb-dark-mode .fb-sim-dock h3,
+body.fb-dark-mode .fb-dock-label,
+body.fb-dark-mode .fb-modal h3,
+body.fb-dark-mode .fb-modal label { color: #f8fafc; }
+body.fb-dark-mode .fb-page-handle { color: #60a5fa; }
+body.fb-dark-mode .fb-cta-bar,
+body.fb-dark-mode .fb-metrics-strip { background: #0f172a; border-color: rgba(255, 255, 255, 0.1); }
+body.fb-dark-mode .fb-cta-btn.secondary { background: #1e293b; color: #f1f5f9; border: 1px solid rgba(255, 255, 255, 0.14); }
+body.fb-dark-mode .fb-act-btn { color: #cbd5e1; }
+body.fb-dark-mode .fb-cmt-avatar { background: #334155; color: #f8fafc; }
+body.fb-dark-mode .fb-cmt-reply { background: rgba(30, 64, 175, 0.25); border-color: rgba(96, 165, 250, 0.34); color: #dbeafe; }
+body.fb-dark-mode .fb-sim-details summary { color: #cbd5e1; }
+body.fb-dark-mode .fb-sim-details[open] summary { background: rgba(30, 64, 175, 0.24); color: #93c5fd; border-bottom-color: rgba(255, 255, 255, 0.1); }
+body.fb-dark-mode .fb-event-log { background: #020617; border: 1px solid rgba(255, 255, 255, 0.1); }
+body.fb-dark-mode .fb-modal { background: #111827; border: 1px solid rgba(255, 255, 255, 0.14); color: #f1f5f9; }
+body.fb-dark-mode .fb-modal input[type="text"],
+body.fb-dark-mode .fb-modal input[type="email"],
+body.fb-dark-mode .fb-modal input[type="tel"] {
+    background: #0f172a; border-color: rgba(255, 255, 255, 0.16); color: #f8fafc;
+}
+body.fb-dark-mode .fb-empty-state,
+body.fb-dark-mode .fb-modal-sub { color: #94a3b8; }
+body.fb-dark-mode .fb-live-badge { border-color: rgba(52, 211, 153, 0.35); color: #6ee7b7; }
+body.fb-dark-mode .st-muted { background: #1e293b; color: #cbd5e1; }
+body.fb-dark-mode .fb-alert-banner { border-color: rgba(253, 164, 175, 0.32); color: #fda4af; }

@@ -54,7 +54,7 @@ class AiLlmService(models.AbstractModel):
         if model_name is not None:
             ICP.set_str('ai_assistant.model_name', (model_name or DEFAULT_MODEL).strip())
 
-    def _call_api(self, cfg, messages, tools=None):
+    def _call_api(self, cfg, messages, tools=None, max_tokens=3200):
         if not cfg.get('api_key'):
             raise UserError('Chưa cấu hình API Key LLM (vào Cài đặt → Trợ lý AI & OCR để nhập key).')
         url = cfg['base_url'].rstrip('/') + '/chat/completions'
@@ -62,7 +62,7 @@ class AiLlmService(models.AbstractModel):
             'model': cfg['model_name'],
             'messages': messages,
             'temperature': 0.2,
-            'max_tokens': 1200,
+            'max_tokens': int(max_tokens or 3200),
         }
         if tools:
             payload['tools'] = tools
@@ -78,7 +78,7 @@ class AiLlmService(models.AbstractModel):
             method='POST',
         )
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=90) as resp:
                 return json.loads(resp.read().decode('utf-8'))
         except urllib.error.HTTPError as e:
             err_body = e.read().decode('utf-8', errors='ignore')

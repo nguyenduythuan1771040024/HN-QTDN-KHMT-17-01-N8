@@ -108,7 +108,7 @@ function renderFeed() {
     });
 
     if (!list.length) {
-        container.innerHTML = `<div class="fb-post-card" style="padding:32px;text-align:center;color:#65676b;">Không có bài viết nào phù hợp bộ lọc. Hãy đăng bài mới từ Odoo Ads Manager (:8069)!</div>`;
+        container.innerHTML = `<div class="fb-post-card fb-empty-state">Không có bài viết nào phù hợp bộ lọc. Hãy đăng bài mới từ Odoo Ads Manager (:8069)!</div>`;
         return;
     }
 
@@ -309,6 +309,26 @@ document.getElementById("fbSearch").addEventListener("input", (ev) => {
     renderFeed();
 });
 document.getElementById("btnRefreshNow").addEventListener("click", () => fetchFeed(false));
+
+const FB_THEME_KEY = "dn_fb_sim_dark_v1";
+const btnFbTheme = document.getElementById("btnFbTheme");
+function applyFbTheme(isDark) {
+    document.body.classList.toggle("fb-dark-mode", !!isDark);
+    if (btnFbTheme) {
+        btnFbTheme.setAttribute("aria-pressed", String(!!isDark));
+        btnFbTheme.innerHTML = isDark
+            ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+            : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+    }
+}
+try { applyFbTheme(localStorage.getItem(FB_THEME_KEY) === "1"); } catch {}
+if (btnFbTheme) {
+    btnFbTheme.addEventListener("click", () => {
+        const next = !document.body.classList.contains("fb-dark-mode");
+        applyFbTheme(next);
+        try { localStorage.setItem(FB_THEME_KEY, next ? "1" : "0"); } catch {}
+    });
+}
 
 fetchFeed(false);
 setInterval(() => {

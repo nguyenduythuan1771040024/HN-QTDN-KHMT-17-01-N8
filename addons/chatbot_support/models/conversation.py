@@ -218,8 +218,8 @@ class ChatbotMessage(models.Model):
     # [F9] User feedback on specific bot message ────────────────────────
     is_helpful = fields.Boolean(string='Hữu ích?')
     rating = fields.Selection([
-        ('up',   '👍 Tốt'),
-        ('down', '👎 Không tốt'),
+        ('up',   'Tốt (Hữu ích)'),
+        ('down', 'Chưa tốt (Cần cải thiện)'),
     ], string='Đánh giá tin nhắn',
        help='KH đánh giá câu trả lời này của bot')
     flagged_for_review = fields.Boolean(

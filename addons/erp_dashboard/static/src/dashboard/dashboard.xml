@@ -165,7 +165,7 @@
                 </div>
 
                 <!-- ==================== TAB 1: KINH DOANH & ĐƠN HÀNG ==================== -->
-                <section t-if="this.state.activeTab === 'sales'" class="erp-ops-grid">
+                <section t-if="this.state.activeTab === 'sales'" class="erp-ops-grid dn-tab-panel">
                     <!-- Left: Recent Orders Table -->
                     <div class="erp-card">
                         <div class="erp-card-head">
@@ -325,7 +325,7 @@
                 </section>
 
                 <!-- ==================== TAB 2: CÔNG VIỆC, NHÂN SỰ & TỒN KHO ==================== -->
-                <section t-if="this.state.activeTab === 'ops'" class="erp-ops-grid">
+                <section t-if="this.state.activeTab === 'ops'" class="erp-ops-grid dn-tab-panel">
                     <!-- Left: Task Meter & Urgent Tasks -->
                     <div class="erp-card">
                         <div class="erp-card-head">
@@ -442,7 +442,7 @@
                 </section>
 
                 <!-- ==================== TAB 3: GIÁM SÁT AI & CẢNH BÁO BẤT THƯỜNG ==================== -->
-                <section t-if="this.state.activeTab === 'ai'" class="erp-analytics-grid">
+                <section t-if="this.state.activeTab === 'ai'" class="erp-analytics-grid dn-tab-panel">
                     <div class="erp-card">
                         <div class="erp-card-head">
                             <div>

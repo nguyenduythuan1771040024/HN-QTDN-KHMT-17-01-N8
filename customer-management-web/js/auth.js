@@ -346,8 +346,12 @@ async function loadPortalNotifications() {
             }
         }
         const items = res.data.items || [];
+        const ddHead = document.querySelector('#notifDropdown .notif-dd-head span, #notifDropdown .notif-dd-head strong');
+        if (ddHead) {
+            ddHead.innerHTML = `Thông báo DaiNam Tech ${unread > 0 ? `<span class="notif-head-pill">${unread > 99 ? '99+' : unread} mới</span>` : ''}`;
+        }
         if (!items.length) {
-            listEl.innerHTML = '<div class="notif-empty">Bạn chưa có thông báo nào.</div>';
+            listEl.innerHTML = '<div class="notif-empty">Bạn chưa có thông báo nào từ DaiNam Tech.</div>';
             return;
         }
         const fmtNotifTime = (iso) => {
@@ -357,13 +361,49 @@ async function loadPortalNotifications() {
             if (isNaN(d.getTime())) return iso;
             return d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         };
-        listEl.innerHTML = items.map(it => `
+        const getNotifMeta = (it) => {
+            const code = String(it.event_code || '').toLowerCase();
+            const txt = `${it.title || ''} ${it.content || ''}`.toLowerCase();
+            if (code === 'order' || txt.includes('đơn hàng') || txt.includes('hóa đơn') || txt.includes('gia hạn')) {
+                return {
+                    cls: 'is-order',
+                    label: 'Đơn hàng',
+                    icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>',
+                };
+            }
+            if (code === 'campaign' || txt.includes('ưu đãi') || txt.includes('đặc quyền') || txt.includes('webinar') || txt.includes('demo') || txt.includes('vip')) {
+                return {
+                    cls: 'is-vip',
+                    label: 'Đặc quyền B2B',
+                    icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>',
+                };
+            }
+            return {
+                cls: 'is-system',
+                label: 'Cập nhật',
+                icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+            };
+        };
+        listEl.innerHTML = items.map(it => {
+            const meta = getNotifMeta(it);
+            const hasCta = Boolean(it.cta_url);
+            return `
             <div class="notif-item ${it.is_read ? '' : 'unread'}" onclick="openPortalNotification(${Number(it.id)}, '${escapeHtml(it.cta_url || '')}')">
-                <div class="notif-item-title">${escapeHtml(it.title)}</div>
-                <div class="notif-item-body">${escapeHtml(it.content || '')}</div>
-                <div class="notif-item-time">${escapeHtml(fmtNotifTime(it.created_at || ''))}</div>
-            </div>
-        `).join('');
+                <div class="notif-item-icon ${meta.cls}">${meta.icon}</div>
+                <div class="notif-item-main">
+                    <div class="notif-item-top">
+                        <span class="notif-cat-pill ${meta.cls}">${meta.label}</span>
+                        ${it.is_read ? '' : '<span class="notif-unread-dot" aria-label="Chưa đọc"></span>'}
+                    </div>
+                    <div class="notif-item-title">${escapeHtml(it.title)}</div>
+                    <div class="notif-item-body">${escapeHtml(it.content || '')}</div>
+                    <div class="notif-item-foot">
+                        <span class="notif-item-time">${escapeHtml(fmtNotifTime(it.created_at || ''))}</span>
+                        ${hasCta ? '<span class="notif-item-cta">Xem chi tiết &rarr;</span>' : ''}
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
     } catch (e) {}
 }
 

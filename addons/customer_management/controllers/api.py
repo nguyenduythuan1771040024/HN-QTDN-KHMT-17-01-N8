@@ -176,8 +176,8 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/customers/<int:customer_id>', type='http', auth='public', methods=['GET'], csrf=False, cors='*')
     def get_customer(self, customer_id, **kwargs):
-        staff = self._get_staff_user()
         current_customer = get_current_customer()
+        staff = None if current_customer else self._get_staff_user()
         if not staff:
             if not current_customer:
                 return json_response({'success': False, 'error': 'Unauthorized'}, 401)
@@ -353,12 +353,12 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/orders', type='http', auth='public', methods=['GET'], csrf=False, cors='*')
     def get_orders(self, **kwargs):
-        staff = self._get_staff_user()
         customer = get_current_customer()
+        staff = None if customer else self._get_staff_user()
         if not staff and not customer:
             return json_response({'success': False, 'error': 'Unauthorized: Yêu cầu đăng nhập'}, 401)
         try:
-            domain = [] if staff else [('customer_id', '=', customer.id)]
+            domain = [('customer_id', '=', customer.id)] if customer else []
             orders = request.env['khach_hang.order'].sudo().search(domain)
             return json_response({'success': True, 'data': [self._serialize_order(o) for o in orders]})
         except Exception as e:
@@ -366,15 +366,15 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/orders/<int:order_id>', type='http', auth='public', methods=['GET'], csrf=False, cors='*')
     def get_order(self, order_id, **kwargs):
-        staff = self._get_staff_user()
         customer = get_current_customer()
+        staff = None if customer else self._get_staff_user()
         if not staff and not customer:
             return json_response({'success': False, 'error': 'Unauthorized'}, 401)
         try:
             order = request.env['khach_hang.order'].sudo().browse(order_id)
             if not order.exists():
                 return json_response({'success': False, 'error': 'Order not found'}, 404)
-            if not staff and order.customer_id.id != customer.id:
+            if customer and order.customer_id.id != customer.id:
                 return json_response({'success': False, 'error': 'Forbidden: Không thể xem đơn hàng của khách hàng khác'}, 403)
             return json_response({'success': True, 'data': self._serialize_order(order)})
         except Exception as e:
@@ -382,21 +382,21 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/orders', type='http', auth='public', methods=['POST'], csrf=False, cors='*')
     def create_order(self, **kwargs):
-        staff = self._get_staff_user()
         customer = get_current_customer()
+        staff = None if customer else self._get_staff_user()
         if not staff and not customer:
             return json_response({'success': False, 'error': 'Unauthorized: Vui lòng đăng nhập trước khi đặt hàng'}, 401)
         try:
             data = get_json_body()
             order_name = str(data.get('name') or f"DH-{int(datetime.now().timestamp())}").strip()
-            customer_id = customer.id if not staff else data.get('customer_id')
+            customer_id = customer.id if customer else data.get('customer_id')
             if not customer_id:
                 return json_response({'success': False, 'error': 'Missing required field: customer_id'}, 400)
 
             order_vals = {
                 'name': order_name,
                 'customer_id': int(customer_id),
-                'state': 'draft' if not staff else data.get('state', 'draft'),
+                'state': 'draft' if customer else data.get('state', 'draft'),
             }
 
             if data.get('order_lines'):
@@ -495,12 +495,12 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/feedbacks', type='http', auth='public', methods=['GET'], csrf=False, cors='*')
     def get_feedbacks(self, **kwargs):
-        staff = self._get_staff_user()
         customer = get_current_customer()
+        staff = None if customer else self._get_staff_user()
         if not staff and not customer:
             return json_response({'success': False, 'error': 'Unauthorized'}, 401)
         try:
-            domain = [] if staff else [('customer_id', '=', customer.id)]
+            domain = [('customer_id', '=', customer.id)] if customer else []
             feedbacks = request.env['khach_hang.feedback'].sudo().search(domain)
             data = [{
                 'id': f.id,
@@ -516,15 +516,15 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/feedbacks/<int:feedback_id>', type='http', auth='public', methods=['GET'], csrf=False, cors='*')
     def get_feedback(self, feedback_id, **kwargs):
-        staff = self._get_staff_user()
         customer = get_current_customer()
+        staff = None if customer else self._get_staff_user()
         if not staff and not customer:
             return json_response({'success': False, 'error': 'Unauthorized'}, 401)
         try:
             fb = request.env['khach_hang.feedback'].sudo().browse(feedback_id)
             if not fb.exists():
                 return json_response({'success': False, 'error': 'Feedback not found'}, 404)
-            if not staff and fb.customer_id.id != customer.id:
+            if customer and fb.customer_id.id != customer.id:
                 return json_response({'success': False, 'error': 'Forbidden'}, 403)
             return json_response({
                 'success': True,
@@ -542,14 +542,14 @@ class CustomerManagementAPI(http.Controller):
 
     @http.route('/api/feedbacks', type='http', auth='public', methods=['POST'], csrf=False, cors='*')
     def create_feedback(self, **kwargs):
-        staff = self._get_staff_user()
         customer = get_current_customer()
+        staff = None if customer else self._get_staff_user()
         if not staff and not customer:
             return json_response({'success': False, 'error': 'Unauthorized: Vui lòng đăng nhập để gửi phản hồi'}, 401)
         try:
             data = get_json_body()
             question = str(data.get('question') or '').strip()
-            customer_id = customer.id if not staff else data.get('customer_id')
+            customer_id = customer.id if customer else data.get('customer_id')
             if not customer_id or not question:
                 return json_response({'success': False, 'error': 'Missing required fields: customer_id, question'}, 400)
 

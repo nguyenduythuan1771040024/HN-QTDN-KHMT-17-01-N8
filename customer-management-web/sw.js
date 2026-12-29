@@ -1,8 +1,8 @@
 /* DaiNam Tech ERP — W3C Web Push Service Worker */
 self.addEventListener('push', function (event) {
     let data = {
-        title: 'DaiNam Tech ERP',
-        body: 'Bạn có một thông báo mới từ hệ thống DaiNam Tech.',
+        title: 'DaiNam Tech — Giải pháp Doanh nghiệp',
+        body: 'Bạn có một thông báo mới từ hệ sinh thái DaiNam Tech ERP.',
         url: '/account.html#privacy'
     };
     if (event.data) {
@@ -20,9 +20,10 @@ self.addEventListener('push', function (event) {
         body: data.body || '',
         tag: data.tag || 'dainam-erp-notif',
         data: { url: data.url || '/account.html#privacy' },
+        actions: data.actions || [{ action: 'open', title: 'Xem chi tiết' }],
         requireInteraction: false
     };
-    event.waitUntil(self.registration.showNotification(data.title || 'DaiNam Tech ERP', options));
+    event.waitUntil(self.registration.showNotification(data.title || 'DaiNam Tech — Giải pháp Doanh nghiệp', options));
 });
 
 self.addEventListener('notificationclick', function (event) {

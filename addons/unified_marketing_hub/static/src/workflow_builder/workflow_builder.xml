@@ -109,12 +109,12 @@
                         <button t-if="!this.state.detail.version.is_locked" class="mkt-btn-primary mkt-btn-xs" t-on-click="() => this.addNewNode()">+ Thêm bước</button>
                     </div>
 
-                    <div t-if="this.state.detail.version.is_locked" style="padding:9px 12px;background:#fef5e7;border:1px solid #f4d399;border-radius:10px;font-size:12.5px;color:#9c5b11;">
+                    <div t-if="this.state.detail.version.is_locked" class="mkt-alert-warn">
                         Phiên bản đang chạy được khóa cấu trúc để không ảnh hưởng khách hàng đang đi qua luồng. Bấm <strong>+ Tạo bản nháp mới</strong> phía trên để chỉnh sửa.
                     </div>
 
                     <!-- Safety Summary -->
-                    <div style="background:#f8fbfe;border:1px solid #e2ebf3;border-radius:10px;padding:10px 12px;font-size:12px;color:#3d5266;">
+                    <div class="mkt-subpanel mkt-subpanel-compact">
                         <strong>Quy tắc bảo vệ khách hàng:</strong>
                         <div style="margin-top:4px;line-height:1.5;">
                             • Tối đa <b><t t-esc="this.state.detail.flow.max_entry_per_record"/></b> lần/khách (chờ lặp lại <t t-esc="this.state.detail.flow.reentry_cooldown_hours"/> giờ)<br/>
@@ -220,7 +220,7 @@
                         </div>
 
                         <!-- Dynamic Structured Controls (KHÔNG dùng JSON thô!) -->
-                        <div t-if="this.state.editingNode.action_type === 'update_lead_score'" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#f8fbfe;border-radius:10px;border:1px solid #e2ebf3;">
+                        <div t-if="this.state.editingNode.action_type === 'update_lead_score'" class="mkt-subpanel mkt-subpanel-compact" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                             <div>
                                 <label class="mkt-label">Điểm cộng thêm</label>
                                 <input type="number" class="mkt-input" t-att-value="this.state.actionCfg.score_delta" t-on-input="(ev) => (this.state.actionCfg.score_delta = ev.target.value)" t-att-disabled="this.state.detail.version.is_locked"/>
@@ -235,7 +235,7 @@
                             </div>
                         </div>
 
-                        <div t-if="this.state.editingNode.action_type === 'create_task'" style="display:flex;flex-direction:column;gap:8px;padding:10px;background:#f8fbfe;border-radius:10px;border:1px solid #e2ebf3;">
+                        <div t-if="this.state.editingNode.action_type === 'create_task'" class="mkt-subpanel mkt-subpanel-compact" style="display:flex;flex-direction:column;gap:8px;">
                             <div>
                                 <label class="mkt-label">Tiêu đề công việc giao cho Sales</label>
                                 <input class="mkt-input" placeholder="VD: Gọi tư vấn khách đã nhấn ưu đãi" t-att-value="this.state.actionCfg.task_name" t-on-input="(ev) => (this.state.actionCfg.task_name = ev.target.value)" t-att-disabled="this.state.detail.version.is_locked"/>
@@ -256,12 +256,12 @@
                             </div>
                         </div>
 
-                        <div t-if="this.state.editingNode.action_type === 'create_care_activity'" style="padding:10px;background:#f8fbfe;border-radius:10px;border:1px solid #e2ebf3;">
+                        <div t-if="this.state.editingNode.action_type === 'create_care_activity'" class="mkt-subpanel mkt-subpanel-compact">
                             <label class="mkt-label">Nội dung ghi chú chăm sóc khách hàng</label>
                             <textarea rows="2" class="mkt-textarea" t-att-value="this.state.actionCfg.care_note" t-on-input="(ev) => (this.state.actionCfg.care_note = ev.target.value)" t-att-disabled="this.state.detail.version.is_locked"/>
                         </div>
 
-                        <div t-if="this.state.editingNode.action_type === 'webhook'" style="padding:10px;background:#f8fbfe;border-radius:10px;border:1px solid #e2ebf3;">
+                        <div t-if="this.state.editingNode.action_type === 'webhook'" class="mkt-subpanel mkt-subpanel-compact">
                             <label class="mkt-label">Địa chỉ URL Webhook công khai (HTTPS)</label>
                             <input class="mkt-input" placeholder="https://example.com/webhook" t-att-value="this.state.actionCfg.webhook_url" t-on-input="(ev) => (this.state.actionCfg.webhook_url = ev.target.value)" t-att-disabled="this.state.detail.version.is_locked"/>
                         </div>
@@ -273,10 +273,10 @@
                     </div>
 
                     <!-- Real Dry-Run Report -->
-                    <div t-if="this.state.dryRunSteps.length" style="margin-top:6px;border-top:1px solid #e2ebf3;padding-top:10px;">
-                        <strong style="font-size:13px;">Kết quả kiểm tra kịch bản:</strong>
+                    <div t-if="this.state.dryRunSteps.length" class="mkt-divider-top" style="margin-top:6px;padding-top:10px;">
+                        <strong class="mkt-text-strong" style="font-size:13px;">Kết quả kiểm tra kịch bản:</strong>
                         <t t-foreach="this.state.dryRunSteps" t-as="st" t-key="st.step">
-                            <div t-att-style="st.status === 'error' ? 'font-size:12px;padding:7px 9px;margin-top:6px;background:#fdecec;border:1px solid #f4c7c3;border-radius:8px;color:#b42318;' : 'font-size:12px;padding:7px 9px;margin-top:6px;background:#e8f7f0;border:1px solid #bae3d0;border-radius:8px;color:#166547;'">
+                            <div t-attf-class="{{ st.status === 'error' ? 'mkt-alert-danger' : 'mkt-alert-ok' }}" style="font-size:12px;padding:7px 9px;margin-top:6px;">
                                 <strong>#<t t-esc="st.step"/> <t t-esc="st.name"/></strong> (<t t-esc="st.delay"/>) —
                                 <t t-esc="st.note"/>
                             </div>

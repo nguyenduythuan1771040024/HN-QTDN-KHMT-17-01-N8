@@ -2,6 +2,20 @@ from odoo import http
 from odoo.http import request
 
 
+try:
+    from odoo.addons.website.controllers.main import Website as _OdooWebsite
+
+    class ErpRootRedirectController(_OdooWebsite):
+        @http.route('/', type='http', auth='public', website=True, sitemap=False)
+        def index(self, **kw):
+            """Chuyển thẳng trang gốc '/' vào màn hình đăng nhập ERP hoặc Dashboard /odoo thay vì trang Website trống."""
+            if request.session.uid:
+                return request.redirect('/odoo')
+            return request.redirect('/web/login?redirect=/odoo')
+except Exception:
+    pass
+
+
 class ErpDashboardController(http.Controller):
 
     @http.route('/erp_dashboard/kpis', type='jsonrpc', auth='user')

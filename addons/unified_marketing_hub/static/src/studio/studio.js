@@ -103,14 +103,18 @@ export class MktStudio extends Component {
                     this.state.qrForm.campaign_id = String(this.state.campaigns[0].id);
                 }
             }
-            const emails = this.getContentsByChannel(["email"]);
-            if (emails.length) {
+            const tab1 = this.getContentsByChannel(["email", "telegram", "in_app", "web_push", "webhook"]);
+            if (tab1.length) {
                 if (!this.state.selectedContent) {
-                    this.pickContent(emails[0]);
+                    this.pickContent(tab1[0]);
                 } else {
                     const refreshed = this.state.contents.find((x) => x.id === this.state.selectedContent.id);
                     if (refreshed) this.state.selectedContent = { ...refreshed };
                 }
+            }
+            const smsList = this.getContentsByChannel(["sms", "zalo_zns"]);
+            if (smsList.length && !this.state.selectedSmsId) {
+                this.loadSmsFromContent(smsList[0]);
             }
             if (this.state.cards.length && !this.state.selectedCardId) {
                 this.pickCard(this.state.cards[0], false);
@@ -142,10 +146,81 @@ export class MktStudio extends Component {
         this.state.notice = "";
     }
 
+    escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    normalizeEncodedTokens(str) {
+        return String(str || "").replace(
+            /(?:\{\{|%7B%7B)(?:%20|\s)*([a-zA-Z0-9_]+)(?:(?:%20|\s)*(?:\||%7C)(?:%20|\s)*default(?:%20|\s)*:(?:%20|\s)*(?:"|%22|'|%27)([^"'%]*)(?:"|%22|'|%27))?(?:%20|\s)*(?:\}\}|%7D%7D)/gi,
+            (_m, key, defVal) => (defVal !== undefined ? `{{ ${key} | default:"${defVal}" }}` : `{{ ${key} }}`)
+        );
+    }
+
+    renderPreviewVariables(rawStr) {
+        const c = this.state.selectedContent || {};
+        const sampleMap = {
+            name: "Nguyễn Minh Quang",
+            first_name: "Quang",
+            customer_name: "Nguyễn Minh Quang",
+            company_name: "Công ty CP Công nghệ Khởi Nghiệp Việt",
+            product_name: "Gói Quản trị Doanh nghiệp Toàn diện ERP Suite",
+            campaign_name: c.campaign_name || "Ra mắt DaiNam ERP 20 & Trợ lý AI Doanh nghiệp",
+            utm_campaign: "launch_erp_2026",
+            card_url: "http://localhost:3000/products.html",
+            unsubscribe_url: "http://localhost:3000/account.html",
+        };
+        const normalized = this.normalizeEncodedTokens(rawStr);
+        return normalized.replace(
+            /\{\{\s*([a-zA-Z0-9_]+)(?:\s*\|\s*default\s*:\s*["']([^"']*)["'])?\s*\}\}/g,
+            (_m, key, defVal) => sampleMap[key] || defVal || ""
+        );
+    }
+
+    getSelectedSmsRecord() {
+        return (this.state.contents || []).find((x) => x.id === this.state.selectedSmsId) || null;
+    }
+
+    getPreviewSmsText() {
+        return this.renderPreviewVariables(this.state.smsText || "");
+    }
+
+    getPreviewLines(rawStr) {
+        return this.renderPreviewVariables(rawStr || "")
+            .replace(/\\n/g, "\n")
+            .split(/\n+/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+    }
+
     getSandboxedEmailDoc() {
-        const htmlStr = (this.state.selectedContent && this.state.selectedContent.body_html) || "";
-        const cleaned = htmlStr.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "");
-        return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"/><style>body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#162433;background:#ffffff;line-height:1.55;}img{max-width:100%;height:auto;}</style></head><body>${cleaned}</body></html>`;
+        const c = this.state.selectedContent || {};
+        const rawHtml = c.body_html || "";
+        const cleaned = this.renderPreviewVariables(
+            rawHtml.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+        );
+        const safeTitle = this.escapeHtml(this.renderPreviewVariables(c.subject || "Thông báo từ DaiNam Tech ERP"));
+        const hasInlineCta = /data-dn-cta\s*=\s*["']1["']|<a\b[^>]*style\s*=\s*["'][^"']*background(?:-color)?\s*:/i.test(cleaned);
+        const hasInlineUnsub = /unsubscribe|hủy\s+đăng\s+ký|\/mkt\/preferences\//i.test(cleaned);
+        const ctaHtml = hasInlineCta
+            ? ""
+            : `<div style="text-align:center;margin:22px 0 6px;"><a href="http://localhost:3000/products.html" style="display:inline-block;background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;padding:12px 26px;border-radius:999px;">Khám phá giải pháp &rarr;</a></div>`;
+        const complianceHtml = hasInlineUnsub
+            ? `Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 &amp; NĐ 91/2020/NĐ-CP`
+            : `Tuân thủ Luật BVDLCN 91/2025/QH15 &bull; <a href="http://localhost:3000/account.html" style="color:#1e40af;text-decoration:underline;font-weight:600;">Tùy chỉnh kênh / Hủy đăng ký</a>`;
+        const nowStr = new Date().toLocaleString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+        });
+        return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"/><style>body{margin:0;padding:14px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1e293b;line-height:1.6;}img{max-width:100%;height:auto;}table{border-collapse:separate;}</style></head><body><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 26px -12px rgba(15,23,42,0.16);"><tr><td style="background:linear-gradient(135deg,#0b1426 0%,#1e3a8a 58%,#0f766e 100%);padding:20px 24px 18px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10.5px;font-weight:800;letter-spacing:0.13em;color:#93c5fd;text-transform:uppercase;">DAINAM TECH ERP</span><span style="background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.24);color:#f0fdfa;padding:2px 9px;border-radius:999px;font-size:9.5px;font-weight:700;letter-spacing:0.05em;">B2B INSIGHT</span></div><div style="font-size:17px;font-weight:800;color:#ffffff;line-height:1.35;">${safeTitle}</div></td></tr><tr><td style="padding:22px 24px 18px;font-size:13.5px;color:#1e293b;">${cleaned}${ctaHtml}</td></tr><tr><td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:13px 20px;text-align:center;"><div style="font-size:11px;color:#475569;padding-bottom:7px;margin-bottom:7px;border-bottom:1px solid #e2e8f0;">Dành cho: <strong style="color:#0f172a;">Nguyễn Minh Quang</strong> &bull; Mã: <span style="font-family:monospace;color:#1e40af;font-weight:700;">DN-PREVIEW</span> &bull; ${nowStr}</div><div style="font-size:10.5px;color:#64748b;margin-bottom:3px;"><strong style="color:#334155;">Công ty CP Công nghệ DaiNam Tech</strong> &bull; Hotline 1900 636 828</div><div style="font-size:10px;color:#64748b;">${complianceHtml}</div></td></tr></table></body></html>`;
     }
 
     insertVariable(token) {

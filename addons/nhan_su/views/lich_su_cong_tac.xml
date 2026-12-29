@@ -7,7 +7,10 @@
             <field name="arch" type="xml">
                 <form>
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Lịch sử công tác</div>
+                        <div class="oe_title">
+                            <span class="text-muted text-uppercase small fw-semibold">Quá trình công tác</span>
+                            <h1><field name="nhan_vien_id"/></h1>
+                        </div>
                         <group col="4" string="Thông tin chung">
                             <field name="nhan_vien_id"/>
                             <field name="chuc_vu_id"/>
@@ -24,10 +27,10 @@
             <field name="model">lich_su_cong_tac</field>
             <field name="arch" type="xml">
                 <list>
-                    <field name="nhan_vien_id"/>
+                    <field name="nhan_vien_id" decoration-bf="1"/>
                     <field name="chuc_vu_id"/>
                     <field name="don_vi_id"/>
-                    <field name="loai_chuc_vu"/>
+                    <field name="loai_chuc_vu" widget="badge"/>
                 </list>
             </field>
         </record>
@@ -40,6 +43,10 @@
                     <field name="chuc_vu_id"/>
                     <field name="don_vi_id"/>
                     <field name="loai_chuc_vu"/>
+                    <searchpanel>
+                        <field name="don_vi_id" string="Đơn vị" enable_counters="1"/>
+                        <field name="chuc_vu_id" string="Chức vụ" enable_counters="1"/>
+                    </searchpanel>
                 </search>
             </field>
         </record>
@@ -48,7 +55,11 @@
             <field name="name">Lịch sử công tác</field>
             <field name="res_model">lich_su_cong_tac</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "lich_su_cong_tac_search"/>
+            <field name="search_view_id" ref="lich_su_cong_tac_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có bản ghi lịch sử công tác</p>
+                <p>Theo dõi quá trình điều chuyển, bổ nhiệm và kiêm nhiệm của nhân viên theo đơn vị.</p>
+            </field>
         </record>
     </data>
 </odoo>

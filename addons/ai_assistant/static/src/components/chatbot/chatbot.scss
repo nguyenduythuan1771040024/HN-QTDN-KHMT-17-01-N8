@@ -467,3 +467,146 @@ body:has(.o_ai_chatbot_page) .o_ai_floating_root {
 }
 .o_ai_disambig_btn:hover { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
 .o_ai_disambig_sub { font-size: 11px; color: #64748b; font-weight: 400; }
+
+/* Full-Page Royal Fintech Hero Enhancements & Theme-Aware Admin Action Card */
+.o_ai_header_caps {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.o_ai_chatbot_page .o_ai_header {
+    padding: 18px 24px;
+    background:
+        radial-gradient(420px 140px at 88% 12%, rgba(45, 212, 191, 0.24), transparent 72%),
+        linear-gradient(135deg, #0b1426 0%, #172e6b 55%, #0f5250 100%);
+    gap: 12px;
+    flex-wrap: wrap;
+
+    .o_ai_brand_title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .o_ai_header_caps { display: inline-flex; }
+}
+
+.o_ai_cap_pill {
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #e0f2fe;
+    font-size: 11px;
+    font-weight: 600;
+    backdrop-filter: blur(6px);
+}
+
+.o_ai_action_card {
+    margin-top: 10px;
+    padding: 13px 15px;
+    background: #f8fbfe;
+    border: 1px solid #c7d9ea;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+.o_ai_action_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.o_ai_action_title { color: #1c466e; }
+.o_ai_action_sub { font-size: 12.5px; color: #334155; margin-bottom: 8px; }
+.o_ai_preview_table { font-size: 12px; background: #ffffff; border-radius: 8px; overflow: hidden; }
+
+body.dn-dark-mode {
+    .o_ai_chatbot_page,
+    .o_ai_main,
+    .o_ai_quick_prompts {
+        background: #0b1120 !important;
+        color: #f1f5f9 !important;
+    }
+
+    .o_ai_sidebar {
+        background: #0f172a !important;
+        border-right-color: rgba(255, 255, 255, 0.1) !important;
+        color: #cbd5e1 !important;
+    }
+
+    .o_ai_sidebar_header {
+        border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .o_ai_session_item {
+        color: #cbd5e1 !important;
+        &:hover {
+            background: #1e293b !important;
+            color: #f8fafc !important;
+        }
+        &.active {
+            background: #1e293b !important;
+            border-color: rgba(56, 189, 248, 0.35) !important;
+            border-left-color: #38bdf8 !important;
+            color: #f8fafc !important;
+        }
+    }
+
+    .o_ai_quick_prompts {
+        border-top-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .o_ai_quick_btn {
+        background: #1e293b !important;
+        color: #93c5fd !important;
+        border-color: rgba(147, 197, 253, 0.28) !important;
+        &:hover {
+            background: rgba(30, 64, 175, 0.34) !important;
+            border-color: #60a5fa !important;
+            color: #f8fafc !important;
+        }
+    }
+
+    .o_ai_action_card {
+        background: #0f172a !important;
+        border-color: rgba(96, 165, 250, 0.28) !important;
+        color: #e2e8f0 !important;
+    }
+
+    .o_ai_action_title { color: #93c5fd !important; }
+    .o_ai_action_sub { color: #cbd5e1 !important; }
+
+    .o_ai_preview_table {
+        background: #111827 !important;
+        color: #e2e8f0 !important;
+        th, td {
+            background: #111827 !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+        }
+    }
+
+    .o_ai_disambig_wrap {
+        background: #0f172a !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+
+    .o_ai_disambig_title { color: #cbd5e1 !important; }
+
+    .o_ai_disambig_btn {
+        background: #1e293b !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
+        color: #f1f5f9 !important;
+        &:hover {
+            background: rgba(30, 64, 175, 0.34) !important;
+            border-color: #60a5fa !important;
+            color: #ffffff !important;
+        }
+    }
+
+    .o_ai_chart_wrap,
+    .o_ai_floating_panel {
+        background: #111827 !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+}

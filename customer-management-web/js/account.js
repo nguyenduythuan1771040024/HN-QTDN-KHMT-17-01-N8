@@ -50,7 +50,7 @@ async function loadProfile() {
         
         // Update sidebar
         document.getElementById('accountUserName').textContent = user.name;
-        document.getElementById('accountUsername').textContent = '@' + user.username;
+        document.getElementById('accountUsername').textContent = `@${user.username} • Mã CRM #${user.id}`;
         
         // Update profile form
         document.getElementById('profileName').value = user.name || '';

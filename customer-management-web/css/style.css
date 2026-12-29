@@ -3089,3 +3089,299 @@ body.dn-dark-mode .footer {
     background: #020617 !important;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
+
+/* ==========================================================================
+   Unified Royal Fintech Page Header, Smooth Portal Tab Choreography &
+   Complete Dark Mode Parity (All 5 Pages of :3000)
+   ========================================================================== */
+@keyframes portalTabFadeIn {
+    0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.account-tab.active,
+.products-grid > .product-card {
+    animation: portalTabFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-header {
+    position: relative;
+    overflow: hidden;
+    padding: 7.5rem 0 3.25rem;
+    background:
+        radial-gradient(520px 200px at 86% 18%, rgba(45, 212, 191, 0.24), transparent 72%),
+        radial-gradient(460px 180px at 14% 88%, rgba(59, 130, 246, 0.26), transparent 72%),
+        linear-gradient(135deg, #070d1a 0%, #0f1f4b 52%, #0d4a48 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.45);
+}
+
+.page-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+    opacity: 0.26;
+}
+
+.page-header > .container {
+    position: relative;
+    z-index: 1;
+}
+
+.page-header-compact {
+    padding: 6.75rem 0 2.3rem;
+}
+
+.page-header .page-title {
+    color: #ffffff !important;
+    letter-spacing: -0.025em;
+}
+
+.page-header .page-subtitle {
+    color: rgba(226, 232, 240, 0.9) !important;
+}
+
+.acc-intro-note {
+    font-size: 13.5px;
+    color: #5c7084;
+    margin-bottom: 16px;
+    line-height: 1.55;
+}
+
+.acc-pref-warn-box {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #fef5e7;
+    border: 1px solid #f4d399;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #9c5b11;
+}
+
+.pref-dnc-title {
+    color: #b42318;
+}
+
+.consent-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px solid #e5ecf3;
+    border-radius: 8px;
+}
+
+.consent-row-label {
+    font-size: 13px;
+    color: #475569;
+    margin: 0;
+    cursor: pointer;
+    line-height: 1.45;
+}
+
+body.dn-dark-mode .acc-sum-card {
+    background: #111827 !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    border-top-color: #38bdf8 !important;
+}
+
+body.dn-dark-mode .acc-sum-lbl,
+body.dn-dark-mode .acc-intro-note,
+body.dn-dark-mode .pref-channel-row small,
+body.dn-dark-mode .consent-row-label {
+    color: #94a3b8 !important;
+}
+
+body.dn-dark-mode .acc-sum-val,
+body.dn-dark-mode .pref-channel-row strong {
+    color: #f8fafc !important;
+}
+
+body.dn-dark-mode .pref-dnc-row {
+    background: rgba(190, 18, 60, 0.14) !important;
+    border-color: rgba(253, 164, 175, 0.28) !important;
+}
+
+body.dn-dark-mode .pref-dnc-title {
+    color: #fda4af !important;
+}
+
+body.dn-dark-mode .acc-pref-warn-box {
+    background: rgba(245, 158, 11, 0.16) !important;
+    border-color: rgba(252, 211, 77, 0.3) !important;
+    color: #fde68a !important;
+}
+
+body.dn-dark-mode .notif-dropdown {
+    background: #111827 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.dn-dark-mode .notif-dd-head,
+body.dn-dark-mode .notif-dd-foot {
+    background: #0f172a !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #f1f5f9 !important;
+}
+
+body.dn-dark-mode .notif-item {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.dn-dark-mode .notif-item:hover {
+    background: #1e293b !important;
+}
+
+body.dn-dark-mode .notif-item.unread {
+    background: rgba(30, 64, 175, 0.24) !important;
+}
+
+body.dn-dark-mode .notif-item-title { color: #f8fafc !important; }
+body.dn-dark-mode .notif-item-body { color: #cbd5e1 !important; }
+body.dn-dark-mode .order-card,
+body.dn-dark-mode .order-item {
+    background: #0f172a !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #e2e8f0 !important;
+}
+
+
+/* ==========================================================================
+   Executive Notification Bell Dropdown (:3000) — Light & Dark Mode
+   ========================================================================== */
+.notif-dropdown {
+    width: 370px !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.28) !important;
+}
+
+.notif-dd-head {
+    background: linear-gradient(135deg, #0b1426 0%, #1e3a8a 60%, #0f766e 100%) !important;
+    color: #ffffff !important;
+    padding: 13px 16px !important;
+}
+
+.notif-head-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    margin-left: 6px;
+    border-radius: 999px;
+    background: rgba(45, 212, 191, 0.24);
+    border: 1px solid rgba(45, 212, 191, 0.42);
+    color: #ccfbf1;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.notif-item {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    padding: 13px 15px !important;
+    transition: background-color 0.16s ease !important;
+}
+
+.notif-item-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.notif-item-icon.is-vip {
+    background: linear-gradient(135deg, #1e40af, #0f766e);
+    color: #ffffff;
+}
+
+.notif-item-icon.is-order {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.notif-item-icon.is-system {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.notif-item-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.notif-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.notif-cat-pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.notif-cat-pill.is-vip { background: #dbeafe; color: #1e40af; }
+.notif-cat-pill.is-order { background: #d1fae5; color: #065f46; }
+.notif-cat-pill.is-system { background: #e2e8f0; color: #334155; }
+
+.notif-unread-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.notif-item-title {
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a;
+    line-height: 1.35;
+    margin-bottom: 3px;
+}
+
+.notif-item-body {
+    font-size: 12.2px !important;
+    color: #475569;
+    line-height: 1.48;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.notif-item-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.notif-item-cta {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1e40af;
+}
+
+body.dn-dark-mode .notif-cat-pill.is-vip { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+body.dn-dark-mode .notif-cat-pill.is-order { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+body.dn-dark-mode .notif-cat-pill.is-system { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
+body.dn-dark-mode .notif-item-cta { color: #38bdf8; }

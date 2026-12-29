@@ -191,7 +191,9 @@ class CustomerAuthAPI(http.Controller):
             if not username or not password:
                 return json_response({'success': False, 'error': 'Vui lòng nhập tên đăng nhập và mật khẩu'}, 400)
 
-            customer = request.env['khach_hang.customer'].sudo().search([('username', '=', username)], limit=1)
+            customer = request.env['khach_hang.customer'].sudo().search([
+                '|', ('username', '=', username), ('email', '=ilike', username),
+            ], limit=1)
             if not customer or not customer._verify_password(password):
                 return json_response({'success': False, 'error': 'Tên đăng nhập hoặc mật khẩu không đúng'}, 401)
 

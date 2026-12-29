@@ -7,7 +7,10 @@
             <field name="arch" type="xml">
                 <form>
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Chứng chỉ bằng cấp</div>
+                        <div class="oe_title">
+                            <span class="text-muted text-uppercase small fw-semibold">Hồ sơ năng lực</span>
+                            <h1><field name="ten_chung_chi_bang_cap" placeholder="Nhập tên chứng chỉ / bằng cấp..."/></h1>
+                        </div>
                         <group col="4" string="Thông tin chung">
                             <field name="ma_chung_chi_bang_cap"/>
                             <field name="ten_chung_chi_bang_cap"/>
@@ -22,7 +25,7 @@
             <field name="model">chung_chi_bang_cap</field>
             <field name="arch" type="xml">
                 <list>
-                    <field name="ma_chung_chi_bang_cap"/>
+                    <field name="ma_chung_chi_bang_cap" decoration-bf="1"/>
                     <field name="ten_chung_chi_bang_cap"/>
                 </list>
             </field>
@@ -42,7 +45,11 @@
             <field name="name">Chứng chỉ bằng cấp</field>
             <field name="res_model">chung_chi_bang_cap</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "chung_chi_bang_cap_search"/>
+            <field name="search_view_id" ref="chung_chi_bang_cap_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Tạo danh mục chứng chỉ / bằng cấp</p>
+                <p>Quản lý chuẩn hóa các loại bằng cấp và chứng chỉ chuyên môn của nhân viên.</p>
+            </field>
         </record>
     </data>
 </odoo>

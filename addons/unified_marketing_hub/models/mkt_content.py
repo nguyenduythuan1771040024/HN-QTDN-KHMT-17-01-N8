@@ -223,23 +223,29 @@ class MktContent(models.Model):
 
             if cfg.get('api_key'):
                 try:
-                    sys_msg = (
-                        'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
-                        'Trả lời bằng JSON {"subject": "...", "body": "..."}. '
-                        'Không bịa đặt mức giảm giá vô căn cứ. Luôn dùng biến {{ name | default:"Anh/Chị" }}.'
-                    )
+                    if rec.channel_type == 'email':
+                        sys_msg = (
+                            'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
+                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không giải thích thêm). '
+                            'Trong đó "body" là đoạn HTML gọn gàng dùng inline CSS, có lời chào {{ name | default:"Quý Đối tác" }}, '
+                            '3 gạch đầu dòng lợi ích cốt lõi, 1 nút CTA <a href="{{ card_url }}" data-dn-cta="1" style="display:inline-block;background:#1e40af;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;">...</a> '
+                            'và 1 dòng nhỏ có liên kết <a href="{{ unsubscribe_url }}">hủy đăng ký</a>. Không bịa giảm giá vô căn cứ.'
+                        )
+                    else:
+                        sys_msg = (
+                            'Bạn là chuyên gia Marketing B2B cho DaiNam Tech ERP. '
+                            'Trả lời DUY NHẤT bằng JSON hợp lệ {"subject": "...", "body": "..."} (không giải thích thêm). '
+                            'Không bịa đặt mức giảm giá vô căn cứ. Luôn dùng biến {{ name | default:"Quý Đối tác" }}.'
+                        )
                     res = llm._call_api(cfg, [
                         {'role': 'system', 'content': sys_msg},
                         {'role': 'user', 'content': prompt_summary},
                     ])
-                    raw = res['choices'][0]['message'].get('content', '').strip()
-                    if raw.startswith('```'):
-                        raw = raw.strip('`').strip()
-                        if raw.lower().startswith('json'):
-                            raw = raw[4:].strip()
-                    parsed = json.loads(raw)
-                    generated_subject = parsed.get('subject') or ''
-                    generated_body = parsed.get('body') or ''
+                    raw = (res['choices'][0]['message'].get('content') or '').strip()
+                    from ..services.ai_marketing import _ensure_json_dict
+                    parsed = _ensure_json_dict(raw) or {}
+                    generated_subject = (parsed.get('subject') or '').strip()
+                    generated_body = (parsed.get('body') or '').strip()
                 except Exception:
                     generated_subject = ''
                     generated_body = ''
@@ -250,30 +256,61 @@ class MktContent(models.Model):
                 camp_safe = html.escape(rec.campaign_id.name or '')
                 code_safe = html.escape(rec.campaign_id.code or '')
                 if rec.channel_type == 'email':
-                    generated_subject = f'[{rec.campaign_id.code}] Giải pháp {safe_ctx["products"]} dành riêng cho {{{{ name | default:"Anh/Chị" }}}}'
+                    generated_subject = f'[{rec.campaign_id.code}] Giải pháp {safe_ctx["products"]} dành cho {{{{ name | default:"Quý Đối tác" }}}}'
                     generated_body = (
-                        f'<p>Kính chào <b>{{{{ name | default:"Anh/Chị" }}}}</b>,</p>'
-                        f'<p>DaiNam Tech trân trọng giới thiệu chương trình <b>{camp_safe}</b> ({code_safe}) '
-                        f'dành cho doanh nghiệp quan tâm tới <b>{prod_str}</b>.</p>'
-                        f'<p>Hệ thống giúp tự động hóa quy trình CRM, Kho, Hóa đơn, Công việc KPI và Trợ lý AI bảo mật.</p>'
-                        f'<p style="margin:20px 0;"><a href="{{{{ card_url }}}}" style="background:#3b6790;color:#fff;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600;">Xem Thẻ Ưu Đãi Cá Nhân Hóa</a></p>'
-                        f'<p style="font-size:12px;color:#64748b;">Nếu không muốn nhận thêm tin, vui lòng <a href="{{{{ unsubscribe_url }}}}">Hủy đăng ký tại đây</a>.</p>'
+                        f'<p style="margin:0 0 12px;">Kính gửi <strong>{{{{ name | default:"Quý Đối tác" }}}}</strong>,</p>'
+                        f'<p style="margin:0 0 16px;color:#334155;">Trong chương trình <strong>{camp_safe}</strong> ({code_safe}), '
+                        f'DaiNam Tech giới thiệu giải pháp <strong>{prod_str}</strong> giúp doanh nghiệp tối ưu vận hành trên một nền tảng duy nhất.</p>'
+                        f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;border-collapse:separate;border-spacing:8px 0;"><tr>'
+                        f'<td width="33%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#1e40af;">-40%</div><div style="font-size:11px;color:#475569;">Chi phí vận hành</div></td>'
+                        f'<td width="33%" style="background:#f0fdfa;border:1px solid #ccfbf1;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#0f766e;">11</div><div style="font-size:11px;color:#475569;">Phân hệ ERP</div></td>'
+                        f'<td width="33%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;"><div style="font-size:17px;font-weight:800;color:#0f172a;">91/2025</div><div style="font-size:11px;color:#475569;">Chuẩn DLP</div></td>'
+                        f'</tr></table>'
+                        f'<div style="text-align:center;margin:18px 0 16px;"><a href="{{{{ card_url }}}}" data-dn-cta="1" style="display:inline-block;background:linear-gradient(135deg,#1e40af 0%,#0f766e 100%);background-color:#1e40af;color:#ffffff;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13.5px;">Xem Thẻ Ưu Đãi &amp; Đặt lịch Demo &rarr;</a></div>'
+                        f'<p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">Quý khách có thể <a href="{{{{ unsubscribe_url }}}}" style="color:#475569;text-decoration:underline;">tùy chỉnh kênh nhận tin hoặc hủy đăng ký</a> bất kỳ lúc nào.</p>'
                     )
-                elif rec.channel_type in ('sms', 'zalo_zns'):
+                elif rec.channel_type == 'sms':
                     generated_subject = f'SMS {rec.campaign_id.code}'
                     generated_body = (
-                        f'DaiNam Tech kinh chao {{{{ name | default:"Anh/Chi" }}}}. '
-                        f'Kham pha giai phap {safe_ctx["products"][:32]} trong chien dich {rec.campaign_id.code}. '
-                        f'Chi tiet: {{{{ card_url }}}}. Soan TC gui 19001234 de tu choi.'
+                        f'[DAINAM TECH] Tang {{{{ name | default:"Quy khach" }}}} uu dai {safe_ctx["products"][:24]} '
+                        f'({rec.campaign_id.code}). Chi tiet: {{{{ card_url }}}}. Soan TC gui 19006868 de tu choi.'
+                    )
+                elif rec.channel_type == 'zalo_zns':
+                    generated_subject = f'Ưu đãi {safe_ctx["products"]}'
+                    generated_body = (
+                        f'DaiNam Tech trân trọng gửi tặng {{{{ name | default:"Quý Đối tác" }}}} gói tư vấn & ưu đãi triển khai '
+                        f'{safe_ctx["products"]} trong chương trình {rec.campaign_id.name}. Nhấn xem chi tiết để kích hoạt đặc quyền.'
+                    )
+                elif rec.channel_type == 'telegram':
+                    generated_subject = f'Đặc quyền {rec.campaign_id.name}'
+                    generated_body = (
+                        f'Kính chào {{{{ name | default:"Quý Đối tác" }}}},\n\n'
+                        f'✓ Giải pháp trọng tâm: {safe_ctx["products"]}\n'
+                        f'✓ Giảm tới 40% thao tác thủ công & đồng bộ CRM 6 kênh\n'
+                        f'✓ Bảo mật dữ liệu DLP tuân thủ Luật 91/2025/QH15\n\n'
+                        f'Mở Thẻ Đặc Quyền ngay để đặt lịch Demo 1-1 cùng kỹ sư DaiNam Tech.'
+                    )
+                elif rec.channel_type == 'in_app':
+                    generated_subject = f'Đặc quyền {safe_ctx["products"][:36]}'
+                    generated_body = (
+                        f'Tặng gói tư vấn 1-1 & ưu đãi 20% triển khai {safe_ctx["products"]} '
+                        f'dành riêng cho {{{{ name | default:"Quý khách" }}}}.'
+                    )
+                elif rec.channel_type == 'web_push':
+                    generated_subject = f'Ưu đãi mới: {safe_ctx["products"][:32]}'
+                    generated_body = (
+                        f'Tối ưu 40% chi phí vận hành cùng DaiNam ERP 20. Bấm xem chi tiết ưu đãi tháng này.'
                     )
                 else:
-                    generated_subject = f'Ra mắt {rec.campaign_id.name} — {safe_ctx["products"]}'
+                    generated_subject = f'{rec.campaign_id.name} — {safe_ctx["products"]}'
                     generated_body = (
-                        f'{rec.campaign_id.name}\n\n'
-                        f'Tối ưu vận hành doanh nghiệp toàn diện cùng {safe_ctx["products"]} trên nền tảng DaiNam Tech ERP.\n'
-                        f'- Tự động hóa đa kênh & theo dõi ROI thời gian thực\n'
-                        f'- Kiểm soát bảo mật dữ liệu doanh nghiệp theo Luật 91/2025\n'
-                        f'Đăng ký trải nghiệm ngay tại cổng DaiNam Tech. #DaiNamERP #ChuyenDoiSo'
+                        f'Đừng để dữ liệu phân tán làm chậm tăng trưởng của doanh nghiệp!\n\n'
+                        f'Khám phá {safe_ctx["products"]} trên nền tảng DaiNam Tech ERP 20:\n'
+                        f'✓ Tự động hóa đa kênh & theo dõi ROI thời gian thực\n'
+                        f'✓ Bảo mật dữ liệu chuẩn DLP (Luật 91/2025/QH15)\n'
+                        f'✓ Hỗ trợ triển khai & đào tạo 1-1 từ đội ngũ kỹ sư\n\n'
+                        f'Để lại bình luận "DEMO" hoặc nhấn nút bên dưới để nhận tư vấn ngay.\n'
+                        f'#DaiNamTech #ERP20 #ChuyenDoiSoB2B'
                     )
 
             vals = {

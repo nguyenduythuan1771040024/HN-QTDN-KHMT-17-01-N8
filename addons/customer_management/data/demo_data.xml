@@ -231,21 +231,20 @@
             <field name="nhan_vien_phu_trach_id" ref="nhan_su.nv_0005"/>
         </record>
 
-        <!-- Đặt mật khẩu mặc định '123456' cho các tài khoản khách hàng mẫu trên Web Portal -->
+        <!-- Đặt mật khẩu mặc định '123456' cho toàn bộ 10 tài khoản khách hàng CRM trên Web Portal (:3000) -->
         <function model="khach_hang.customer" name="set_password">
-            <value eval="[ref('customer_startup_tech')]"/>
-            <value>123456</value>
-        </function>
-        <function model="khach_hang.customer" name="set_password">
-            <value eval="[ref('customer_restaurant_chain')]"/>
-            <value>123456</value>
-        </function>
-        <function model="khach_hang.customer" name="set_password">
-            <value eval="[ref('customer_real_estate_company')]"/>
-            <value>123456</value>
-        </function>
-        <function model="khach_hang.customer" name="set_password">
-            <value eval="[ref('customer_ecommerce_fashion')]"/>
+            <value eval="[
+                ref('customer_startup_tech'),
+                ref('customer_restaurant_chain'),
+                ref('customer_real_estate_company'),
+                ref('customer_education_center'),
+                ref('customer_fitness_gym'),
+                ref('customer_hotel_group'),
+                ref('customer_retail_store'),
+                ref('customer_spa_salon'),
+                ref('customer_accounting_firm'),
+                ref('customer_ecommerce_fashion'),
+            ]"/>
             <value>123456</value>
         </function>
 
